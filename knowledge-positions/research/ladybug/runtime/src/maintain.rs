@@ -330,7 +330,7 @@ pub(crate) fn maintain_sources(db: &Db, a: &J, sources: Option<&[String]>) -> Do
         if !lifecycle.is_empty() { repairs.push(json!({"check":"source_lifecycle","sources":lifecycle})); }
         // Reuse existing link reconciler; do not duplicate it in maintenance.
         if let Ok(root) = crate::admit::bound_root(db) {
-            let keys: Vec<String> = db.q("MATCH (r:JReceipt) RETURN r.sourceKey", vec![]).map_err(native)?.into_iter().filter_map(|r| r[0].as_str().filter(|k| !k.starts_with("remote/")).map(str::to_string)).collect();
+            let keys: Vec<String> = db.q("MATCH (r:JReceipt) RETURN r.sourceKey", vec![]).map_err(native)?.into_iter().filter_map(|r| r[0].as_str().map(str::to_string)).collect();
             let relinked = crate::admit::link_admitted(db, &root, sources.unwrap_or(&keys), sources.is_some()).map_err(|e| crate::ops::write_fault("maintain observed links", e))?;
             if relinked > 0 { repairs.push(json!({"check": "observed_links", "applied": relinked, "meaning": "links the originals state between admitted sources, written or renewed"})); }
         }

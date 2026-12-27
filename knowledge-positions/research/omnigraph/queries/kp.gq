@@ -1,24 +1,53 @@
-// Caller supplies the deterministic lexical vector; no provider.
-query search($vq: Vector(512), $tq: String) @description("Discovery without an embedding provider: lexical-hash-512 proximity fused with full-text relevance.") {
+// Read queries used by the Knowledge Positions MCP and maintenance.
+// Writes are not here: they are governed by the Knowledge Positions library and loaded as JSONL.
+
+// Explicit Nomic discovery: native semantic search; not the automatic admission/default query. OmniGraph embeds $q with the cluster's
+// provider (refused unless it is the model recorded by @embed) and fuses it with BM25.
+query search($q: String) @description("Explicit Nomic discovery: invokes the configured Ollama embedding provider and fuses similarity with full-text relevance. Read the original with kp_read before relying on a result.") {
     match {
         $k: KnowledgeItem
-        $k.status = "current"
+        $k.status = "stable"
     }
-    return { $k.id, $k.heading, $k.kind, $k.domain, $k.source_repo, $k.source_path, $k.start_line, $k.end_line, rrf(nearest($k.vector_lexical_hash_512, $vq), bm25($k.terms, $tq)) as score }
+    return { $k.id, $k.heading, $k.kind, $k.source_repo, $k.source_path, $k.start_line, $k.end_line, rrf(nearest($k.vector_nomic_embed_text, $q), bm25($k.terms, $q)) as score }
+    order { rrf(nearest($k.vector_nomic_embed_text, $q), bm25($k.terms, $q)) }
+    limit 20
+}
+
+// Discovery (fallback, constrained environments): lexical-hash-512 proximity fused with BM25.
+// The caller supplies the vector computed with the scanner's encoder.
+query search_fallback($vq: Vector(512), $tq: String) @description("Fallback discovery without an embedding provider: lexical-hash-512 proximity fused with full-text relevance.") {
+    match {
+        $k: KnowledgeItem
+        $k.status = "stable"
+    }
+    return { $k.id, $k.heading, $k.kind, $k.source_repo, $k.source_path, $k.start_line, $k.end_line, rrf(nearest($k.vector_lexical_hash_512, $vq), bm25($k.terms, $tq)) as score }
     order { rrf(nearest($k.vector_lexical_hash_512, $vq), bm25($k.terms, $tq)) }
-    limit 10
+    limit 20
+}
+
+// A question in plain words, answered in one call: the readable passage, where it stands, and what holds it.
+// One row per relationship arriving at the passage. No embedding provider is used.
+// Three rows: an answer holds its data twice and may take 96 KiB, and one passage can be a whole text group.
+query ask($q: String) @description("Ask in plain words: returns the best matching passages as they read (values_json.text), with source address and version, byte position and span hash where known, and each direct incoming relationship. Without start_byte, the parser gave no position that the original confirms.") {
+    match {
+        $k: KnowledgeItem { status: "stable" }
+        $from $e:relationship $k
+    }
+    return { $k.id, $k.kind, $k.values_json, $k.source_address, $k.source_version_sha256, $k.start_byte, $k.end_byte, $k.span_sha256, $e.relation, $from.id as from_id, $from.kind as from_kind, $from.heading as from_heading, bm25($k.terms, $q) as score }
+    order { bm25($k.terms, $q) desc }
+    limit 3
 }
 
 // One item with its full location, for evidence resolution.
-query item($id: String) @description("One knowledge item with its source location and position.") {
-    match { $k: KnowledgeItem { id: $id } }
-    return { $k.id, $k.kind, $k.domain, $k.heading, $k.status, $k.status_history, $k.owner_namespace, $k.source_id, $k.source_address, $k.source_repo, $k.source_commit, $k.source_path, $k.source_version_sha256, $k.source_precision, $k.position_unit, $k.start_byte, $k.end_byte, $k.start_line, $k.end_line, $k.span_sha256, $k.within_path, $k.location_method, $k.location_basis, $k.location_precision, $k.location_coordinates, $k.vector_lexical_hash_512_status }
+query item($id: String) @description("One published knowledge item with source location and position. Native evidence lists are in evidence_json; the public JITK export hydrates the logical x-ukc extension.") {
+    match { $k: KnowledgeItem { id: $id } $k.x_ukc_record_json != "{}" }
+    return { $k.id, $k.ukc_schema, $k.type, $k.title, $k.x_ukc_record_json, $k.generated_by, $k.generated_at, $k.stale_after, $k.values_json, $k.native_json, $k.native_parser, $k.evidence_json, $k.kind, $k.heading, $k.status, $k.status_history, $k.owner_namespace, $k.source_id, $k.source_address, $k.source_repo, $k.source_commit, $k.source_path, $k.source_version_sha256, $k.source_precision, $k.position_unit, $k.start_byte, $k.end_byte, $k.start_line, $k.end_line, $k.span_sha256, $k.within_path, $k.location_method, $k.location_basis, $k.location_precision, $k.location_coordinates, $k.vector_lexical_hash_512_status }
 }
 
 // Maintenance inventory: everything needed to compare a rescan without reading vectors.
 query inventory() @description("All knowledge items with identity, location and lifecycle, for incremental maintenance.") {
-    match { $k: KnowledgeItem }
-    return { $k.id, $k.source_id, $k.source_repo, $k.source_path, $k.span_sha256, $k.start_byte, $k.end_byte, $k.start_line, $k.end_line, $k.source_version_sha256, $k.status, $k.owner_namespace, $k.source_commit, $k.source_address, $k.source_precision, $k.realm, $k.possible_routes, $k.location_coordinates, $k.location_method, $k.heading }
+    match { $k: KnowledgeItem $k.x_ukc_record_json != "{}" }
+    return { $k.id, $k.source_id, $k.source_repo, $k.source_path, $k.span_sha256, $k.start_byte, $k.end_byte, $k.start_line, $k.end_line, $k.source_version_sha256, $k.status, $k.vector_nomic_embed_text_status, $k.owner_namespace, $k.source_commit, $k.source_address, $k.source_precision, $k.realm, $k.possible_routes, $k.location_coordinates, $k.location_method, $k.heading }
 }
 
 // Full rows for items whose lifecycle maintenance must rewrite.
@@ -27,7 +56,7 @@ query item_rows($ids: [String]) @description("Full rows of the given items, for 
         $k: KnowledgeItem
         $k.id in $ids
     }
-    return { $k.id, $k.kind, $k.entity_type, $k.domain, $k.heading, $k.terms, $k.owner_namespace, $k.source_id, $k.source_address, $k.source_repo, $k.source_commit, $k.source_path, $k.source_version_sha256, $k.observed_source_version, $k.source_precision, $k.position_unit, $k.start_byte, $k.end_byte, $k.start_line, $k.end_line, $k.position_coordinates, $k.span_sha256, $k.ownership, $k.realm, $k.possible_routes, $k.within_path, $k.sibling_index, $k.location_coordinates, $k.location_method, $k.location_basis, $k.location_precision, $k.vector_lexical_hash_512_status, $k.vector_lexical_hash_512, $k.status, $k.status_history, $k.enrichment, $k.enrichment_touches, $k.enrichment_touch_limit, $k.enrichment_frozen }
+    return { $k.ukc_schema, $k.type, $k.title, $k.okf_description, $k.generated_by, $k.generated_at, $k.stale_after, $k.superseded_by, $k.sources_json, $k.x_ukc_record_json, $k.values_json, $k.native_json, $k.native_parser, $k.evidence_json, $k.id, $k.kind, $k.entity_type, $k.heading, $k.terms, $k.owner_namespace, $k.source_id, $k.source_address, $k.source_repo, $k.source_commit, $k.source_path, $k.source_version_sha256, $k.observed_source_version, $k.source_precision, $k.position_unit, $k.start_byte, $k.end_byte, $k.start_line, $k.end_line, $k.position_coordinates, $k.span_sha256, $k.ownership, $k.realm, $k.possible_routes, $k.within_path, $k.sibling_index, $k.location_coordinates, $k.location_method, $k.location_basis, $k.location_precision, $k.embedding_text, $k.vector_nomic_embed_text_status, $k.vector_nomic_embed_text, $k.vector_lexical_hash_512_status, $k.vector_lexical_hash_512, $k.status, $k.status_history, $k.enrichment, $k.enrichment_touches, $k.enrichment_touch_limit, $k.enrichment_frozen }
 }
 
 // Outgoing and incoming relationships: one row per relationship, parallel evidence kept.
@@ -55,7 +84,7 @@ query neighbourhood($id: String) @description("Items within three relationship h
         $a <relationship>{1,3} $b
     }
     return { $b.id }
-    limit 50
+    limit 500
 }
 
 query edges_among($ids: [String]) @description("Relationships whose two endpoints are both in the given set.") {
@@ -73,7 +102,7 @@ query node_summaries($ids: [String]) @description("Heading, kind, location and s
         $k: KnowledgeItem
         $k.id in $ids
     }
-    return { $k.id, $k.heading, $k.kind, $k.domain, $k.source_repo, $k.source_path, $k.start_line, $k.end_line, $k.status }
+    return { $k.id, $k.heading, $k.kind, $k.source_repo, $k.source_path, $k.start_line, $k.end_line, $k.status }
 }
 
 // Explicit dependents for staleness cascades (dependent -> prerequisite labels).
@@ -92,14 +121,5 @@ query relationship_index() @description("All relationships as source, target and
         $a: KnowledgeItem
         $a $e:relationship $b
     }
-    return { $a.id as src, $b.id as dst, $e.relation }
-}
-
-query by_source($source: String) @description("Locate items by known source identity.") {
-    match { $k: KnowledgeItem { source_id: $source } }
-    return { $k.id, $k.heading, $k.domain, $k.start_line, $k.end_line, $k.status }
-}
-
-query enrich_item($id: String, $payload: String, $touches: I32, $frozen: Bool) {
-    update KnowledgeItem set { enrichment: $payload, enrichment_touches: $touches, enrichment_frozen: $frozen } where id = $id
+    return { $a.id as src, $b.id as dst, $e.relation, $e.evidence_key }
 }

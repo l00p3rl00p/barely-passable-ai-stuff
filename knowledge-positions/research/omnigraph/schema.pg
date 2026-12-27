@@ -18,11 +18,27 @@
 //   PROXIMITY per-space status + vector columns; an item can sit in several spaces at once.
 
 node KnowledgeItem
-    @description("One admitted knowledge item: one identity with three positions (location, relation, proximity). A derived pointer to original evidence, never a copy of it.")
+    @description("One canonical knowledge item, reserved at native emission then published in place: one identity with three positions (location, relation, proximity). Native parser information is retained on the same node.")
     @instruction("Writes are governed by the Knowledge Positions library. Verify span_sha256 against the original source before relying on this row.") {
 
     // ---- identity ----------------------------------------------------------
-    id: String @key @description("Stable knowledge identity chosen by the producer (library: sha256 of [source, version, position, kind]). Unchanged spans keep their id when other parts of the source change.")
+    ukc_schema: String @description("UKC common-record logical schema version. Literal ukc/1 (common-record.md §3, required).")
+    type: String @description("OKF v0.3 concept type, non-empty (OKF SPEC §4.1 required; §3.2 a .md file without type is not a concept).")
+    title: String? @description("OKF v0.3 title (§4.1 recommended). Set from a source heading only when one exists.")
+    okf_description: String? @description("OKF v0.3 description (§4.1 recommended). Named okf_description because the graph property description is reserved for the schema.")
+    generated_by: String @description("OKF v0.3 generated.by (§5.2 required within generated; actor form per §7, e.g. jitk-extractor/0.1.0).")
+    generated_at: DateTime @description("OKF v0.3 generated.at (§5.2): time of the last meaningful change to the content, RFC 3339 with offset.")
+    stale_after: DateTime? @description("OKF v0.3 stale_after (§5.5): absolute instant after which the content must be checked again. Absent when no review date is known.")
+    superseded_by: String? @description("OKF v0.3 superseded_by (§5.4): path to the replacing concept. Meaningful only with status deprecated.")
+    sources_json: String? @description("OKF v0.3 sources (§5.1) as a JSON list of {id, resource} entries; resource is required in each entry.")
+    x_ukc_record_json: String @description("SDK x-ukc extension (common-record.md §3.2) as JSON. Native evidence ID arrays are stored once in evidence_json and hydrated in the public export; reserved records contain an empty object.")
+    values_json: String? @description("Typed JSON preserving actual observed native values; not inferred enrichment.")
+    native_json: String? @description("JSON preserving actual native parser/reader metadata with original source locator.")
+    native_row_id: String? @index @description("Identity of the first emitted parser fragment; null for independent discoveries and legacy rows.")
+    native_seq: I64? @description("Parser output sequence; reserved at emission.")
+    native_parser: String? @description("Versioned identity of the actual reader/parser that observed this item.")
+    evidence_json: String? @description("JSON source-backed record provenance; source and span hashes remain independently verified.")
+    id: String @key @description("UKC-ID-1: SHA-256 of the compact UTF-8 JSON array [schema, authority, source key, observed source version, native kind, native unit key], prefixed ukc:v1:.")
     kind: String @description("Structural unit kind from the reader, e.g. file, heading_section, knowledge_note, or a Python AST node type. Open vocabulary.")
     entity_type: String? @description("What the item is about when that differs from kind (library defaults it to kind).")
     heading: String? @index @description("Heading or title when the source unit has one. Derived, full-text indexed.")
@@ -85,16 +101,16 @@ node KnowledgeItem
     vector_model2vec_256: Vector(256)? @index @description("Supplied Model2Vec potion-base-8M vector for this item's own input. Compare only compatible normalized model/profile vectors.")
 
     // ---- lifecycle ---------------------------------------------------------
-    status: enum(current, stale, deprecated) @index @description("current | stale (source or a dependency changed: review required, not disproved) | deprecated (historical; never silently revived).")
+    status: enum(draft, stable, deprecated) @index @description("OKF v0.3 status (§5.4): draft | stable (default) | deprecated (kept for links and history). Any other value is not stable. Source-changed evidence maps to stable plus stale_after at detection; consumers must verify source versions.")
     status_history: [String]? @description("Append-only JSON entries {status, reason}.")
 
     // ---- enrichment (three-touch mutation budget) --------------------------
     enrichment: String? @description("JSON machine enrichment payload. Not authoritative source evidence. Frozen when the budget is spent; later discoveries grow outward as new items and relationships.")
-    enrichment_touches: I32 @description("Semantic payload mutations so far; admission is touch 1.")
+    enrichment_touches: I32 @description("Touch count. Writer admission is touch 0; first deterministic enrichment is touch 1; LLM enrichment is touches 2 and 3 (SDK core/agent-contribution.md, touch model).")
     enrichment_touch_limit: I32 @description("Touch ceiling (library default 3).")
     enrichment_frozen: Bool @description("True once touches reach the limit, until a verified source-version change starts a new epoch.")
 
-    @range(enrichment_touches, 1..)
+    @range(enrichment_touches, 0..3)
     @range(enrichment_touch_limit, 1..)
 }
 
@@ -151,4 +167,15 @@ edge Relationship: KnowledgeItem -> KnowledgeItem
     weight: F64? @description("Algorithm weight, when one is used.")
 
     @key(@src, @dst, relation, evidence_key)
+}
+
+// Native parser continuation fragments only for oversized output. First fragment and canonical logical identity live in KnowledgeItem. Legacy projections can be read but must be reconstructed to achieve the one-record profile.
+node NativeOutput {
+    source: String @index
+    authority: String
+    address: String
+    version: String
+    seq: I64
+    kind: String
+    payload: String
 }

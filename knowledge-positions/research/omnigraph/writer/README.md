@@ -19,6 +19,14 @@ Every position the parser gives is written: headings, paragraphs, syntax nodes. 
 output is in `values_json` of the file's own position, so for Markdown and similar formats the graph
 holds the text. A position already in the graph is never reloaded, so its enrichment is kept.
 
+Each paragraph, heading, list item and text group also has its own text as it reads in `values_json`
+(`{"text": ...}`), so the stored query `ask` answers a question with the passage, its address and what
+holds it in one call. Its byte position and `span_sha256` are given only where the original confirms them.
+Xberg reports no usable position for text it rewrote (links, bold, tables), and the writer does not guess.
+Tables have no text of their own; the text group around them does. A source stored before
+this existed is written once more at its next admission: its positions get their text and hash, and their
+enrichment and links stay as they are.
+
 ## Request size and long parser outputs
 
 Records are packed into as few requests as fit. A parser output too long for one record is cut into
@@ -43,8 +51,7 @@ Install the result in place of `omnigraph-server`, restart it, and run the write
 
 ## Limits
 
-An experiment, for OmniGraph 0.17.1 and the installed schema. The `schema.pg` in the parent folder is
-not that schema: it has no `NativeOutput` or `values_json`.
+An experiment, for the `schema.pg` and `queries/kp.gq` in the parent folder. Exercised with OmniGraph 0.17.1.
 
 - An unanswered write is reported as unknown and never replayed. Running again is safe.
 - One writer per branch at a time.

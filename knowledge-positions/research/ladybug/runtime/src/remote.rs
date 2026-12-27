@@ -94,7 +94,7 @@ pub fn scan(db: &Db, a: &J, selections: &[String]) -> Done {
         ("failures", json!(failures)), ("sources", json!(rows)), ("changed", json!(emitted)),
         ("unchanged", json!(rows.iter().filter(|r| r["status"] == "unchanged").count())), ("removed", json!(0)),
         ("completion", json!(failures.is_empty())), ("observed_links", json!(0)),
-        ("limitations", json!(["remote cross-document URL links are not materialized"]))] { receipt.insert(k.into(), v); }
+        ("limitations", json!(["links between sources are written by rescan (Focus Scan) or maintain, not by scan"]))] { receipt.insert(k.into(), v); }
     if !discovered.is_empty() { receipt.insert("discovered".into(), json!(discovered)); }
     // Same outcome rule as local scan (admit::scan): unresolved findings make the run partial.
     let retired = crate::admit::retired_notes(&rows);

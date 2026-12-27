@@ -251,8 +251,12 @@ pub(crate) fn retired_notes(rows: &[J]) -> Vec<J> {
 // ---------------------------------------------------------------- observed cross-source links
 
 /// Kit.observed_link: a relative Markdown link to an admitted local source.
-fn link_target(root: &Path, key: &str, href: &str) -> Option<String> {
-    if href.is_empty() || href.contains("://") || href.starts_with('#') { return None }
+/// The key of the source a link names. A web address, and a link inside a web document (`address`: its
+/// own), name the key that address is registered under; other links name a file below the root.
+fn link_target(root: &Path, key: &str, address: Option<&str>, href: &str) -> Option<String> {
+    if href.is_empty() || href.starts_with('#') { return None }
+    if href.contains("://") { return crate::text::remote_key(href.split('#').next()?) }
+    if key.starts_with("remote/") { return crate::text::remote_key(url::Url::parse(address?).ok()?.join(href.split('#').next()?).ok()?.as_str()) }
     let rel = Path::new(key).parent().unwrap_or(Path::new("")).join(href.split('#').next().unwrap_or(""));
     let p = normalize(&root.join(rel));
     p.strip_prefix(root).ok().map(|x| x.to_string_lossy().replace('\\', "/"))
@@ -332,8 +336,9 @@ fn link_plan(r: &impl Reader, authority: &str, root: &Path, keys: &[String], onl
     let db = r;
     let roots: HashMap<String, String> = db.rq("MATCH (r:JReceipt) RETURN r.sourceKey,r.version", vec![])?.into_iter()
         .filter_map(|r| Some((r[0].as_str()?.to_string(), r[1].as_str()?.to_string())))
-        .filter(|(k, _)| !k.starts_with("remote/"))
         .map(|(k, v)| { let id = identity(authority, &k, &v, "source", "source"); (k, id) }).collect();
+    let addresses: HashMap<String, String> = db.rq("MATCH (c:JConfig) WHERE c.id STARTS WITH 'remote:' RETURN c.id,c.value", vec![])?.into_iter()
+        .filter_map(|r| Some((r[0].as_str()?.strip_prefix("remote:")?.to_string(), crate::values::decode(&r[1], None).ok()?["url"].as_str()?.to_string()))).collect();
     // Linked events only (ids and coordinates): the source text is not repeated per row. Before,
     // every row carried its whole source text, which filled the native buffer pool on a
     // 146-file Markdown corpus at 256 MB (LESSONS:51-52: bound transient allocation).
@@ -379,7 +384,7 @@ fn link_plan(r: &impl Reader, authority: &str, root: &Path, keys: &[String], onl
                 };
                 let mut keys: Vec<String> = vec![];
                 for href in hrefs {
-                    let Some(target) = link_target(root, key, href).and_then(|t| roots.get(&t)) else { continue };
+                    let Some(target) = link_target(root, key, addresses.get(key).map(String::as_str), href).and_then(|t| roots.get(&t)) else { continue };
                     let e = json!({"subject": id, "target": target, "predicate": "links_to", "origin": "native-parser", "qualification": "observed",
                         "evidence": {"href": href, "source_version": version}});
                     let k = sha(&dump(&e));
