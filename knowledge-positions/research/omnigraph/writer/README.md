@@ -19,6 +19,13 @@ Every position the parser gives is written: headings, paragraphs, syntax nodes. 
 output is in `values_json` of the file's own position, so for Markdown and similar formats the graph
 holds the text. A position already in the graph is never reloaded, so its enrichment is kept.
 
+Each paragraph, heading, list item and text group also has its own text as it reads in `values_json`
+(`{"text": ...}`), so the stored query `ask` answers a question with the passage, its address and what
+holds it in one call. Its byte position and `span_sha256` are given only where the original confirms them.
+Xberg reports no usable position for text it rewrote (links, bold, tables), and the writer does not guess.
+Tables have no text of their own; the text group around them does. Positions stored before this change
+have no text until their source is admitted into a fresh graph.
+
 ## Request size and long parser outputs
 
 Records are packed into as few requests as fit. A parser output too long for one record is cut into

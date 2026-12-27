@@ -25,6 +25,19 @@ query search_fallback($vq: Vector(512), $tq: String) @description("Fallback disc
     limit 20
 }
 
+// A question in plain words, answered in one call: the readable passage, where it stands, and what holds it.
+// One row per relationship arriving at the passage. No embedding provider is used.
+// Three rows: an answer holds its data twice and may take 96 KiB, and one passage can be a whole text group.
+query ask($q: String) @description("Ask in plain words: returns the best matching passages as they read (values_json.text), with source address and version, byte position and span hash where known, and each direct incoming relationship. Without start_byte, the parser gave no position that the original confirms.") {
+    match {
+        $k: KnowledgeItem { status: "stable" }
+        $from $e:relationship $k
+    }
+    return { $k.id, $k.kind, $k.values_json, $k.source_address, $k.source_version_sha256, $k.start_byte, $k.end_byte, $k.span_sha256, $e.relation, $from.id as from_id, $from.kind as from_kind, $from.heading as from_heading, bm25($k.terms, $q) as score }
+    order { bm25($k.terms, $q) desc }
+    limit 3
+}
+
 // One item with its full location, for evidence resolution.
 query item($id: String) @description("One published knowledge item with source location and position. Native evidence lists are in evidence_json; the public JITK export hydrates the logical x-ukc extension.") {
     match { $k: KnowledgeItem { id: $id } $k.x_ukc_record_json != "{}" }
