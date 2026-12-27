@@ -11,6 +11,13 @@
 //   Knowledge-Asset-Evolution-Spec-v1.6.3.md   KG/index is a rebuildable projection; hash-gate
 //                            state, schema ledgers and runtime packets live outside this graph
 //
+// Native custody (SDF decision 2026-12-27): reference resolves evidence from the original or
+// referenced location; ingestion resolves it from JITK's designated stored location. The same
+// canonical KP id, original source/version and coordinates are preserved in either mode.
+// Native observation/fragment ids (native_row_id) are not KP ids; they locate associated observations.
+// NativeOutput is a physical continuation for oversized output, not a required duplicate store.
+// This documents intent; current schema/writer conformance remains a separate check.
+//
 // One identity, three positions:
 //   LOCATION  WHERE: source_* and span fields.  WITHIN: within_path and location_* fields.
 //   RELATION  the node itself plus Relationship edges. A node needs no edge to have a graph
