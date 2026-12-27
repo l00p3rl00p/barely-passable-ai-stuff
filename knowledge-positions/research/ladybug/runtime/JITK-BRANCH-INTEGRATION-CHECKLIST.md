@@ -6,14 +6,29 @@
 
 Teams work at different times and cannot always talk. This section is the one handover. Keep it short: replace old lines, do not add a second file. Outcomes stay in the [corrected outcome register](JITK-CORRECTED-OUTCOME-REGISTER.md).
 
-**State, 2026-12-27 00:15 UTC**
+**State, 2026-12-27 05:45 UTC**
 
 | Item | Now |
 |---|---|
 | Baseline | This branch (PR #30). Deliver changes here, on top of its latest commit |
-| Candidate | `2c71217`, version 0.7.0-alpha.3. **Not accepted. Do not install yet** |
-| Being checked | Independent test over MCP; first macOS build |
+| Candidate 1 (`2c71217`, 0.7.0-alpha.3) | **Rejected** by the independent test: Word files used far too much memory, and a new user cannot create a first database |
+| Candidate 2 (0.7.0-alpha.4) | Being built. **Do not install yet**; the exact accepted commit will be named here |
+| macOS | Not proven. The first run never started: GitHub had no free Mac machine |
 | Installed version | To be filled in by the MCP update team |
+
+**Fixed in the code since candidate 1, still to be tested in candidate 2**
+- Word files: a 36 KB file takes 1.4 GB and 23 s, was 9.5 GB and 105 s.
+- Long scans keep their answer: the proxy waits an hour, not 300 s.
+- Files written by the bundle get their links.
+- The upgrade script can install the accepted commit when later ones are on top of it.
+
+**Left before release**
+1. A command that creates the first database; build candidate 2; run the test suite once.
+2. The independent tester rechecks what failed or was not tested on candidate 1.
+3. One macOS build of the accepted commit.
+4. The MCP update team installs that commit.
+
+**After this release, open in the register:** OmniGraph, code-structure search, better search answers, real GitHub, Dropbox and Drive sources. This release is the installable one, not all of JITK.
 
 **Who owns what**
 
@@ -25,9 +40,9 @@ Teams work at different times and cannot always talk. This section is the one ha
 
 **Defects from the MCP in use:** the one list is [JITK-BOOTSTRAP-ISSUES.md](JITK-BOOTSTRAP-ISSUES.md), kept by the knowledge upkeep team. It describes the *installed* version, so please note that version and commit there. We check each line against the candidate before writing code, and answer in its "Builder disposition" column.
 
-**Installing, once accepted:** `upgrade-q-jitk-workspace.sh` in this folder. It checks commit and checksum and can roll back; it has not been run on a real installation yet. Today it accepts only a macOS build of the branch's *latest* commit, so any later commit, documents included, makes it stop with "No verified prebuilt artifact" and leave the installation unchanged. That is safe, not an error to work around; a way to name the accepted commit is being added. Do not use `research/ladybug/install.sh`: it installs the older Python server.
+**Installing, once accepted:** `upgrade-q-jitk-workspace.sh` in this folder. It checks commit and checksum and can roll back; it has not been run on a real installation yet. Without a named commit it accepts only a macOS build of the branch's *latest* commit, so any later commit, documents included, makes it stop with "No verified prebuilt artifact" and leave the installation unchanged. That is safe, not an error to work around: name the accepted commit instead (see the script's usage line). Do not use `research/ladybug/install.sh`: it installs the older Python server.
 
-**Known gaps in the candidate:** links from sources written by the bundle; two tiny hand-made PDFs refused as having no text; no cancellation through the shared service, and calls there end after 300 s.
+**Known gaps:** two tiny hand-made PDFs are refused as having no text; a running call cannot be cancelled through the shared service.
 
 ## 1. Stop parallel divergence: integration ownership
 
