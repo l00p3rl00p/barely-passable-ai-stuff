@@ -38,6 +38,12 @@ Teams work at different times and cannot always talk. This section is the one ha
 | Knowledge upkeep | Keeping the knowledge domain current; the running list of what does not work in the MCP it uses | Which candidate fixes which line |
 | MCP update | Installing the MCP and correcting update errors | An accepted commit. Until this table says "accepted", keep the installed version |
 
+**See each other's work in OmniGraph.** This section is the fallback; the live channel should be the graph.
+- Owner rule, 2026-12-27: by default, expose all MCP tools of the native profile. The SDF says the same (SDF-NATIVE-01): no arbitrary restriction of a native component.
+- OmniGraph 0.18.1 already does this. Listed on a disposable server with a working agent's identity: 24 tools, among them `query`, `load`, `mutate`, `branches_*`, `commits_*`, `diff` and `changes_poll`. Register that MCP beside JITK's; do not wrap or filter it.
+- To hand over: write the status as a commit; the other teams follow it with `changes_poll` or `commits_list`. OmniGraph has no separate A2A protocol in that version. This hand-over route has not been tried between teams yet.
+- The orchestration session runs in the cloud and cannot reach the owner's OmniGraph yet. Until it can, it posts here.
+
 **Defects from the MCP in use:** the one list is [JITK-BOOTSTRAP-ISSUES.md](JITK-BOOTSTRAP-ISSUES.md), kept by the knowledge upkeep team. It describes the *installed* version, so please note that version and commit there. We check each line against the candidate before writing code, and answer in its "Builder disposition" column.
 
 **Installing, once accepted:** `upgrade-q-jitk-workspace.sh` in this folder. It checks commit and checksum and can roll back; it has not been run on a real installation yet. Without a named commit it accepts only a macOS build of the branch's *latest* commit, so any later commit, documents included, makes it stop with "No verified prebuilt artifact" and leave the installation unchanged. That is safe, not an error to work around: name the accepted commit instead (see the script's usage line). Do not use `research/ladybug/install.sh`: it installs the older Python server.
