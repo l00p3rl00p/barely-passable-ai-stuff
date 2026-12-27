@@ -27,10 +27,9 @@ The first scan needs Xberg's embedding model. The upgrade script points Xberg to
 
 Also open with the bundle:
 
-- **A database can stop opening after a crash (found 2026-12-27 while testing alpha.6; candidate 3 has it too).** The bundle's rows are loaded with Ladybug's `COPY`, which is only safe once Ladybug has finished its checkpoint, not from the log. If the server is killed in the moment between a scan's commit and the end of that checkpoint (part of a second for a file of 8,000 paragraphs), Ladybug 0.23.1 crashes each time the database is opened. Seen: with `<database>.lbdb.wal.checkpoint` moved away the database opened as it was before that scan. That file can also hold earlier small writes that no checkpoint had taken in yet, so keep it. Not fixed; `killed_admission_leaves_previous_epoch_and_retry_succeeds` hits it now and then.
 - The scan receipt says `removed: 0` when it replaces the positions of an unchanged file, although the old ones are gone.
 - Resonance recorded on a position is lost when another reading of the file replaces that position. No message says so; the accepted discovery itself stays.
-- An accepted discovery of an unchanged file always stays on a current position. For a cell of an Office file, or text without a location, that is now the whole file: the finding names its first location and says that the new one is wider. A discovery on the whole file does not follow the next change of that file.
+- An accepted discovery of an unchanged file always stays on a current position. For a cell of an Office file, or text without a location, that is now the whole file: the finding names its first location and says that the new one is wider. A discovery on the whole file does not follow the next change of that file: seen for one spreadsheet cell and one text block without a location. It then leaves search, and `maintain` counts it under discoveries on earlier versions. Wanted: follow the cell or the text by its quote.
 
 ## Priority defect — public source retrieval (2026-12-06)
 

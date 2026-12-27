@@ -3,7 +3,9 @@
 //! It writes into a database created by JITK's
 //! `native_create_database_ladybug`. That database already says whose it is and where its originals
 //! are, and has a table for everything written here (`../runtime/src/schema.rs`); none is added.
-//! Rows are handed to Ladybug's own bulk loader (`COPY`) as Parquet, in one transaction per group.
+//! Rows are handed to Ladybug as Parquet and created by query (`LOAD FROM ... CREATE`), in one transaction per
+//! group. Not by its bulk loader: rows from `COPY` are not in Ladybug's log, so a process killed between the
+//! commit and the end of the checkpoint that must follow left a database that no longer opened (lbug 0.23.1).
 //! Vectors the parser supplied are stored on their positions, with the hashes that bind them to their text.
 //! All other vectors and ownership hashes stay empty: they belong to touch 1. `spanHash` is written, because
 //! `resolve` proves a passage against the original with it.
@@ -55,11 +57,11 @@ impl<'a> Ladybug<'a> {
         if html { meta["parser_hint"] = json!("html") }
         let mut value = Typed::default();
         value.push(-1, "", &meta);
-        self.copy("JConfig", "(id,value)", &[RecordBatch::try_from_iter_with_nullable([
+        self.load("JConfig", &[RecordBatch::try_from_iter_with_nullable([
             ("id", Arc::new(StringArray::from(vec![id])) as ArrayRef, true), ("value", value.finish(usize::MAX)?, true)])?])
     }
     pub fn run(&self, query: &str, params: Vec<(&str, Value)>) -> Result<Vec<Vec<Value>>> { self.rows().run(query, params) }
-    fn copy(&self, table: &str, columns: &str, batches: &[RecordBatch]) -> Result<()> { self.rows().copy(table, columns, batches) }
+    fn load(&self, table: &str, batches: &[RecordBatch]) -> Result<()> { self.rows().load(table, batches) }
     fn rows(&self) -> Rows<'_, 'a> { Rows { conn: &self.conn, staging: &self.staging } }
     fn write(&self, sources: &[Source]) -> Result<()> {
         for s in sources {
@@ -88,7 +90,7 @@ impl Rows<'_, '_> {
         let mut statement = self.conn.prepare(query)?;
         Ok(self.conn.execute(&mut statement, params)?.collect::<std::result::Result<_, _>>()?)
     }
-    fn copy(&self, table: &str, columns: &str, batches: &[RecordBatch]) -> Result<()> {
+    fn load(&self, table: &str, batches: &[RecordBatch]) -> Result<()> {
         if batches.iter().all(|b| b.num_rows() == 0) { return Ok(()) }
         let stage = tracing::info_span!("stage", table).entered();
         let path = self.staging.join(format!("{table}.parquet"));
@@ -96,9 +98,13 @@ impl Rows<'_, '_> {
         for b in batches { out.write(b)? }
         out.close()?;
         drop(stage);
-        let _copy = tracing::info_span!("kp_native_write", table).entered();
+        let _load = tracing::info_span!("kp_native_write", table).entered();
         let path = path.to_str().context("staging path is not UTF-8")?.replace('\'', "\\'");
-        self.conn.query(&format!("COPY {table}{columns} FROM '{path}'")).with_context(|| format!("COPY {table}"))?;
+        // Each Parquet column is named after the property it fills; an edge also has its two ends.
+        let schema = batches[0].schema();
+        let fill = schema.fields().iter().map(|f| f.name().as_str()).filter(|n| !matches!(*n, "from" | "to")).map(|n| format!("`{n}`:`{n}`")).collect::<Vec<_>>().join(",");
+        let create = if schema.index_of("from").is_ok() { format!("MATCH (a:JItem {{id:`from`}}),(b:JItem {{id:`to`}}) CREATE (a)-[:{table} {{{fill}}}]->(b)") } else { format!("CREATE (:{table} {{{fill}}})") };
+        self.conn.query(&format!("LOAD FROM '{path}' {create}")).with_context(|| format!("load {table}"))?;
         std::fs::remove_file(self.staging.join(format!("{table}.parquet")))?;
         Ok(())
     }
@@ -146,18 +152,18 @@ impl Rows<'_, '_> {
         let items = sources.iter().map(|s| without(items(s)?, kept)).collect::<Result<Vec<_>>>()?;
         let edges = sources.iter().map(edges).collect::<Result<Vec<_>>>()?;
         drop(emit);
-        self.copy("JNativeChunk", "(id,observationId,ordinal,payload)", &observed.iter().map(|o| o.values.clone()).collect::<Vec<_>>())?;
-        self.copy("JNativeChunk", "(id,observationId,ordinal,treeOrdinal,treeNodes)", &observed.iter().flat_map(|o| o.trees.clone()).collect::<Vec<_>>())?;
-        self.copy("JNative", "(id,sourceKey,version,payload,sourceText)", &sources.iter().zip(&observed).map(|(s, o)| Ok(RecordBatch::try_from_iter_with_nullable([
+        self.load("JNativeChunk", &observed.iter().map(|o| o.values.clone()).collect::<Vec<_>>())?;
+        self.load("JNativeChunk", &observed.iter().flat_map(|o| o.trees.clone()).collect::<Vec<_>>())?;
+        self.load("JNative", &sources.iter().zip(&observed).map(|(s, o)| Ok(RecordBatch::try_from_iter_with_nullable([
             ("id", same(&s.source_id, 1), true), ("sourceKey", same(&s.key, 1), true), ("version", same(&s.version, 1), true),
             ("payload", o.record.clone(), true), ("sourceText", Arc::new(StringArray::from(vec![source_text(s)])) as ArrayRef, true)])?)).collect::<Result<Vec<_>>>()?)?;
-        self.copy("JReceipt", "", &[RecordBatch::try_from_iter_with_nullable([
+        self.load("JReceipt", &[RecordBatch::try_from_iter_with_nullable([
             ("sourceKey", text(&|s| Some(s.key.clone())), true), ("version", text(&|s| Some(s.version.clone())), true),
             ("count", Arc::new(Int64Array::from_iter_values(sources.iter().map(|s| s.position.num_rows() as i64))) as ArrayRef, true)])?])?;
-        self.copy("JItem", "(id,sourceKey,version,active,kind,unitKey,startByte,endByte,startChar,endChar,nameFromSpan,locationUnit,name,lexical,nativeId,spanHash,touch,hasLink)",
+        self.load("JItem",
             &items)?;
         for s in sources { self.vectors(s, kept)? }
-        self.copy("JEdge", "(edgeKey,predicate,origin,qualification,ordinal,childKey,sourceVersion)", &edges)
+        self.load("JEdge", &edges)
     }
 }
 fn without(items: RecordBatch, kept: &Kept) -> Result<RecordBatch> {

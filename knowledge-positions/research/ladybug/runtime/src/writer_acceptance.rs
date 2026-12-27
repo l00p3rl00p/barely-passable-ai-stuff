@@ -832,6 +832,9 @@ fn rebinding_works_without_the_profile_columns() {
     for column in ["deterministicAssessment", "ngramVec", "semanticVec", "candidateInput", "semanticSpace"] {
         t.db.q(&format!("ALTER TABLE JItem DROP {column}"), vec![]).unwrap();
     }
+    // Such a store never had the columns. The checkpoint closes the gap DROP leaves in Ladybug's column numbers:
+    // with it open, changing a row created in the same transaction crashes lbug 0.23.1. JITK itself drops no column.
+    t.db.q("CHECKPOINT", vec![]).unwrap();
     t.put("a.rs", format!("// above\n{body}").as_bytes());
     let row = t.row("a.rs");
     assert_eq!(row["status"], "admitted", "{row}");

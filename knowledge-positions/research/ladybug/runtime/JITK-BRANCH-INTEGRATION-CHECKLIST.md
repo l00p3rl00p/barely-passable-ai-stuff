@@ -15,7 +15,7 @@ Teams work at different times and cannot always talk. This section is the one ha
 | Candidate 2 (`ad0d671`, 0.7.0-alpha.4) | **Not for installation.** First-database command works. After scanning one 37 KB Word file a search took about 75 s |
 | Candidate 3 (`d53781b`, 0.7.0-alpha.5) | **Not for installation.** Answers well in the independent test, but some accepted discoveries dropped out of search after the upgrade |
 | Candidate 4 (`de5e3fe`, 0.7.0-alpha.6) | Discoveries fixed. **Do not install yet:** a server killed just after a scan can leave a database that does not open. Being fixed; the exact accepted commit will be named here |
-| Candidate 4 (0.7.0-alpha.6) | Corrects that, also in databases alpha.5 has already scanned, and two small faults (B02, message for a failed model download). Built on Linux. **Do not install yet**; the exact accepted commit will be named here |
+| Candidate 5 (0.7.0-alpha.7) | Corrects that: a scan's rows are now in Ladybug's own log, so a killed server leaves either the whole scan or the state before it. Built on Linux. **Do not install yet**; the exact accepted commit will be named here |
 | macOS | Not proven. The second run stopped because the workflow still named the removed extractor; corrected and started again |
 | Installed version | To be filled in by the MCP update team |
 
