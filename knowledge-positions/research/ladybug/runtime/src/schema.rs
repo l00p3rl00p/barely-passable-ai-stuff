@@ -5,6 +5,10 @@
 //! for ingested information; reference reads the original or referenced location. KPs retain
 //! identical original identity, provenance and coordinates in either mode. JNative/JNativeChunk
 //! implement this custody role here, not a mandatory duplicate dataset or storage medium.
+//! JItem.id identifies the KP; sourceKey/version identify the original source/version;
+//! JItem.nativeId resolves the associated JNative observation (and its retained chunks when
+//! ingested). It is not the KP's own id. Source coordinates locate the relevant evidence.
+//! Reference resolves the original/referenced location; ingestion resolves JITK's stored location.
 use lbug::{Connection, Value};
 use serde_json::json;
 
