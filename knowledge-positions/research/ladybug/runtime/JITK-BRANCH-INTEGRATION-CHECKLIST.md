@@ -6,7 +6,7 @@
 
 Teams work at different times and cannot always talk. This section is the one handover. Keep it short: replace old lines, do not add a second file. Outcomes stay in the [corrected outcome register](JITK-CORRECTED-OUTCOME-REGISTER.md).
 
-**State, 2026-12-27 08:20 UTC**
+**State, 2026-12-27 09:05 UTC**
 
 | Item | Now |
 |---|---|
@@ -16,6 +16,7 @@ Teams work at different times and cannot always talk. This section is the one ha
 | Candidate 3 (`d53781b`, 0.7.0-alpha.5) | **Not for installation.** Answers well in the independent test, but some accepted discoveries dropped out of search after the upgrade |
 | Candidate 4 (`de5e3fe`, 0.7.0-alpha.6) | Discoveries fixed. **Do not install yet:** a server killed just after a scan can leave a database that does not open. Being fixed; the exact accepted commit will be named here |
 | Candidate 5 (0.7.0-alpha.7) | Corrects that: a scan's rows are now in Ladybug's own log, so a killed server leaves either the whole scan or the state before it. Built on Linux. **Do not install yet**; the exact accepted commit will be named here |
+| Candidate 6 (0.7.0-alpha.8) | Keeps accepted discoveries of files edited before the upgrade when their own text is unchanged; the upgrade script backs up databases, program, settings and skills and prints one restore command; word search over long files is about six times faster. **Do not install yet:** macOS build and independent recheck are running |
 | macOS | Not proven. The second run stopped because the workflow still named the removed extractor; corrected and started again |
 | Installed version | To be filled in by the MCP update team |
 
