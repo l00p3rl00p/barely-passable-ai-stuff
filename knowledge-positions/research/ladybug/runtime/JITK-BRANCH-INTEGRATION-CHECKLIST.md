@@ -19,17 +19,13 @@ Teams work at different times and cannot always talk. This section is the one ha
 
 | Team | Owns | Needs from the others |
 |---|---|---|
-| Orchestration and integration | This branch, the candidate, acceptance, this section | Defects with version and exact call |
+| Orchestration and integration | This branch, the candidate, acceptance, this section | Defects in the one list below, with version and exact call |
 | Knowledge upkeep | Keeping the knowledge domain current; the running list of what does not work in the MCP it uses | Which candidate fixes which line |
 | MCP update | Installing the MCP and correcting update errors | An accepted commit. Until this table says "accepted", keep the installed version |
 
-**Defects from the MCP in use.** These describe the *installed* version, not the candidate. Each may already be fixed here, so it is checked against the candidate before anyone writes code.
+**Defects from the MCP in use:** the one list is [JITK-BOOTSTRAP-ISSUES.md](JITK-BOOTSTRAP-ISSUES.md), kept by the knowledge upkeep team. It describes the *installed* version, so please note that version and commit there. We check each line against the candidate before writing code, and answer in its "Builder disposition" column.
 
-| Reported (date, team) | Installed version and commit | Exact call and what came back | Expected | In the candidate: fixed / still there / not checked |
-|---|---|---|---|---|
-| | | | | |
-
-**Installing, once accepted:** `upgrade-q-jitk-workspace.sh` in this folder, with this branch and the accepted commit. It checks the commit and checksum and can roll back. It has not been run on a real installation yet, so report update errors in the table above. Do not use `research/ladybug/install.sh`: it installs the older Python server.
+**Installing, once accepted:** `upgrade-q-jitk-workspace.sh` in this folder. It checks commit and checksum and can roll back; it has not been run on a real installation yet. Today it accepts only a macOS build of the branch's *latest* commit, so any later commit, documents included, makes it stop with "No verified prebuilt artifact" and leave the installation unchanged. That is safe, not an error to work around; a way to name the accepted commit is being added. Do not use `research/ladybug/install.sh`: it installs the older Python server.
 
 **Known gaps in the candidate:** links from sources written by the bundle; two tiny hand-made PDFs refused as having no text; no cancellation through the shared service, and calls there end after 300 s.
 
