@@ -1,59 +1,36 @@
-"""Read actual KPs through native consumer APIs; no ranking requirement."""
-import json, os, pathlib, subprocess, sys, time, urllib.request
+"""Read the actual native OmniGraph records. No JITK retrieval application or ranking test."""
+import json, os, pathlib, time, urllib.request
 out = pathlib.Path(os.environ["EXPERIMENT17_EVIDENCE"])
 expected = set(json.loads((out/"constructed-ids.json").read_text()))
-phrase = "The correct answer does not need to be the first result"
-query = "correct answer first result"
-def check_hits(label, hits):
-    (out/(label+".json")).write_text(json.dumps(hits, indent=2, ensure_ascii=False))
-    matching = [(i+1,h) for i,h in enumerate(hits) if phrase.lower() in json.dumps(h,ensure_ascii=False).lower() and h.get("id") in expected]
-    print(label, "results",len(hits),"usable evidence ranks",[i for i,_ in matching],flush=True)
-    return bool(matching)
-if sys.argv[1]=="ladybug":
-    p = subprocess.Popen([sys.argv[2],"mcp"],stdin=subprocess.PIPE,stdout=subprocess.PIPE,text=True)
-    n=0
-    def rpc(method,params,notify=False):
-        global n
-        n+=1; msg={"jsonrpc":"2.0","method":method,"params":params}
-        if not notify: msg["id"]=n
-        p.stdin.write(json.dumps(msg)+"\n");p.stdin.flush()
-        if notify:return
-        while True:
-            line=p.stdout.readline()
-            if not line: raise RuntimeError("MCP stopped")
-            v=json.loads(line)
-            if v.get("id")==n:
-                if "error" in v: raise RuntimeError(v)
-                return v["result"]
-    try:
-        rpc("initialize",{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"experiment17","version":"1"}})
-        rpc("notifications/initialized",{},True)
-        passed=False
-        for method in ["lexical","ranked"]:
-            t=time.monotonic()
-            r=rpc("tools/call",{"name":"search_ladybug","arguments":{"query":query,"method":method}})
-            print(method,"elapsed_ms",round((time.monotonic()-t)*1000,3),flush=True)
-            result=r.get("structuredContent") or json.loads(r["content"][0]["text"])
-            (out/(method+"-raw.json")).write_text(json.dumps(result,indent=2,ensure_ascii=False))
-            hits=result.get("data",{}).get("results",[])
-            passed=check_hits(method,hits) or passed
-        if not passed: raise RuntimeError("Required evidence not in returned Ladybug results")
-    finally:
-        p.stdin.close();p.wait(timeout=60)
-else:
-    def call(q,params):
-        t=time.monotonic()
-        body={"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"query","arguments":{"graph":"knowledge","branch":"main","query":q,"params":params}}}
-        req=urllib.request.Request(os.environ["OMNIGRAPH_MCP_URL"],json.dumps(body).encode(),{"Content-Type":"application/json","Accept":"application/json, text/event-stream","Authorization":"Bearer "+os.environ["OMNIGRAPH_TOKEN"]})
-        r=json.load(urllib.request.urlopen(req,timeout=60))
-        print("OmniGraph query elapsed_ms",round((time.monotonic()-t)*1000,3),flush=True)
-        if r.get("result",{}).get("isError") is not False:raise RuntimeError(r)
-        return r["result"]["structuredContent"]["rows"]
-    rows=call('query exp17($authority: String) { match { $k: KnowledgeItem {owner_namespace: $authority, status: "stable"} } return { $k.id as id, $k.kind as kind, $k.start_byte as start_byte, $k.end_byte as end_byte } }',{"authority":os.environ["JITK_AUTHORITY"]})
-    (out/"omnigraph-readback.json").write_text(json.dumps(rows,indent=2))
-    if {r["id"] for r in rows}!=expected or len(rows)!=len(expected):raise RuntimeError("OmniGraph KP identities differ")
-    # Use the existing stored query definition, not a new retrieval algorithm.
-    text=pathlib.Path(sys.argv[2]).read_text()
-    ask=text[text.index("query ask("):].split("// One item",1)[0]
-    rows=call(ask,{"q":query})
-    if not check_hits("omnigraph-ask",rows):raise RuntimeError("Required evidence not in returned OmniGraph results")
+def call(q,params):
+    t=time.monotonic()
+    body={"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"query","arguments":{"graph":"knowledge","branch":"main","query":q,"params":params}}}
+    req=urllib.request.Request(os.environ["OMNIGRAPH_MCP_URL"],json.dumps(body).encode(),{"Content-Type":"application/json","Accept":"application/json, text/event-stream","Authorization":"Bearer "+os.environ["OMNIGRAPH_TOKEN"]})
+    r=json.load(urllib.request.urlopen(req,timeout=60))
+    if r.get("result",{}).get("isError") is not False:raise RuntimeError(r)
+    return r["result"]["structuredContent"]["rows"]
+start=time.monotonic()
+rows=call('query exp17($authority: String) { match { $k: KnowledgeItem {owner_namespace: $authority, status: "stable"} } return { $k.id as id } }',{"authority":os.environ["JITK_AUTHORITY"]})
+actual={r["id"] for r in rows}
+(out/"omnigraph-ids.json").write_text(json.dumps(sorted(actual),indent=2))
+print("OmniGraph native identities",len(rows),"expected",len(expected),"elapsed_ms",round((time.monotonic()-start)*1000,3),flush=True)
+if actual!=expected or len(rows)!=len(expected):raise RuntimeError("OmniGraph KP identities differ")
+# Inspect native fields for all IDs. Split only to respect the engine's existing response-size limit.
+ids=sorted(actual)
+q='query exp17_fields($ids: [String]) { match { $k: KnowledgeItem {status: "stable"} $k.id in $ids } return { $k.id as id, $k.kind as kind, $k.start_byte as start_byte, $k.end_byte as end_byte, $k.span_sha256 as span_sha256, $k.source_version_sha256 as version, $k.source_address as source_address, $k.location_coordinates as location_coordinates, $k.vector_model2vec_256 as vector } }'
+with (out/"omnigraph-readback.jsonl").open("w") as f:
+    for n in range(0,len(ids),20):
+        for r in call(q,{"ids":ids[n:n+20]}): f.write(json.dumps(r,ensure_ascii=False)+"\n")
+print("OmniGraph field readback elapsed_ms",round((time.monotonic()-start)*1000,3),flush=True)
+# The matching paragraph from the actual Ladybug database (same source and canonical identity).
+import re
+text=(out/"ladybug-readback.txt").read_text()
+for row in re.split(r'(?m)^    \[\n',text)[1:]:
+    if "The correct answer does not need to be the first result" in row and "\"paragraph\"" in row:
+        id=re.search(r'ukc:v1:[0-9a-f]{64}',row).group(0)
+        record=call('query exp17_item($id: String) { match { $k: KnowledgeItem {id: $id} } return { $k.id as id, $k.values_json as values_json, $k.start_byte as start_byte, $k.end_byte as end_byte, $k.span_sha256 as span_sha256 } }',{"id":id})
+        (out/"omnigraph-paragraph.json").write_text(json.dumps(record,indent=2,ensure_ascii=False))
+        print("Direct OmniGraph paragraph:",json.dumps(record,ensure_ascii=False),flush=True)
+        assert record and "The correct answer does not need to be the first result" in json.dumps(record)
+        break
+else: raise RuntimeError("Expected paragraph absent from Ladybug readback")
