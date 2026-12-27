@@ -48,7 +48,7 @@ A source already stored in the same version, by the same `JITK_PARSER` with the 
 
 ## Storage switch
 
-`JITK_STORAGE` picks the destination. The two writers are separate by design.
+`JITK_STORAGE` picks the destination's native persistence at Touch 0. Access, Xberg parsing, lossless emission and OKF-compatible KP construction are shared. The two existing native writers are persistence bindings, not different KP models. Reference and ingestion must produce the same canonical KPs for the same original, with only retrieval custody differing. See the [SDF](../../../SDF/README.md#reference-versus-ingestion--choosing-custody). The table describes current implementation behavior, not proof of complete conformance.
 
 | `JITK_STORAGE` | Writer | One source is written | A changed source |
 |---|---|---|---|
@@ -62,7 +62,7 @@ The skills an agent needs follow the switch too. Each MCP offers its own, never 
 | `omnigraph` | [Knowledge Positions on OmniGraph](../../../research/omnigraph/skills/knowledge-positions-omnigraph/SKILL.md), and the engine's official [omnigraph](https://github.com/ModernRelay/omnigraph/tree/main/skills/omnigraph) skill |
 | `ladybug` | [jitk-ladybug](../../../research/ladybug/skills/jitk-ladybug/SKILL.md), and the engine's official [ladybug-skill](https://github.com/LadybugDB/ladybug-skill). The JITK MCP serves these itself |
 
-Neither writer creates tables. To add a storage area: a file with a `write` function in `src/`, one line in `src/main.rs`, one block in `bundle.env`.
+Neither writer creates tables. To add a storage area, use the existing destination switch and native write binding; configure the supplied schema and minimum required settings. Reuse the shared bundle, adding code only when configuration and existing capabilities cannot satisfy the write boundary. See [Other destinations](../../../research/other/README.md).
 
 ## Vectors
 
