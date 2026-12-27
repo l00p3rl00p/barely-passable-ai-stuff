@@ -193,6 +193,8 @@ fn records(s: &Source, stored: &HashSet<String>) -> Result<Records> {
         let span = starts.is_valid(i) && ends.is_valid(i);
         let name = names.is_valid(i).then(|| names.value(i));
         let text = lexical.is_valid(i).then(|| lexical.value(i));
+        let own = || if span { original?.get(starts.value(i) as usize..ends.value(i) as usize) } else { None };
+        let span_sha256 = if whole { Some(digest.to_string()) } else { own().map(|t| hex::encode(Sha256::digest(t))) };
         // The common record (`contracts/common-record.md` 3.3), stating what is not recorded.
         let record = json!({
             "schema": "ukc/1", "id": id, "kind": kind, "unit_key": unit, "normalization": "literal",
@@ -202,7 +204,7 @@ fn records(s: &Source, stored: &HashSet<String>) -> Result<Records> {
             "values": if let Some(name) = name { json!({"name": name}) } else { json!({}) },
             // The whole parser output is in `values_json` of the source position.
             "native": {"parser": s.parser, "storage": "verified_reference", "value_status": "recorded", "reference": source_position(s)},
-            "evidence": {"source_sha256": digest, "span_sha256": whole.then_some(digest)},
+            "evidence": {"source_sha256": digest, "span_sha256": span_sha256},
             "lifecycle": {"touch": 0}});
         let mut item = json!({
             "id": id, "ukc_schema": "ukc/1", "type": kind, "kind": kind,
@@ -214,9 +216,13 @@ fn records(s: &Source, stored: &HashSet<String>) -> Result<Records> {
         let heading = if matches!(kind, "title" | "section_header") { text } else { name };
         if let Some(heading) = heading { item["heading"] = json!(heading) }
         // A syntax node repeats the text of the nodes in it, so only its name counts.
-        let own = text.or_else(|| if whole || unit.contains("/node/") { None } else { original?.get(starts.value(i) as usize..ends.value(i) as usize).filter(|_| span) }).or(name);
-        if let Some(terms) = own.and_then(terms) { item["terms"] = json!(terms) }
-        if whole { item["span_sha256"] = json!(digest) }
+        let passage = text.or_else(|| if whole || unit.contains("/node/") { None } else { own() });
+        if let Some(terms) = passage.or(name).and_then(terms) { item["terms"] = json!(terms) }
+        // The same text as it reads, so that one query answers with words and not only with an id. A passage
+        // too long for one answer is left out: its span, or the source position, still leads to it.
+        let readable = passage.map(|text| json!({"text": text}).to_string()).filter(|v| pieces(v).len() == 1);
+        if let Some(readable) = readable { item["values_json"] = json!(readable) }
+        if let Some(hash) = span_sha256 { item["span_sha256"] = json!(hash) }
         if span {
             item["position_unit"] = json!("utf8_byte");
             item["start_byte"] = json!(starts.value(i));
