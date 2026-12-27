@@ -23,8 +23,9 @@ Each paragraph, heading, list item and text group also has its own text as it re
 (`{"text": ...}`), so the stored query `ask` answers a question with the passage, its address and what
 holds it in one call. Its byte position and `span_sha256` are given only where the original confirms them.
 Xberg reports no usable position for text it rewrote (links, bold, tables), and the writer does not guess.
-Tables have no text of their own; the text group around them does. Positions stored before this change
-have no text until their source is admitted into a fresh graph.
+Tables have no text of their own; the text group around them does. A source stored before
+this existed is written once more at its next admission: its positions get their text and hash, and their
+enrichment and links stay as they are.
 
 ## Request size and long parser outputs
 
