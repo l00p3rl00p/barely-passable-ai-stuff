@@ -26,6 +26,10 @@ Canonical library: [knowledge_positions.py](../../knowledge_positions.py). The b
 
 Status: package derived from existing code and native 0.15 CLI documentation; live acceptance requires the commands in the runbook on a machine with OmniGraph. No claim that this bundle has been executed against OmniGraph.
 
+## Domain and maintenance choices
+
+Use a new JITK graph/domain within the existing OmniGraph installation, preserving all unrelated graphs and work. Configure the shared bundle's OmniGraph destination, native [schema](schema.pg), query definitions and vector settings; do not create a second ingestion pipeline. For a full authorized reset, drop and recreate **only the selected graph/domain**, not the entire OmniGraph database or service. KP-only and enrichment-only resets retain their independent scope and use the same maintenance outcomes as Ladybug. A service stop/start affects the shared OmniGraph service and can interrupt other domains: do not confuse that scope with a domain reset. Preserve authoritative sources and durable accepted discoveries. The [runbook](RUNBOOK.md) describes the available configuration and operations; verify actual supported commands rather than assuming parity.
+
 ## Ingestion extension contract
 
 **Every parser feeds the same Knowledge Positions representation. Adding support for a new file format requires adding a reader, not changing the ingestion architecture.**
