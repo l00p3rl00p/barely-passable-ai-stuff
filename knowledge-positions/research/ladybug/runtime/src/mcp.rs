@@ -80,6 +80,21 @@ pub fn identity() -> J {
         "conformance": {"status": "in_progress", "evidence": "see runtime/README.md; Phase 1 not established"}})
 }
 
+/// A web source is stored under a derived key, while callers know its address: `source_prefix` takes
+/// either. An address that is not held is refused, because an empty result would look like an answer.
+fn source_prefix(db: &Db, a: &J) -> Result<J, Fault> {
+    let mut a = a.clone();
+    for at in ["/options/source_prefix", "/question/options/source_prefix", "/filters/source_prefix"] {
+        let Some(v) = a.pointer_mut(at) else { continue };
+        let Some(url) = v.as_str().filter(|x| x.contains("://")).map(str::to_string) else { continue };
+        let key = crate::text::remote_key(&url);
+        let held = match &key { Some(k) => db.config(&format!("remote:{k}")).map_err(|e| ops::fault("native_error", e))?.is_some(), None => false };
+        if !held { return Err(ops::fault("invalid_input", format!("source_prefix: no source is held under {url}. Give the complete address as native_list_sources_ladybug shows it, or a source key prefix"))) }
+        *v = json!(key);
+    }
+    Ok(a)
+}
+
 impl Server {
     fn tool_names(&self) -> Vec<String> {
         let key = if self.workspace { "workspace_tools" } else { "plain_tools" };
@@ -568,6 +583,8 @@ Choose \"export first\" to delete nothing now and save the source list first. Ch
             let db = self.route(op, a).map_err(|f| if f.code == "invalid_scope" { self.scope_fault(f.message.trim_end_matches('.').to_string()) } else { f })?;
             used = Some(db.clone());
             let db = &*db;
+            let held;
+            let a = if matches!(op, "search" | "answer" | "native_working_set") { held = source_prefix(db, a)?; &held } else { a };
             if intended.as_ref().is_some_and(|before| *before != crate::admit::selected_targets(db, a)) {
                 return Err(ops::fault("source_changed", "Explicit source identity changed while queued; retry using the intended exact source; nothing changed"))
             }
