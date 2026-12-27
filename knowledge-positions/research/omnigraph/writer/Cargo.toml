@@ -11,9 +11,10 @@ path = "lib.rs"
 [[bin]]
 name = "jitk-omnigraph-writer"
 path = "main.rs"
+required-features = ["reader"]
 
 [dependencies]
-jitk-knowledge-writer = { path = "../../../languages/rust/knowledge-writer" }
+jitk-knowledge-writer = { path = "../../../languages/rust/knowledge-writer", default-features = false }
 anyhow = "1.0.105"
 arrow-array = "60.2.0"
 base64 = "0.23.1"
@@ -22,3 +23,8 @@ hex = "0.4"
 serde_json = "1.0.157"
 sha2 = "0.11.3"
 ureq = { version = "3.6.0", default-features = false, features = ["json", "rustls"] }
+
+[features]
+default = ["reader"]
+# The command line reads files with the earlier extractor; the library does not need it.
+reader = ["jitk-knowledge-writer/reader"]
