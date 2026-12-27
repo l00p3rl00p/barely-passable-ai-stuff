@@ -1011,9 +1011,12 @@ pub mod work_events {
     pub fn tool_call(tool: &str, work_item: Option<&str>) -> tracing::Span {
         let op = tool.trim_end_matches("_ladybug");
         let retrieval = matches!(op, "search" | "get" | "neighbors" | "resolve" | "answer" | "native_working_set" | "resonance_activate");
-        tracing::info_span!(target: TARGET, "tool_call", otel.name = tool, jitk.event_kind = if retrieval { "tool_call,retrieval" } else { "tool_call" },
+        let span = tracing::info_span!(target: TARGET, "tool_call", otel.name = tool, jitk.event_kind = if retrieval { "tool_call,retrieval" } else { "tool_call" },
             jitk.work_item = work_item.unwrap_or("unknown"), jitk.work_type = op, jitk.outcome = "unknown", jitk.tool_outcome = tracing::field::Empty,
-            jitk.cost.tokens = "unknown", jitk.cost.calls = 1i64, jitk.human_intervention = op == "native_delete_database", jitk.retrieved = tracing::field::Empty)
+            jitk.cost.tokens = "unknown", jitk.cost.calls = 1i64, jitk.human_intervention = op == "native_delete_database", jitk.retrieved = tracing::field::Empty);
+        // The span is otherwise created only when it closes, and its start would not be seen until then.
+        let _ = tracing_opentelemetry::OpenTelemetrySpanExt::context(&span);
+        span
     }
     pub fn session_start() {
         tracing::info_span!(target: TARGET, "session_start", jitk.event_kind = "session_start", jitk.work_item = "unknown", jitk.work_type = "session",

@@ -1062,7 +1062,8 @@ fn admit_items(tx: &Tx, authority: &str, key: &str, version: &str, raw: &[u8], o
         T::Struct { mut fields } => { fields.push(("v".into(), T::List { child_type: Box::new(T::Double) })); T::Struct { fields } },
         _ => unreachable!("item_type is a struct"),
     };
-    let create = format!("UNWIND $rows AS r MERGE (n:JItem {{id:r.id}}) ON CREATE SET {},n.vec=CAST(r.v AS FLOAT[512]) ON MATCH SET n.active=true", ITEM_FIELDS.split(',').skip(1).map(|f| format!("n.{f}=r.{f}")).collect::<Vec<_>>().join(","));
+    // The vector is cast once per row, before MERGE: inside ON CREATE SET the engine casts the whole batch for each row.
+    let create = format!("UNWIND $rows AS r WITH r, CAST(r.v AS FLOAT[512]) AS v MERGE (n:JItem {{id:r.id}}) ON CREATE SET {},n.vec=v ON MATCH SET n.active=true", ITEM_FIELDS.split(',').skip(1).map(|f| format!("n.{f}=r.{f}")).collect::<Vec<_>>().join(","));
     for part in items.chunks(BATCH) {
         let rows = part.iter().map(|r| {
             let Value::Struct(mut fields) = item_value(r,key,version,native_id) else { unreachable!("item_value is a struct") };
