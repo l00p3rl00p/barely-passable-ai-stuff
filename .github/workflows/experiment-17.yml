@@ -54,10 +54,11 @@ jobs:
           export OMNIGRAPH_SERVER_BEARER_TOKENS_JSON="{\"act-admin\":\"$token\"}"
           omnigraph-server --cluster "file://$RUNNER_TEMP/experiment17-omni" --bind 127.0.0.1:8765 > "$EXPERIMENT17_EVIDENCE/omnigraph-server.log" 2>&1 &
           for i in $(seq 1 30); do
-            if curl -fsS -H "Authorization: Bearer $token" http://127.0.0.1:8765/graphs >/dev/null; then break; fi
+            if curl -fsS http://127.0.0.1:8765/readyz >/dev/null; then break; fi
             sleep 1
           done
-          curl -fsS -H "Authorization: Bearer $token" http://127.0.0.1:8765/graphs >/dev/null
+          curl -fsS http://127.0.0.1:8765/readyz >/dev/null
+          curl -fsS -H "Authorization: Bearer $token" -H "Omnigraph-Http-Api: 0.14" http://127.0.0.1:8765/graphs > "$EXPERIMENT17_EVIDENCE/omnigraph-graphs.json"
           echo "OMNIGRAPH_TOKEN=$token" >> "$GITHUB_ENV"
           echo "OMNIGRAPH_MCP_URL=http://127.0.0.1:8765/mcp" >> "$GITHUB_ENV"
           echo "OMNIGRAPH_GRAPH=knowledge" >> "$GITHUB_ENV"
@@ -82,7 +83,9 @@ jobs:
           cd /tmp/experiment16
           /tmp/xberg-probe/target/release/examples/experiment17 paper-2.md | tee "$EXPERIMENT17_EVIDENCE/measurements.txt"
       - name: Inspect OmniGraph directly
-        run: python3 knowledge-positions/research/experiments/17-kp-outcome/readback.py
+        run: |
+          curl -fsS -H "Authorization: Bearer $OMNIGRAPH_TOKEN" -H "Omnigraph-Http-Api: 0.14" 'http://127.0.0.1:8765/graphs/knowledge/export?branch=main' -o "$EXPERIMENT17_EVIDENCE/omnigraph-native.jsonl"
+          python3 knowledge-positions/research/experiments/17-kp-outcome/readback.py
       - uses: actions/upload-artifact@v4
         if: always()
         with:
