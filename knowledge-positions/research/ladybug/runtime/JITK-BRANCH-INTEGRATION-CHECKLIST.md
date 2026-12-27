@@ -12,18 +12,19 @@ Teams work at different times and cannot always talk. This section is the one ha
 |---|---|
 | Baseline | This branch (PR #30). Deliver changes here, on top of its latest commit |
 | Candidate 1 (`2c71217`, 0.7.0-alpha.3) | **Rejected** by the independent test: Word files used far too much memory, and a new user cannot create a first database |
-| Candidate 2 (0.7.0-alpha.4) | Being built. **Do not install yet**; the exact accepted commit will be named here |
+| Candidate 2 (`ad0d671`, 0.7.0-alpha.4) | **Not for installation.** First-database command works. After scanning one 37 KB Word file a search took about 75 s |
+| Candidate 3 (0.7.0-alpha.5) | Being built with the Word fix. **Do not install yet**; the exact accepted commit will be named here |
 | macOS | Not proven. The first run never started: GitHub had no free Mac machine |
 | Installed version | To be filled in by the MCP update team |
 
-**Fixed in the code since candidate 1, still to be tested in candidate 2**
+**Fixed in the code since candidate 1, still to be tested independently**
 - Word files: a 36 KB file takes 1.4 GB and 23 s, was 9.5 GB and 105 s.
 - Long scans keep their answer: the proxy waits an hour, not 300 s.
 - Files written by the bundle get their links.
 - The upgrade script can install the accepted commit when later ones are on top of it.
 
 **Left before release**
-1. A command that creates the first database; build candidate 2; run the test suite once.
+1. Fix search and memory for Word files; build candidate 3.
 2. The independent tester rechecks what failed or was not tested on candidate 1.
 3. One macOS build of the accepted commit.
 4. The MCP update team installs that commit.
