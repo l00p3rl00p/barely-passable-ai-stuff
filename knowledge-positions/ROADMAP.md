@@ -8,6 +8,14 @@ title: "Roadmap"
 
 The technical means by which Knowledge Positions intends to achieve its [mission](MISSION.md). The [architecture](ARCHITECTURE.md) defines the high-level design; the [environment](ENVIRONMENT.md) describes the actual implementation; the [runbook](RUNBOOK.md) explains how humans use it today. This roadmap describes planned engineering work and its validation.
 
+## Concurrent source processing and single persistence — planned (2026-12-27)
+
+**Status: not implemented/verified as an end-to-end capability; no runtime changes in this clarification.** Outcome: independent sources can progress concurrently through Access, Parse, Emit and in-memory KP construction, then become available through one logical native write path. Do not create a second persisted representation or require parallel writes of the same source. The existing Scan/Focus Scan MCP interface is the application boundary; no new tool or orchestrator is required. See [normative concurrency and construction contract](contracts/native-ingestion.md#knowledge-positions-boundary) and [MCP contract](contracts/mcp-operations.md).
+
+- [ ] Inspect the current bundle and MCP execution boundary. Candidate 6 local Scan iterates sources and calls `admit_one` sequentially (`research/ladybug/runtime/src/admit.rs`); existing async jobs do not prove source-level overlap. Identify existing native/library configuration and reuse it first. Reconcile the single-persistence boundary, avoiding intermediate or duplicate writes; preserve all native output.
+- [ ] Demonstrate multiple independent sources (e.g. seven) submitted through the existing MCP interface and/or one selected batch. Show overlapping Access/Parse/Emit/construction and immediate availability of acknowledged KPs. Use existing native batching or safe serialized commits if necessary; do not prescribe a worker count or parallel database writes.
+- [ ] Compare serial and concurrent execution on identical real inputs/target: actual per-source stage and total wall times, separate startup/compilation/queue overhead, memory, native commits, exact equivalent KPs/values/identity/provenance, unchanged repeat, isolated source failure, and safe interruption/retry. Verify scope, cancellation and honest status. Adopt the economical native strategy from evidence; document genuine native limits. Do not delay the current bootstrap or install solely to implement this roadmap item.
+
 ## What the earlier extractor did and the Universal Bundle does not — 2026-12-27
 
 Scan uses the [Universal Bundle](languages/rust/universal-extractor/README.md) alone. The earlier extractor, reader and row writer left the runtime; `ad0d671` is the last commit that has them (`git show ad0d671:<file>`). "Setting" says whether the bundle can give it back by configuration.

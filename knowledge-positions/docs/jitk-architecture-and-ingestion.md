@@ -17,13 +17,14 @@ The [research paper](../research/paper.md) explains the broader endeavor. The [K
 ```mermaid
 flowchart LR
     S["Scanner<br/>Universal"] --> N["Neuron Connector<br/>Destination-specific"]
-    N --> D["Storage<br/>Native capabilities"]
+    N --> W["KP Writer<br/>Construct + Write"] --> D["Storage<br/>Native capabilities"]
 ```
 
 | Architectural entity | Responsibility |
 |---|---|
 | Scanner | Scans and parses sources using established native parsers. Supplies everything the parser produces. |
-| Neuron Connector | Serializes and emits everything supplied by the Scanner through the destination's native interface. |
+| Neuron Connector | Losslessly exposes everything supplied by the Scanner to KP construction. |
+| KP Writer | Constructs OKF-compatible KPs from all emitted results, then writes through native storage. |
 | Storage | Stores the information and acknowledges its own writes. |
 
 The Scanner is universal and destination-independent. The Neuron Connector is destination-specific; different destinations can use different connectors with the same Scanner. Storage is infrastructure, not another custom processing component. OmniGraph is one possible destination, not the definition of JITK.
@@ -35,7 +36,7 @@ The Scanner is universal and destination-independent. The Neuron Connector is de
 ```mermaid
 flowchart LR
     P["Parse<br/>Scanner"] --> E["Emit<br/>Neuron Connector"]
-    E --> S["Stored native information"]
+    E --> W["Construct and Write KPs"]
 ```
 
 There are two active ingestion functions: parsing and emitting. There is no transformation stage, mapping stage or independent loading component. Serialization is an implementation requirement of emitting information, not a separate functional responsibility. The Neuron Connector is the emitter; it is not a container for independent receivers, mappers and writers.
@@ -48,19 +49,21 @@ If the parser supplies ten properties, all ten reach storage. Changing represent
 sequenceDiagram
     participant S as Scanner
     participant N as Neuron Connector
+    participant W as KP Writer
     participant D as Storage
     S->>S: Parse
     S->>N: Complete native parser output
-    N->>D: Native write
-    D->>D: Store
-    D-->>N: Native acknowledgement
-    Note over N,D: Finished
+    N->>W: All emitted results
+    W->>W: Construct KPs (memory or stream)
+    W->>D: Native write
+    D-->>W: Native acknowledgement
+    Note over W,D: Touch 0 available
 ```
 
 1. The Scanner parses.
 2. The Neuron Connector emits.
-3. Storage stores and acknowledges.
-4. The operation ends.
+3. The KP Writer constructs from all emitted results and writes once logically through native storage.
+4. Storage acknowledges; Touch 0 is usable.
 
 No read-back, additional verification query, confirmation record or acknowledgement write follows a successful native acknowledgement. Only an actual failure requires exception handling. Retry only when the native interface establishes that the previous operation had no effect and is retryable; handle uncertain outcomes using established destination mechanisms, not blind replay.
 
@@ -70,14 +73,14 @@ Efficient batching and serialization belong within emitting, not as new stages. 
 
 | Perspective | Description |
 |---|---|
-| Architecture | Scanner → Neuron Connector → Storage |
+| Architecture | Scanner → Neuron Connector → KP Writer → Storage |
 | Functional | Parse → Emit |
-| Runtime | Parser output → Native write → Storage acknowledgement |
+| Runtime | Parser output → Emit → Construct KPs → Native write → Storage acknowledgement |
 | Runbook | Execute the Scanner with the appropriate Neuron Connector and destination. |
 | Environment | Actual installation locations, configuration and invocation. |
 | Implementation | Native parsing, lossless serialization and native writes. |
 
-These describe the same capability, not different architectures. A shell command, MCP tool or host hook can invoke the same implementation. A connector may have a writer implementation internally without creating a separate architectural component.
+These describe the same capability, not different architectures. A shell command, MCP tool or host hook can invoke the same implementation. A destination may co-locate emitter and KP Writer without duplicating their logical responsibilities or creating another component.
 
 ### Retired descriptions for native ingestion
 
@@ -86,7 +89,7 @@ These describe the same capability, not different architectures. A shell command
 | Parse → Transform → Emit | No transformation stage. |
 | Receive → Map → Emit | Receiving and serialization are inherent in emitting. |
 | Mapper as a separate ingestion component | The Neuron Connector emits directly. |
-| Writer as a separate ingestion component | The Neuron Connector already writes. |
+| Duplicate native writer or intermediate persistence | Emission is the information boundary; native admission belongs to the KP Writer. |
 | Confirmation processor | Storage acknowledges its own writes. |
 | Read-back verification as a normal stage | Successful native acknowledgement ends ingestion. |
 | Neuron alone as the architectural label | Neuron Connector makes its purpose intelligible to newcomers. |
@@ -98,25 +101,25 @@ ETL (Extract → Transform → Load) and ELT (Extract → Load → Transform) ar
 ```mermaid
 flowchart TB
     subgraph I["Native ingestion"]
-        S["Scanner: Parse"] --> N["Neuron Connector: Emit"] --> D["Storage: Store and acknowledge"]
+        S["Scanner: Parse"] --> N["Neuron Connector: Emit"]
     end
-    D -->|"Already stored information"| W
-    subgraph K["Independent Knowledge Positions processing"]
-        W["KP Writer: Deterministic representative record"]
-        W --> E["KP Deterministic Enricher"]
-        W --> M["KP Maintainer"]
+    N -->|"All emitted observations"| W
+    subgraph K["Knowledge Positions processing"]
+        W["KP Writer: Construct and Write"] --> D["Storage: Acknowledged Touch 0"]
+        D --> E["KP Deterministic Enricher"]
+        D --> M["KP Maintainer"]
     end
 ```
 
-Native ingestion is complete when storage acknowledges its write. It does not wait for Knowledge Positions. **At acknowledged KP Writer admission, JITK is operational:** consumers can retrieve using available positions and optional resonance while independent background enrichment and maintenance run. No initial LLM work is required. Later intelligence discoveries enter only through the [controlled enrichment call](../core/lifecycle.md#intelligence-enrichment-call), not direct consumer edits.
+Emission completes on faithful delivery of the observations to KP construction, not on a compulsory intermediate write. **At acknowledged KP Writer admission, JITK is operational:** consumers can retrieve using available positions and optional resonance while independent background enrichment and maintenance run. No initial LLM work is required. Later intelligence discoveries enter only through the [controlled enrichment call](../core/lifecycle.md#intelligence-enrichment-call), not direct consumer edits.
 
-**Readiness boundary:** the emitter writes native information; the KP Writer admits Knowledge Positions; acknowledged Touch 0 makes knowledge available for use. Enrichment and maintenance follow independently and must not block retrieval. Native batching does not require waiting for the entire corpus.
+**Readiness boundary:** the emitter exposes native information; the KP Writer constructs and admits from all emitted results without duplicate persistence; acknowledged Touch 0 makes knowledge available for use. Enrichment and maintenance follow independently and must not block retrieval. Native batching does not require waiting for the entire corpus.
 
-- **KP Writer:** independently creates a representative Knowledge Positions record from information already stored. Initial projection is deterministic; it does not reparse the original source, introduce inference or require an LLM.
+- **KP Writer:** constructs canonical OKF-compatible Knowledge Positions from all emitted observations, in memory or lossless streams, and writes them using native storage. Initial projection is deterministic; it does not reparse the original source, introduce inference or require an LLM.
 - **KP Deterministic Enricher:** independently improves location, relation and proximity access using actual target-native capabilities and source-backed evidence. No LLM or deletion.
 - **KP Maintainer:** independently checks native consistency/currency and explicitly reconciles or rebuilds disposable access using native capabilities. No LLM. Later qualified human or model discoveries are separate optional intelligence touches. See [lifecycle](../core/lifecycle.md).
 
-These five responsibilities (Scanner, Neuron Connector, KP Writer, KP Deterministic Enricher, KP Maintainer) are separated by native storage. They need not be separate processes or packages. The SDF is not itself a mandatory ingestion service or scheduler.
+These responsibilities have distinct logical boundaries, not mandatory storage barriers. Independent sources may progress concurrently through the same path, with native batching or serialization of commits where appropriate. No duplicate write, fixed thread count or extra orchestration layer is implied. See the [normative concurrency contract](../contracts/native-ingestion.md#concurrent-source-processing).
 
 ### One identity, many usable positions
 

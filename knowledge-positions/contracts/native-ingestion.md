@@ -15,12 +15,13 @@ JITK makes existing information available for discovery, retrieval and intellige
 ## Architecture
 
 ```text
-Scanner ────────> Neuron Connector ────────> Storage
- Parse                  Emit                  Store
+Scanner ────────> Neuron Connector ────────> KP Writer ────────> Storage
+ Parse                  Emit                 Construct + Write     Acknowledge
 ```
 
 - **Scanner:** universal, destination-independent. Scans sources, parses using established native parsers and supplies everything the parser produces.
-- **Neuron Connector:** destination-specific. The emitter itself, not a container for a separate mapper, writer or receiver. Serializes supplied information losslessly as required by the destination's native interface and emits it.
+- **Neuron Connector:** destination-specific. The emitter itself, not a container for a separate mapper, writer or receiver. Emits every supplied observation losslessly in an interoperable representation; emission is a logical information boundary, not an obligatory persistence operation.
+- **KP Writer:** constructs the common OKF-compatible Knowledge Positions from all emitted results and persists them through native storage operations.
 - **Storage:** stores information using its native capabilities and acknowledges its own writes.
 
 Different destinations can use different Neuron Connectors with the same Scanner. The calling host may supply a file, collection of sources, directory, repository or configured full-source scope through the same scan entry point; native watchdogs or host write events can aggregate/deduplicate requests without an LLM. The scanner accepts the requested source scope and faithfully parses it, rather than investigating which knowledge positions a consumer changed. Batch/scope selection belongs to the application; it is not a new ingestion stage.
@@ -48,7 +49,7 @@ Intelligence specifies what to acquire and how to express the acquisition scope;
 
 ## Functional contract: Parse → Emit
 
-There are two ingestion functions: parse and emit. Serialization is part of emitting, not a separate transformation or mapping stage. The Neuron Connector is a pass-through, not a knowledge processor.
+There are two ingestion functions: parse and emit. Serialization, when needed, is inherent in emitting, not a separate transformation stage. The Neuron Connector is a pass-through, not a knowledge processor. Emit MUST preserve every supplied property, including unknown and unmapped values, and hand the complete result to the KP Writer.
 
 If the scanner supplies ten properties, all ten must reach storage. Preserve supplied values, types, structure, ordering, relationships, coordinates, diagnostics, metadata and binary information. Do not filter, truncate, summarize, normalize away information, interpret, infer, enrich or choose which properties matter. Use native serialization where available; any representation change must preserve the supplied information. Do not substitute debug strings or original source copies for information lost in serialization. Do not claim fidelity for information the native interface cannot expose.
 
@@ -58,38 +59,45 @@ If the scanner supplies ten properties, all ten must reach storage. Preserve sup
 sequenceDiagram
     participant S as Scanner
     participant N as Neuron Connector
+    participant W as KP Writer
     participant D as Storage
     S->>S: Parse
     S->>N: Complete native parser output
-    N->>D: Native write
-    D-->>N: Native acknowledgement
-    Note over N,D: Ingestion complete
+    N->>W: All emitted observations
+    W->>W: Construct OKF-compatible KPs
+    W->>D: Native write
+    D-->>W: Native acknowledgement
+    Note over W,D: Touch 0 available
 ```
 
 On successful native acknowledgement, the operation ends. No read-back, verification query, extra confirmation write, admission record, separate receipt report or acknowledgement processor belongs in this path. Ordinary exception handling applies only when required: handle native errors (including a failed final flush when the chosen native interface buffers output); retry when the destination establishes that the prior write had no effect and is retryable; do not blindly replay an unknown outcome. Preserve the destination's authorization boundaries.
 
 Use the destination's established efficient native write mechanisms. Do not introduce per-record requests or commits when native batching can preserve the same information. Performance is an implementation acceptance concern, not an additional runtime stage.
 
-**Operational batching is not knowledge grouping.** The emitter may stream, buffer losslessly, apply backpressure, and bound batches by bytes, record count, elapsed time, source completion or native capacity. A transport chunk is not necessarily a database transaction; choose native bulk/streaming and commit boundaries for the actual destination, not the parser's event boundaries. Batching merely delays or combines delivery of unchanged observations; it must not classify, consolidate, discard, infer or alter the supplied data, identities, ordering or provenance. For example, waiting for a ZIP parser's end-of-source output before committing the supplied entries is operational buffering, not interpreting the archive as a knowledge group. A supported streaming native write may receive those entries sooner. Do not require a whole corpus to finish before committing independently available sources; bound memory and latency and disclose partial availability honestly. No universal batch size, per-source transaction requirement or fixed commit interval is prescribed.
+**Operational batching is not knowledge grouping.** The emitter may stream, buffer losslessly, apply backpressure, and bound batches by bytes, record count, elapsed time, source completion or native capacity. A transport chunk is not necessarily a database transaction; choose native bulk/streaming and commit boundaries for the actual destination, not the parser's event boundaries. Batching merely delays or combines delivery of unchanged observations; it must not classify, consolidate, discard, infer or alter the supplied data, identities, ordering or provenance. For example, waiting for a ZIP parser's end-of-source output before admitting fully constructed KPs is operational buffering, not interpreting the archive as a knowledge group. A supported streaming construction/write may admit independently complete units sooner. Do not require a whole corpus to finish before committing independently available sources; bound memory and latency and disclose partial availability honestly. No universal batch size, per-source transaction requirement or fixed commit interval is prescribed.
 
 ## Knowledge Positions boundary
 
-After information is stored, the KP Writer independently creates representative Knowledge Positions from the stored information. The KP Enricher independently maintains and enriches those records. Neither participates in native ingestion; ingestion does not wait for either. The SDK's shared-identity, location, relation and proximity contracts apply to the knowledge representation, not as a filter on native parser output.
+**Emit is not persistence.** The KP Writer MUST construct OKF-compatible Knowledge Positions from the collective results of all applicable emitters for the source or independently complete unit. Construction may take place in memory or through lossless streaming/batching. Collectively the resulting KPs MUST preserve every supplied value, type, structure, order, relation, coordinate, diagnostic and metadata item; retain unmapped information in `Other`, an equivalent native representation or a verified lossless reference. Persist the constructed KPs using the destination's native operations; a second native write, intermediate persisted parser output, parallel write of the same information, or duplicate dataset is NOT required. If native storage requires fragments, these belong to the same logical representation and must not duplicate its payload. An independently requested native-only retention outcome is a separate use case, not a prerequisite to KP admission. The KP Enricher and Maintainer operate independently after acknowledged Touch 0.
+
+### Concurrent source processing
+
+Independent sources MUST be eligible for concurrent Access, Parse, Emit and KP construction; one source's work need not wait for another unrelated source. Preserve dependencies within each source or independently complete unit. The existing application/MCP may submit a multi-source selection or independent requests through the same interface and reuse established library/host concurrency and the destination's native batching, transactions and concurrency limits. Use one logical write path; native commits may serialize, batch or run concurrently where supported. No fixed thread count, extra MCP operation, new scheduler, duplicate payload write, or whole-scope barrier is required. Make acknowledged KPs available immediately, preserve version/identity and authorization, and report each source's actual outcome. Measure achieved concurrency, memory and elapsed time; do not claim support from asynchronous dispatch alone.
 
 ## Different perspectives, one architecture
 
 | Perspective | Description |
 |---|---|
-| Architecture | Scanner → Neuron Connector → Storage |
+| Architecture | Scanner → Neuron Connector → KP Writer → Storage |
 | Functional | Parse → Emit |
-| Runtime | Parser output → Native write → Storage acknowledgement |
+| Runtime | Parser output → Emitted observations → KP construction → Native write → Storage acknowledgement |
 | Runbook | Execute the Scanner with the appropriate Neuron Connector and destination. |
 | Environment | Where the Scanner, Neuron Connector and destination are installed, configured and invoked. |
 | Implementation | Native parsing, lossless serialization and native writes. |
 
 A command, MCP tool or host integration can invoke the same capability; these are execution paths, not new ingestion architectures.
 
-ETL and ELT are useful industry comparisons, but neither precisely describes this ingestion contract. Retire “Parse → Transform → Emit” and “Receive → Map → Emit” as functional descriptions of this path. Receiving and serialization are inherent in emitting. Do not introduce a separate mapper or writer into ingestion.
+ETL and ELT are useful industry comparisons, but neither precisely describes this ingestion contract. Retire “Parse → Transform → Emit” and “Receive → Map → Emit” as functional descriptions of this path. Receiving and serialization are inherent in emitting. Do not introduce a separate mapper, intermediate persisted dataset or duplicate native writer into emission; KP construction and native admission belong to the established KP Writer.
 
 ## Permanent mission
 

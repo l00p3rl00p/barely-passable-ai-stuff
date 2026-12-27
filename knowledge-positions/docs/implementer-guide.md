@@ -40,13 +40,13 @@ SIPOC stands for suppliers, inputs, process, outputs and customers.
 | Component | Supplier | Input | Process | Output | Customer |
 |---|---|---|---|---|---|
 | Universal scanner | Original source | Source bytes/metadata | Native parse | Complete supplied parser observations | Emitter |
-| Target emitter | Scanner | Native observations | Lossless native serialization/write | Native stored information and native acknowledgement | Destination |
-| Target KP writer | Destination | Stored native information | Deterministic UKC admission | Touch-0 logical records | Enricher and retrieval consumers |
+| Target emitter | Scanner | Native observations | Lossless emission | Complete emitted observations | KP Writer |
+| Target KP writer | All applicable emitters | Complete emitted observations | Deterministic OKF-compatible construction and native admission | Acknowledged Touch-0 logical records | Enricher and retrieval consumers |
 | Target KP enricher | Destination and evidence | KP records, preserved observations | Native deterministic access enrichment; touch 1 only on initial accepted delta | Evidence-backed location, relation and proximity values | Knowledge consumers |
 | Target KP maintainer | Destination, sources and retained discoveries | Native records, derived access and evidence | Native audit, reconcile, reset/rebuild | Health and explicit maintenance results | Operators and knowledge consumers |
 | Optional target MCP | Consumer and native target | Request plus authorized capabilities | Invoke supported native operations | Honest native results/errors | Agents and applications |
 
-Native ingestion ends upon native acknowledgement. The writer, deterministic enricher and maintainer operate independently after storage; MCP is an access mechanism, not another ingestion stage.
+Emission is a logical information boundary; KP construction may occur in memory or lossless streams before native acknowledgement. Enrichment and maintenance operate independently after Touch 0; MCP is an application interface, not another ingestion stage. Independent sources can progress concurrently through the same path.
 
 ### Recipe A — Universal scanner
 1. Choose an established native parser appropriate to the input and record its version and coordinate basis.
@@ -58,14 +58,14 @@ Native ingestion ends upon native acknowledgement. The writer, deterministic enr
 ### Recipe B — Target emitter
 1. Inspect actual native destination write/batch facilities, constraints and supported types.
 2. Serialize every supplied property without filtering; retain unrepresentable native fields losslessly rather than substituting inferred values.
-3. Use native writes and acknowledge only native success. Follow native retry semantics; report unresolved failure.
+3. Hand all emitted observations to the KP Writer without a compulsory intermediate write. The KP Writer acknowledges only native success; follow native retry semantics and report unresolved failure.
 
 **Check your work:** outside the runtime path, compare actual scanner input with stored native output, including types, diagnostic fields, ordering and oversized payloads. Measure wall time, bytes and failed writes. No extra acknowledgement or read-back stage is introduced in production. See [native ingestion](../contracts/native-ingestion.md) and applicable UKC-19 fidelity checks.
 
-**Operational handoff:** the emitter already performs the native write. The KP Writer consumes stored observations and makes each acknowledged Touch-0 record available to retrieval consumers immediately. Recipe D (enrichment) is independent and is not required to complete Recipe C or begin retrieval.
+**Operational handoff:** the emitter supplies complete observations. The KP Writer consumes all emitted results, constructs in memory or lossless streams, writes one logical representation and makes each acknowledged Touch-0 record available to retrieval consumers immediately. Recipe D (enrichment) is independent and is not required to complete Recipe C or begin retrieval.
 
 ### Recipe C — Target KP writer
-1. Inspect native stored observations and declare the reader crosswalk.
+1. Inspect all emitted native observations and declare the reader crosswalk; no intermediate storage required.
 2. Follow the [capture reference](../contracts/common-record.md) and [identity algorithm](../core/identity.md). Write a touch-0 representative record using native target operations; use native upsert/constraints if sufficient.
 3. Preserve known observed relationships and honest missing values. For a kit implementing the optional resonance profile, initialize its state empty without overwriting existing counts. No reinforcement at admission. Inspect native service limits, use deterministic pagination/field retrieval or lossless native payload references and transactions/batches as applicable. Reconcile every input and output; a limit is not a filter. Do not claim a skipped or partial write is complete.
 

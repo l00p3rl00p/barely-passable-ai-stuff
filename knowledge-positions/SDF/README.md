@@ -10,11 +10,11 @@ title: "Knowledge Positions — Software Development Framework (SDF)"
 
 ## Architecture at a glance — when JITK becomes operational
 
-**Source discovery (human, host or LLM) → Universal Access → Universal Scanner (Parse) → destination-specific Neuron Connector (Emit and native write) → stored native information → KP Writer (Touch 0) → knowledge available for use.**
+**Source discovery (human, host or LLM) → Universal Access → Universal Scanner (Parse) → destination-specific Neuron Connector (Emit all supplied observations) → KP Writer (Construct and Write, Touch 0) → knowledge available for use.**
 
 Universal Access is the source-facing capability preceding parsing: open, navigate, enumerate, read, stream or seek the authoritative resource through its natural access interface. Discovery may use intelligence to identify or recover a source; once identified, access and parsing can proceed deterministically. Parse against the accessible original or its ordinary transient viewer/reader representation rather than requiring a separately retained source replica. Preserve source identity and resolvable native positions. Access can continue on demand during parsing and resolution. Reuse established native access libraries before building new ones; Apache Arrow Object Store (Rust), HTTP clients, browser DOM, PDF viewers and native application/database interfaces are examples, not prescribed dependencies. This is explanatory source-access guidance under existing native capability and source authority rules, not an additional ingestion function, retention requirement or framework version change. See [Universal Access](../contracts/native-ingestion.md#universal-access--source-facing-boundary).
 
-The emitter performs the native write; the KP Writer is not the emitter or a second ingestion writer. It independently admits representative Knowledge Positions from acknowledged stored information, preserving available native positions under the common identity. Each acknowledged Touch-0 admission is immediately usable. The KP Enricher and KP Maintainer are independent downstream responsibilities, never prerequisites for retrieval. No whole-corpus completion or LLM inference is required. Missing access values remain honest; optional resonance starts empty.
+The emitter faithfully exposes all supplied native information. The KP Writer constructs OKF-compatible Knowledge Positions from the collective emitted results, in memory or through lossless streaming/batching, then writes them using native storage. All supplied information must survive in the common representation; no mandatory intermediate native write, duplicate persistence or parallel writes of the same information. Independent sources may progress concurrently through the same logical path; native publication uses the destination's efficient supported operations. See [concurrent source processing](../contracts/native-ingestion.md#concurrent-source-processing). Each acknowledged Touch-0 admission is immediately usable. The KP Enricher and KP Maintainer are independent downstream responsibilities, never prerequisites for retrieval. No whole-corpus completion or LLM inference is required. Missing access values remain honest; optional resonance starts empty.
 
 
 ### Architectural responsibility owners
@@ -25,7 +25,7 @@ The seven logical production owners are:
 |---|---|
 | Universal Access | Execute authorized source acquisition within the selected scope: open, enumerate, navigate where supported, read and stream. |
 | Parse (Universal Scanner) | Faithfully observe native source information using the applicable parser. |
-| Emit (Neuron Connector) | Deliver complete supplied native observations to the destination and obtain native acknowledgement. |
+| Emit (Neuron Connector) | Losslessly expose complete supplied native observations to the KP Writer; no compulsory intermediate persistence. |
 | Write (KP Writer) | Construct and admit source-backed canonical KPs at Touch 0, publish acknowledged source/version state, and own the controlled record-write boundary. |
 | Deterministic enrichment (Touch 1) | Add missing useful, evidence-backed deterministic access values and relationships without overwriting supplied information. |
 | Intelligence/semantic enrichment (optional Touch 2/3) | Qualify and submit useful discoveries from actual intellectual work through the controlled write boundary; not a mandatory batch or stage of admission. |
@@ -84,7 +84,7 @@ Paper I's historical knowledge-adoption phases (Core/JIT foundation and enrichme
 
 ## Framework release: 1.9.0
 
-SDF 1.9.0 formalizes mandatory development reconciliation (SDF-RECON-01). The record and runtime operation contracts are unchanged. Existing implementation conformance claims remain pinned to their verified specification revisions.
+SDF 1.9.0 formalizes mandatory development reconciliation (SDF-RECON-01). The record and runtime operation contracts were unchanged by this release. The subsequent 2026-12-27 [construction/concurrency clarification](../contracts/native-ingestion.md#knowledge-positions-boundary) governs new work. Existing implementation conformance claims remain pinned to their verified specification revisions.
 
 <a id="framework-release-180"></a>
 
@@ -202,7 +202,7 @@ Do not spend more time protecting, backing up, migrating or repairing a database
 
 ### Source inventory, representation and reconstruction — distinct boundaries
 
-Access resolves authorized source references using the shared Access architecture; Parse observes native information; Emit delivers it; KP Write preserves it in the common logical record at the selected native destination. Every Knowledge Position MUST be constructed as an OKF v0.3-compatible logical record from inception, at KP Writer admission (Touch 0). Construct the recognized OKF fields and existing x-ukc extension directly, retaining Location, Relation, Proximity and Resonance and all unmapped native information (Other). No intermediate incompatible KP, subsequent KP-to-OKF translation stage, or mandatory Markdown/YAML physical storage is permitted. Native serialization and database storage preserve this logical record. Validate the first written record and readback against the pinned OKF representation and original native values; maintenance expands the same record without losing fields. OpenTelemetry work-event emission remains an independent operational instrumentation concern.
+Access resolves authorized source references using the shared Access architecture; Parse observes native information; Emit delivers all observations to construction; KP Write constructs and preserves them in the common logical record at the selected native destination. Every Knowledge Position MUST be constructed as an OKF v0.3-compatible logical record from inception, at KP Writer admission (Touch 0). Construct the recognized OKF fields and existing x-ukc extension directly, retaining Location, Relation, Proximity and Resonance and all unmapped native information (Other). No intermediate incompatible KP, subsequent KP-to-OKF translation stage, or mandatory Markdown/YAML physical storage is permitted. Native serialization and database storage preserve this logical record. Validate the first written record and readback against the pinned OKF representation and original native values; maintenance expands the same record without losing fields. OpenTelemetry work-event emission remains an independent operational instrumentation concern.
 
 The sole JITK knowledge-domain export is a read-only JSONL inventory of source references. A human or agent may select any subset and submit it through ordinary authorized Access and ingestion into a chosen domain. There is no corresponding import operation. Reconstruct disposable projections from authoritative sources and independently durable accepted discoveries (UKC-11); do not require a prior database export, KP transfer or OKF restoration. Native storage, indexes and runtime environment are target-specific; domain lifecycle and access authorization remain independent. Research representation examples do not establish production export/import requirements.
 
