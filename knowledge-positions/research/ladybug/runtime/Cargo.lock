@@ -943,7 +943,7 @@ dependencies = [
  "log",
  "quick-xml 0.42.0",
  "serde",
- "zip 9.9.0",
+ "zip 9.10.1",
 ]
 
 [[package]]
@@ -1543,7 +1543,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "d045de693cb712d0b22c6a64be5b953f67b3ce00ab5ad3dd5d8b441886ab8e1a"
 dependencies = [
  "quote",
- "syn 3.0.10",
+ "syn 2.0.119",
 ]
 
 [[package]]
@@ -2058,7 +2058,7 @@ dependencies = [
  "snap",
  "unicode-normalization",
  "web_atoms",
- "zip 9.9.0",
+ "zip 9.10.1",
 ]
 
 [[package]]
@@ -3519,7 +3519,7 @@ dependencies = [
  "tree-sitter-yaml",
  "tree-sitter-zig",
  "tungstenite",
- "zip 9.9.0",
+ "zip 9.10.1",
 ]
 
 [[package]]
@@ -3550,10 +3550,8 @@ dependencies = [
  "hex",
  "hmac 0.13.0",
  "jitk-access",
- "jitk-extractor",
  "jitk-knowledge-writer",
  "jitk-ladybug-writer",
- "jitk-native-serialization",
  "jitk-universal-extractor",
  "jsonschema",
  "lbug",
@@ -3602,11 +3600,10 @@ dependencies = [
  "base64 0.23.1",
  "image",
  "jitk-extractor",
- "okf-core",
  "roxmltree 0.21.2",
  "serde_json",
  "tree-sitter",
- "zip 9.9.0",
+ "zip 9.10.1",
 ]
 
 [[package]]
@@ -4140,9 +4137,9 @@ dependencies = [
 
 [[package]]
 name = "lzma-rust2"
-version = "0.25.0"
+version = "0.26.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "ef1d73c59a56771343712b22ea5615092c612c16ba291c0979e3105dfeec4890"
+checksum = "77b1ef24c57b441d91c7f70c72848ba55b1cf17838843d0a4ea75a9115284221"
 dependencies = [
  "sha2 0.11.3",
 ]
@@ -4947,9 +4944,9 @@ dependencies = [
 
 [[package]]
 name = "openssl"
-version = "0.10.82"
+version = "0.10.83"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "4de8111e94a56adca7ebfe6c365b6d42f99deb69b74b6becacd4204e2f193aa2"
+checksum = "5afbb421262f92493420c49d81f59a59357241666f42859ed77403785685df51"
 dependencies = [
  "bitflags",
  "cfg-if",
@@ -4961,13 +4958,13 @@ dependencies = [
 
 [[package]]
 name = "openssl-macros"
-version = "0.1.1"
+version = "0.1.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "a948666b637a0f465e8564c73e89d4dde00d72d4d473cc972f390fc3dcee7d9c"
+checksum = "69b95b14a57dba1226deefbd9a1199f14bd1e8fbe47f87166ce2af627c8f7842"
 dependencies = [
  "proc-macro2",
  "quote",
- "syn 2.0.119",
+ "syn 3.0.10",
 ]
 
 [[package]]
@@ -4978,9 +4975,9 @@ checksum = "7e036b411754132fd6b74e94b74e9a13c5cf606fa93d1885c35860d3060820b1"
 
 [[package]]
 name = "openssl-sys"
-version = "0.9.118"
+version = "0.9.119"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "19c413d6ec9ebaf5e1c829d355cb3e9f783778d700f135be0921d52fce3c60ae"
+checksum = "22848cd05d6e4ca75458b03a9723dfec6c9d8827032e53a0d1dc32f2a6e06608"
 dependencies = [
  "cc",
  "libc",
@@ -8146,9 +8143,9 @@ dependencies = [
 
 [[package]]
 name = "tree-sitter-php"
-version = "0.25.2"
+version = "0.25.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "5be68f5b75fc311f7bef753d164d7bb891e5b63cb036c27899ca86c1d0a57c0a"
+checksum = "44cecf5bb92ef5e999269a2554b914218888cb1cbaab0e8d445c39610f6b918c"
 dependencies = [
  "cc",
  "tree-sitter-language",
@@ -8216,9 +8213,9 @@ dependencies = [
 
 [[package]]
 name = "tree-sitter-scala"
-version = "0.26.14"
+version = "0.26.15"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "1221e084be69d1a111bdfbe272395fb980d94703334ef0aafb178477a0f040a3"
+checksum = "c5b7977ba9e6f0747363d02815f94b85156fce0ac60a9a66fc84b27d97e0122f"
 dependencies = [
  "cc",
  "tree-sitter-language",
@@ -9739,9 +9736,9 @@ dependencies = [
 
 [[package]]
 name = "zip"
-version = "9.9.0"
+version = "9.10.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "07db37dec4a7c468df4723fba4cadb4822d1d0f10dbea367100b6a6881b2a9c9"
+checksum = "2818a6b0a5ec71ca380f55ac6af397b26bfdb8e3764115e2e628245e096a6611"
 dependencies = [
  "aes 0.9.4",
  "bzip2 0.6.1",
@@ -9753,7 +9750,7 @@ dependencies = [
  "hmac 0.13.0",
  "indexmap",
  "libc",
- "lzma-rust2 0.25.0",
+ "lzma-rust2 0.26.1",
  "memchr",
  "nix",
  "pbkdf2 0.13.0",

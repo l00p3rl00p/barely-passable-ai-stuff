@@ -338,10 +338,10 @@ impl Workspace {
             let mut k = [0u8; 32];
             std::io::Read::read_exact(&mut std::fs::File::open("/dev/urandom").map_err(|e| e.to_string())?, &mut k).map_err(|e| e.to_string())?;
             let mut p = c.prepare("CREATE (n:JConfig {id:'mcp_receipt_key', value:$v})").map_err(|e| e.to_string())?;
-            c.execute(&mut p, vec![("v", crate::admit::value_list(crate::admit::encode(&json!(hex::encode(k)), None)))]).map_err(|e| e.to_string())?;
+            c.execute(&mut p, vec![("v", crate::admit::value_list(crate::admit::encode(&json!(hex::encode(k)))))]).map_err(|e| e.to_string())?;
             if let Some(rq) = request {
                 let mut p = c.prepare("CREATE (n:JConfig {id:'create_request', value:$v})").map_err(|e| e.to_string())?;
-                c.execute(&mut p, vec![("v", crate::admit::value_list(crate::admit::encode(&json!({"request_id": rq, "payload": payload}), None)))]).map_err(|e| e.to_string())?;
+                c.execute(&mut p, vec![("v", crate::admit::value_list(crate::admit::encode(&json!({"request_id": rq, "payload": payload}))))]).map_err(|e| e.to_string())?;
             }
             Ok(())
         })();

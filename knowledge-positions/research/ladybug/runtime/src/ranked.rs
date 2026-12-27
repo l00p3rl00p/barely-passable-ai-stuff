@@ -245,7 +245,7 @@ pub fn ranked(db: &Db, query: &str, options: &J, collect: Option<(usize, usize)>
                     // Native text positions from the verified observation (never the compressed bytes).
                     // Streamed one native row at a time (crate::obs_stream), digest verified at the end.
                     let mut found = vec![];
-                    let streamed = crate::obs_stream::rows(db, &native_id, &path, &version, Some(raw), &mut |p, r| { found.extend(crate::native_text::row_units(p, r, None)?); Ok(()) });
+                    let streamed = crate::obs_stream::rows(db, &native_id, &mut |p, r| { found.extend(crate::native_text::row_units(p, r, None)?); Ok(()) });
                     let units = match streamed.map(|_| found) {
                         Ok(u) => u,
                         Err(code) => { limitations.push(code.to_string()); continue }

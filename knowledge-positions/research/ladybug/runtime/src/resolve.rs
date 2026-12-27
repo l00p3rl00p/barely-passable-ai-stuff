@@ -391,7 +391,7 @@ fn resolve_one(db: &Db, a: &J, originals: &mut std::collections::HashMap<String,
         // Streamed one native row at a time (crate::obs_stream); only the addressed unit is kept.
         let only = r[7].as_str();
         let mut found = vec![];
-        crate::obs_stream::rows(db, &native_id, key, version, Some(&raw), &mut |p, row| { if found.is_empty() { found.extend(crate::native_text::row_units(p, row, only)?) } Ok(()) })
+        crate::obs_stream::rows(db, &native_id, &mut |p, row| { if found.is_empty() { found.extend(crate::native_text::row_units(p, row, only)?) } Ok(()) })
             .map_err(|code| failed(if code == "source_changed" { "source_changed" } else { "corrupt_record" }, Some(json!({"reason": code}))))?;
         let unit = found.into_iter().next();
         let Some(u) = unit else { return Err(failed("unresolved_location", Some(json!({"reason": "this position carries no native text unit (no byte span and no parser text)"})))) };

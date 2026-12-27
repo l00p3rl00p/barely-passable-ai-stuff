@@ -116,7 +116,6 @@ pub fn inventory(db: &Db, search_methods: &J, graph_algorithms: &J) -> (J, J) {
             {"restriction": "buffer pool size", "purpose": "bounded memory", "mechanism": "SystemConfig::buffer_pool_size", "knob": "JITK_LADYBUG_BUFFER_MB (engine default when unset)"},
             {"restriction": "search page at most 200, default 50", "purpose": "response bound (SDF 1.6.0 retrieval contract)", "mechanism": "input schema", "continuation": "options.cursor / pagination"},
             {"restriction": "traversal at most 3 hops, 100 nodes, 100 edges per page", "purpose": "bounded traversal (MCP-07 default of three hops)", "mechanism": "input schema", "continuation": "filters.cursor"},
-            {"restriction": "per-source positioned bytes", "purpose": "bounded admission memory for pathological nesting", "mechanism": "admit::parse bound", "knob": "JITK_LADYBUG_MAX_POSITIONED_BYTES (default 256 MiB)"},
             {"restriction": "native extensions are not installed or loaded by the runtime", "purpose": "no network at admission or query time (UKC-05)", "mechanism": "no INSTALL/LOAD issued", "alternative_considered": "loading the official algo extension: would need a network install; graph algorithms run in-kit on bounded recorded edges instead"},
         ],
     });

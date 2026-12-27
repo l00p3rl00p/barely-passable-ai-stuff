@@ -172,7 +172,7 @@ pub fn reset(db: &Db, a: &J) -> Done {
     let tx = db.begin().map_err(native)?;
     tx.q(&format!("MATCH (u:JUse){sel} DELETE u"), params).map_err(|e| fault("read_only", format!("resonance_reset requires a writable database: {e}")))?;
     // A database that never signed a receipt has no key to replace.
-    let key = crate::admit::value_list(crate::admit::encode(&json!(hex::encode(key)), None));
+    let key = crate::admit::value_list(crate::admit::encode(&json!(hex::encode(key))));
     tx.q("MATCH (c:JConfig {id:'mcp_receipt_key'}) SET c.value=$v", vec![("v", key)]).map_err(native)?;
     tx.commit().map_err(|e| crate::ops::write_fault("commit", e))?;
     Ok((if cleared == 0 { "no_op" } else { "completed" }, json!({"receipt": {"scope": a["scope"], "cleared_learned_use": cleared,

@@ -163,7 +163,7 @@ fn write_edges(q: Q, edges: &[(String, J)]) -> Result<(), String> {
     let rows: Vec<Value> = edges.iter().map(|(a, e)| Value::Struct(vec![("a".into(), s(a)), ("t".into(), opt(&e["target"])), ("k".into(), opt(&e["edgeKey"])), ("p".into(), opt(&e["predicate"])),
         ("o".into(), opt(&e["origin"])), ("q".into(), opt(&e["qualification"])), ("n".into(), e["ordinal"].as_i64().map(Value::Int64).unwrap_or(Value::Null(T::Int64))),
         ("c".into(), opt(&e["childKey"])), ("v".into(), opt(&e["sourceVersion"])),
-        ("d".into(), if e["data"].is_null() { Value::Null(value_list_type()) } else { value_list(encode(&e["data"], None)) })])).collect();
+        ("d".into(), if e["data"].is_null() { Value::Null(value_list_type()) } else { value_list(encode(&e["data"])) })])).collect();
     for part in rows.chunks(256) {
         q("UNWIND $rows AS r MATCH (a:JItem {id:r.a}),(b:JItem {id:r.t}) MERGE (a)-[e:JEdge {edgeKey:r.k}]->(b) SET e.predicate=r.p, e.origin=r.o, e.qualification=r.q, e.ordinal=r.n, e.childKey=r.c, e.sourceVersion=r.v, e.data=r.d",
             vec![("rows", Value::List(ety.clone(), part.to_vec()))])?;
@@ -210,7 +210,7 @@ fn retain(q: Q, keys: &[String]) -> Result<usize, String> {
         let finding = json!({"kind": "retained_accepted_discovery", "id": id, "version": r[1], "touch": r[2], "record": record, "machineHash": r[4],
             "logicalHash": r[5], "authorHash": r[6], "deterministicAssessment": r[7], "relations": rels.remove(id).unwrap_or_default()});
         rows.push(Value::Struct(vec![("op".into(), s(&format!("{RETAINED}{id}"))), ("item".into(), s(id)), ("v".into(), s(r[1].as_str().unwrap_or(""))),
-            ("f".into(), value_list(encode(&finding, None)))]));
+            ("f".into(), value_list(encode(&finding)))]));
     }
     let ty = T::Struct { fields: vec![("op".into(), T::String), ("item".into(), T::String), ("v".into(), T::String), ("f".into(), value_list_type())] };
     for part in rows.chunks(64) {
@@ -254,7 +254,7 @@ fn relink(q: Q) -> Result<(Vec<J>, Vec<J>), String> {
         let missing: Vec<&str> = rel.iter().filter_map(|e| e["target"].as_str()).filter(|t| !present.contains(*t)).collect();
         if !missing.is_empty() { unresolved.push(json!({"id": id, "reason": "relation target(s) not re-admitted; not reattached", "targets": missing})); continue }
         sets.push(Value::Struct(vec![("id".into(), s(id)),
-            ("r".into(), if f["record"].is_null() { Value::Null(value_list_type()) } else { value_list(encode(&f["record"], None)) }),
+            ("r".into(), if f["record"].is_null() { Value::Null(value_list_type()) } else { value_list(encode(&f["record"])) }),
             ("t".into(), Value::Int32(f["touch"].as_i64().unwrap_or(0) as i32)), ("m".into(), s(f["machineHash"].as_str().unwrap_or(""))),
             ("l".into(), s(f["logicalHash"].as_str().unwrap_or(""))), ("d".into(), f["deterministicAssessment"].as_str().map(s).unwrap_or(Value::Null(T::String)))]));
         edges.extend(rel.iter().map(|e| (id.clone(), (*e).clone())));
@@ -310,7 +310,7 @@ pub fn reset_knowledge(db: &Db, a: &J) -> Done {
         crate::ops::injected("rebuild_after_clear")?;
         let r = relink(q)?;
         let b = restore_boundary(q, std::mem::take(&mut *edges_in.borrow_mut()))?;
-        if pending != was_cleared { q("MERGE (n:JConfig {id:$id}) SET n.value=$v", vec![("id", s(CLEARED)), ("v", value_list(encode(&json!(pending), None)))])?; }
+        if pending != was_cleared { q("MERGE (n:JConfig {id:$id}) SET n.value=$v", vec![("id", s(CLEARED)), ("v", value_list(encode(&json!(pending))))])?; }
         *out.borrow_mut() = Some((r, b));
         Ok(J::Null)
     };
@@ -356,7 +356,7 @@ pub fn reset_enrichment(db: &Db, a: &J) -> Done {
         let native_keys = db.q("MATCH (a:JItem)-[e:JEdge]->() WHERE a.id IN $i AND e.origin='native-parser' RETURN a.id, collect(e.edgeKey)", vec![("i", str_list(chunk))]).map_err(native)?;
         let map: std::collections::HashMap<String, J> = native_keys.into_iter().filter_map(|r| Some((r[0].as_str()?.to_string(), r[1].clone()))).collect();
         for id in chunk {
-            let rec = match map.get(id) { Some(k) if k.as_array().is_some_and(|x| !x.is_empty()) => value_list(encode(&json!({"proximity": {"status": "unknown"}, "findings": [], "relation_keys": k}), None)),
+            let rec = match map.get(id) { Some(k) if k.as_array().is_some_and(|x| !x.is_empty()) => value_list(encode(&json!({"proximity": {"status": "unknown"}, "findings": [], "relation_keys": k}))),
                 _ => Value::Null(value_list_type()) };
             recs.push(Value::Struct(vec![("id".into(), s(id)), ("r".into(), rec)]));
         }
@@ -419,7 +419,7 @@ pub fn reset_all(db: &Db, a: &J) -> Done {
     let tx = db.begin().map_err(native)?;
     let q = |query: &str, p: Vec<(&str, Value)>| tx.q(query, p);
     let retained = retain(&q, &local).map_err(native)?;
-    q("MERGE (n:JConfig {id:$id}) SET n.value=$v", vec![("id", s(CLEARED)), ("v", value_list(encode(&json!(local), None)))]).map_err(native)?;
+    q("MERGE (n:JConfig {id:$id}) SET n.value=$v", vec![("id", s(CLEARED)), ("v", value_list(encode(&json!(local))))]).map_err(native)?;
     clear(&q, &local).map_err(native)?;
     tx.commit().map_err(|e| crate::ops::write_fault("commit", e))?;
     Ok(("completed", json!({"receipt": {"scope": a["scope"], "before": before,

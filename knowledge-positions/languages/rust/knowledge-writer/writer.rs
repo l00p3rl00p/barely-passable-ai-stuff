@@ -16,6 +16,7 @@
 //! supplied values at touch 0). Not here on purpose: computing vectors, evolution hashes, grouping,
 //! link resolution, pruning. They are derivable from what is stored and belong to touch-1 enrichment
 //! or maintenance.
+#![cfg_attr(not(feature = "reader"), allow(unused_imports, dead_code))]
 pub mod source_key;
 
 use std::collections::{HashMap, HashSet};
@@ -30,6 +31,7 @@ use arrow_array::types::Int32Type;
 use arrow_array::{ArrayRef, BooleanArray, DictionaryArray, Int64Array, RecordBatch, StringArray, UInt16Array, UInt32Array, UInt64Array};
 use arrow_ipc::writer::StreamWriter;
 use arrow_schema::{DataType, Field, Schema, SchemaRef};
+#[cfg(feature = "reader")]
 use jitk_extractor::{Completion, NativeOutput};
 use serde_json::Value;
 use sha2::{Digest, Sha256};
@@ -228,6 +230,7 @@ impl Positions {
 
     /// One walk of the native tree: publishes structural nodes and returns every node, tokens
     /// included, as an Arrow IPC stream.
+    #[cfg(feature = "reader")]
     fn syntax(&mut self, seq: usize, tree: &tree_sitter::Tree, raw: &[u8]) -> Result<Vec<u8>> {
         struct Open { node: usize, next: i64, row: usize }
         let mut native = Syntax::default();
@@ -295,13 +298,18 @@ impl Positions {
 /// Every field Tree-sitter exposes for a node, as columns. `native_id` (`Node::id`) is only an
 /// observation: it differs between runs, so identity and `parent` use the row number instead.
 #[derive(Default)]
+#[cfg(feature = "reader")]
 struct Syntax<'t> {
     native_id: Vec<u64>, kind: Vec<&'t str>, grammar_name: Vec<&'t str>, field: Vec<Option<&'t str>>,
     small: [Vec<u16>; 4], wide: [Vec<u32>; 10], parent: Vec<Option<u32>>, flags: [Vec<bool>; 6],
 }
+#[cfg(feature = "reader")]
 const SMALL: [&str; 4] = ["kind_id", "grammar_id", "parse_state", "next_parse_state"];
+#[cfg(feature = "reader")]
 const WIDE: [&str; 10] = ["start_byte", "end_byte", "start_row", "start_column", "end_row", "end_column", "ordinal", "child_count", "named_child_count", "descendant_count"];
+#[cfg(feature = "reader")]
 const FLAGS: [&str; 6] = ["named", "extra", "missing", "error", "has_error", "has_changes"];
+#[cfg(feature = "reader")]
 impl<'t> Syntax<'t> {
     fn push(&mut self, n: &tree_sitter::Node<'t>, parent: Option<usize>, field: Option<&'t str>, ordinal: i64) {
         self.native_id.push(n.id() as u64);
@@ -380,9 +388,11 @@ pub struct Receipt {
     pub error: Option<String>,
 }
 
+#[cfg(feature = "reader")]
 type Read<'a> = &'a (dyn Fn(&Original) -> std::io::Result<Vec<u8>> + Sync);
 
 /// Runs on a parser thread. `Err` is the finished receipt of a source that needs no write.
+#[cfg(feature = "reader")]
 fn prepare(cfg: &Config, held: &Result<Option<Held>>, original: &Original, read: Read) -> std::result::Result<Source, Receipt> {
     let done = |outcome, completion, unsupported, error| Receipt { key: original.key.clone(), outcome, completion, unsupported, positions: 0, error };
     let failed = |e: &anyhow::Error| done(Outcome::Failed, None, false, Some(format!("{e:#}")));
@@ -404,9 +414,11 @@ fn prepare(cfg: &Config, held: &Result<Option<Held>>, original: &Original, read:
 
 /// The extractor's own refusal of a format it has no parser for (not a decode or parse failure).
 /// The same test as `is_unsupported_format` in the Ladybug runtime's `admit.rs`.
+#[cfg(feature = "reader")]
 fn is_unsupported_format(e: &str) -> bool { e.contains("unsupported source format") || e.contains("unsupported extensionless source") }
 
 /// Parse one original into its observation and position rows.
+#[cfg(feature = "reader")]
 fn observe(cfg: &Config, original: &Original, raw: &[u8], version: String) -> Result<Source> {
     let identity = Identity::new(&cfg.authority, &original.key, &version);
     let source_id = canonical(&identity.id("native", "source"));
@@ -489,6 +501,7 @@ fn observe(cfg: &Config, original: &Original, raw: &[u8], version: String) -> Re
 // ------------------------------------------------------------------ the run
 
 /// Admit `originals`. Keys must be distinct. Returns one receipt per original.
+#[cfg(feature = "reader")]
 pub fn ingest<S: Store>(store: &mut S, cfg: &Config, originals: &[Original], read: Read) -> Result<Vec<Receipt>> {
     let mut keys = HashSet::new();
     ensure!(originals.iter().all(|o| keys.insert(o.key.as_str())), "a source key appears twice in one run");
@@ -534,6 +547,7 @@ pub fn ingest<S: Store>(store: &mut S, cfg: &Config, originals: &[Original], rea
 }
 
 /// Returns false once a commit went unacknowledged: nothing more may be published.
+#[cfg(feature = "reader")]
 fn publish<S: Store>(store: &mut S, group: Vec<Source>, receipts: &mut Vec<Receipt>) -> bool {
     if group.is_empty() { return true }
     let (outcome, error) = match store.publish(&group) {
@@ -663,6 +677,7 @@ pub mod adbc {
 }
 
 #[cfg(test)]
+#[cfg(feature = "reader")]
 mod tests {
     use super::*;
     use arrow_array::cast::AsArray;

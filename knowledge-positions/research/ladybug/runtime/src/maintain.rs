@@ -184,6 +184,14 @@ fn absent_columns(db: &Db) -> Result<Vec<&'static str>, Fault> {
     Ok(["deterministicAssessment", "ngramVec", "semanticVec", "candidateInput", "semanticSpace"].into_iter().filter(|c| !have.iter().any(|r| r[0] == *c)).collect())
 }
 
+/// Adds them: an older store gets them when the next source is written, which needs them.
+pub(crate) fn add_columns(db: &Db) -> Result<(), String> {
+    for c in absent_columns(db).map_err(|f| f.message)? {
+        for q in crate::schema::ddl().iter().filter(|q| q.starts_with(&format!("ALTER TABLE JItem ADD {c} "))) { db.q(q, vec![])?; }
+    }
+    Ok(())
+}
+
 fn source_list(keys: &[String]) -> Value { Value::List(LogicalType::String, keys.iter().map(|k| s(k)).collect()) }
 
 /// The same check over the selected sources only (Focus Scan): its first WHERE also selects the
@@ -465,21 +473,10 @@ pub(crate) fn verify_ids(db: &Db, ids: &[String]) -> Done {
             continue;
         }
         // Name and author hash are parser outputs: span hashes cannot show that they changed.
-        // A source another parser recorded (the bundle's Xberg) cannot be re-derived with JITK's parser:
-        // its hashes are recomputed from the stored observation, whose own digest is checked.
-        if crate::admit::foreign(db, key, version).map_err(native)? {
-            match crate::enrich::author_mismatches(db, key, version, ids)? {
-                Ok(bad) => for id in bad { add(&id, "projection_mismatch", "conflict", "stored parser output vs recorded name and hashes", "name and author hash are what the recorded observation gives", json!({"source": key})) },
-                Err(code) => for (id, ..) in spans.iter().take(1) { add(id, "native_observation_invalid", "conflict", "stored parser output vs its recorded digest", "the recorded observation is intact", json!({"source": key, "code": code})) },
-            }
-        } else {
-        let ids = Value::List(lbug::LogicalType::String, spans.iter().map(|s| Value::String(s.0.clone())).collect());
-        let projected: Vec<_> = db.q("MATCH (n:JItem) WHERE n.id IN $ids RETURN n.id,n.name,n.nameFromSpan,n.authorHash", vec![("ids", ids)]).map_err(native)?
-            .into_iter().map(|r| (r[0].as_str().unwrap_or("").to_string(), r[1].as_str().map(str::to_string), r[2].as_bool() == Some(true), r[3].as_str().map(str::to_string))).collect();
-        match crate::admit::projection_mismatches(&db.authority, key, &crate::admit::parser_key(db, key).map_err(|e| crate::ops::fault("native_error", e))?, version, &raw, &projected) {
-            Ok(Some(bad)) => for id in bad { add(&id, "projection_mismatch", "conflict", "parser output vs recorded name and authorHash", "name and author hash are what the parser derives from the original", json!({"source": key})) },
-            Ok(None) | Err(_) => limitations.push(format!("{key}: name and author hash not re-derived (the parser could not read the original)")),
-        }
+        // They are recomputed from the stored observation, whose own digest is checked.
+        match crate::enrich::author_mismatches(db, key, version, ids)? {
+            Ok(bad) => for id in bad { add(&id, "projection_mismatch", "conflict", "stored parser output vs recorded name and hashes", "name and author hash are what the recorded observation gives", json!({"source": key})) },
+            Err(code) => for (id, ..) in spans.iter().take(1) { add(id, "native_observation_invalid", "conflict", "stored parser output vs its recorded digest", "the recorded observation is intact", json!({"source": key, "code": code})) },
         }
         for (id, a0, b0, h) in spans {
             spans_checked += 1;
@@ -770,7 +767,7 @@ pub(crate) fn rebind_one(tx: &Tx, old_id: &str, new_id: &str, moved: &HashMap<St
     let machine = crate::tools::machine_hash(&record["findings"]);
     let logical = lifecycle_sha(&dump(&json!([new[1], machine])));
     tx.q("MATCH (n:JItem {id:$id}) SET n.record=$r, n.machineHash=$m, n.logicalHash=$l, n.touch=$t",
-        vec![("id", s(new_id)), ("r", value_list(encode(&record, None))), ("m", s(&machine)), ("l", s(&logical)), ("t", Value::Int32(old[1].as_i64().unwrap_or(2) as i32))])?;
+        vec![("id", s(new_id)), ("r", value_list(encode(&record))), ("m", s(&machine)), ("l", s(&logical)), ("t", Value::Int32(old[1].as_i64().unwrap_or(2) as i32))])?;
     // Only cited ids changed, not the content a proximity profile was derived from: keep it bound.
     // Stores created before the profile columns existed have nothing to keep bound.
     if tx.q("CALL table_info('JItem') RETURN name", vec![])?.iter().any(|r| r[0] == "candidateInput") {

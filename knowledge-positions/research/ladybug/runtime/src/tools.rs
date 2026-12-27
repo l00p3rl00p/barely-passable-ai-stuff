@@ -206,31 +206,6 @@ pub fn native_skill(a: &J) -> Done {
 /// Bound on the observation returned in one result.
 const OBSERVATION_MAX_BYTES: usize = 8 * 1024 * 1024;
 
-/// Tree-sitter native IDs are process memory addresses; the stable digest removes them
-/// (native_observations.stable_observation_digest).
-fn stable_digest(obs: &J) -> String {
-    let mut o = obs.clone();
-    for r in o["payload"].as_array_mut().into_iter().flatten() {
-        if r["kind"] == "tree_sitter" { for n in r["payload"]["nodes"].as_array_mut().into_iter().flatten() { if let Some(m) = n.as_object_mut() { m.remove("native_id"); } } }
-    }
-    sha(&o)
-}
-
-/// Re-parse an original with the admission extractor (same crates as admission).
-/// `recorded`: the parser identity the observation recorded (kept across an extractor upgrade
-/// that found the observation unchanged); the digest compare below is made under it.
-fn reparse(key: &str, raw: &[u8], recorded: Option<&str>) -> Result<J, Fault> {
-    let mut rows: Vec<J> = vec![];
-    let done = jitk_extractor::extract(Path::new(key), raw, |out| {
-        let text = jitk_native_serialization::serialized(&out)?;
-        let i = rows.len();
-        rows.push(json!({"kind": jitk_native_serialization::kind(&out).to_string(), "ordinal": i, "payload": serde_json::from_str::<J>(&text)?}));
-        Ok(())
-    }).map_err(|e| fault("incomplete_native_payload", format!("re-parse failed: {e}")))?;
-    if !matches!(done, jitk_extractor::Completion::Complete) { return Err(fault("incomplete_native_payload", "re-parse incomplete")) }
-    Ok(json!({"parser": recorded.unwrap_or(crate::admit::PARSER), "payload": rows, "completion": "complete", "diagnostic": null}))
-}
-
 /// native_observation_ladybug: the stored parser observation behind a KP, verified against its
 /// recorded digest. Stored observations (ingest and, since native-ingestion.md:32, reference mode)
 /// are rebuilt from native chunks; legacy reference rows (external-reference-v1) have no stored
@@ -260,15 +235,7 @@ pub fn native_observation(db: &Db, a: &J) -> Done {
             if Some(digest.as_str()) != md["sha256"].as_str() { return Err(fault("corrupt_record", "stored observation does not match its recorded digest")) }
             (obs, json!({"storage": "native-typed-v1", "method": "rebuilt from stored native chunks; sha256 of canonical JSON", "sha256": digest, "matches_recorded": true, "original_read": false}))
         }
-        Some("external-reference-v1") => {
-            let (raw, url) = crate::resolve::read_original(db, key).map_err(|d| fault("source_inaccessible", format!("original unavailable: {d}")))?;
-            if format!("sha256:{}", sha_hex(&raw)) != version { return Err(fault("source_changed", "original no longer matches the admitted version")) }
-            let obs = reparse(key, &raw, md["parser"].as_str())?;
-            let digest = stable_digest(&obs);
-            if Some(digest.as_str()) != md["stable_sha256"].as_str() { return Err(fault("corrupt_record", "re-parsed observation does not match the recorded stable digest")) }
-            (obs, json!({"storage": "external-reference-v1", "method": "original read, version verified, re-parsed with the admission extractor; stable digest excludes process-local native_id",
-                         "stable_sha256": digest, "matches_recorded": true, "original_read": true, "locator": url}))
-        }
+        Some("external-reference-v1") => return Err(crate::ops::unsupported(crate::obs_stream::UNSTORED)),
         _ => return Err(fault("corrupt_record", "unknown observation storage")),
     };
     let size = dump(&obs).len();
@@ -557,7 +524,7 @@ fn edge_row(e: &J) -> Value {
     let opt = |v: &J| v.as_str().map(s).unwrap_or(Value::Null(LogicalType::String));
     Value::Struct(vec![("source".into(), opt(&e["subject"])), ("target".into(), opt(&e["target"])), ("edgeKey".into(), s(&sha(e))),
         ("predicate".into(), opt(&e["predicate"])), ("origin".into(), opt(&e["origin"])), ("qualification".into(), opt(&e["qualification"])),
-        ("sourceVersion".into(), opt(&ev["source_version"])), ("data".into(), value_list(encode(&J::Object(details), None)))])
+        ("sourceVersion".into(), opt(&ev["source_version"])), ("data".into(), value_list(encode(&J::Object(details))))])
 }
 
 /// Writes accepted-discovery relations: the one encoder for both enrichment and rebinding.
@@ -646,6 +613,7 @@ pub fn enrich(db: &Db, a: &J) -> Done {
     // Touch budget: deterministic stage first, intelligence touches 2 and 3, then freeze.
     let mut touch = t[2].as_i64().unwrap_or(0);
     let mut deterministic_first = J::Null;
+    let mut author = t[5].as_str().unwrap_or("").to_string();
     if touch == 0 && t[3].is_null() {
         writable(db, "enrich")?;
         let (o, d) = crate::enrich::enrich_deterministic(db, &json!({"ids": [id], "scope": a["scope"]}))?;
@@ -654,6 +622,7 @@ pub fn enrich(db: &Db, a: &J) -> Done {
         let g = again.first().ok_or_else(|| fault("invalid_identity", "unknown_id"))?;
         if g[1].is_null() { return Err(fault("incomplete_native_payload", "deterministic enrichment could not assess this position; intelligence enrichment needs it first")) }
         touch = g[0].as_i64().unwrap_or(0);
+        author = g[3].as_str().unwrap_or("").to_string(); // touch 1 records it where the bundle did not
         if !g[2].is_null() { rec = crate::values::decode(&g[2], None).map_err(|e| fault("corrupt_record", e))? }
     }
     if touch >= 3 { return Err(blocked("frozen", "touch 3 reached: the payload is frozen; grow outward through a new knowledge position and supported links")) }
@@ -673,7 +642,6 @@ pub fn enrich(db: &Db, a: &J) -> Done {
     let mut keys: Vec<J> = rec["relation_keys"].as_array().cloned().unwrap_or_default();
     for e in &edges { let k = json!(sha(e)); if !keys.contains(&k) { keys.push(k) } }
     rec["relation_keys"] = json!(keys);
-    let author = t[5].as_str().unwrap_or("").to_string();
     let machine = sha(&json!(new_findings));
     let logical = sha(&json!([author, machine]));
 
@@ -681,7 +649,7 @@ pub fn enrich(db: &Db, a: &J) -> Done {
     let tx = db.begin().map_err(native)?;
     let ro = |e: String| if e.to_lowercase().contains("read") && e.to_lowercase().contains("only") { fault("read_only", format!("enrich requires a writable database: {e}")) } else { native(e) };
     let updated = tx.q("MATCH (n:JItem {id:$id}) WHERE n.active=true AND n.version=$v AND n.touch=$t SET n.record=$r, n.machineHash=$m, n.logicalHash=$l, n.touch=$nt RETURN n.id",
-        vec![("id", s(id)), ("v", s(expected)), ("t", Value::Int32(t[2].as_i64().unwrap_or(0).max(touch) as i32)), ("r", value_list(encode(&rec, None))),
+        vec![("id", s(id)), ("v", s(expected)), ("t", Value::Int32(t[2].as_i64().unwrap_or(0).max(touch) as i32)), ("r", value_list(encode(&rec))),
              ("m", s(&machine)), ("l", s(&logical)), ("nt", Value::Int32(new_touch as i32))]).map_err(ro)?;
     if updated.is_empty() { return Err(fault("version_conflict", "the target changed while the delta was being validated; nothing was written")) }
     write_accepted(&tx, &edges).map_err(ro)?;

@@ -17,7 +17,7 @@ const TREE_PTS: &[&str] = &["start_point", "end_point"];
 
 /// Every DDL statement, in order. The ALTERs reproduce the column order of the established store
 /// (those columns were added after the original tables).
-fn ddl() -> Vec<String> {
+pub(crate) fn ddl() -> Vec<String> {
     let tree = format!("STRUCT({})[]", TREE_STR.iter().map(|n| format!("{n} STRING")).chain(TREE_U64.iter().map(|n| format!("{n} UINT64")))
         .chain(TREE_BOOL.iter().map(|n| format!("{n} BOOL"))).chain(TREE_PTS.iter().map(|n| format!("{n} UINT64[]"))).collect::<Vec<_>>().join(","));
     let item = "id STRING PRIMARY KEY,sourceKey STRING,version STRING,active BOOL,kind STRING,unitKey STRING,startByte INT64,endByte INT64,startChar INT64,endChar INT64,nameFromSpan BOOL,locationUnit STRING,name STRING,lexical STRING,nativeId STRING,spanHash STRING,authorHash STRING,machineHash STRING,logicalHash STRING,touch INT32,hasLink BOOL";
@@ -47,7 +47,7 @@ pub fn create(c: &Connection, authority: &str, root: &str) -> Result<(), String>
     let run = || -> Result<(), String> {
         for q in ddl() { c.query(&q).map_err(|e| format!("{q}: {e}"))?; }
         let mut p = c.prepare("CREATE (n:JConfig {id:'scope', value:$v})").map_err(|e| e.to_string())?;
-        let v: Value = value_list(encode(&json!({"authority": authority, "root": root, "native_layout": NATIVE_LAYOUT}), None));
+        let v: Value = value_list(encode(&json!({"authority": authority, "root": root, "native_layout": NATIVE_LAYOUT})));
         c.execute(&mut p, vec![("v", v)]).map_err(|e| e.to_string())?;
         Ok(())
     };

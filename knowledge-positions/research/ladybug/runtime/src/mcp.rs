@@ -405,7 +405,7 @@ impl Server {
         let _writer = crate::touch1::writer();
         let rec = json!({"operation": op, "database": target.name()});
         // Best effort: an owner that cannot write it reports the request as unknown to status.
-        let _ = self.ws.anchor().q("MERGE (n:JConfig {id:$id}) SET n.value=$v", vec![("id", lbug::Value::String(format!("mcp_pending:{rq}"))), ("v", crate::admit::value_list(crate::admit::encode(&rec, None)))]);
+        let _ = self.ws.anchor().q("MERGE (n:JConfig {id:$id}) SET n.value=$v", vec![("id", lbug::Value::String(format!("mcp_pending:{rq}"))), ("v", crate::admit::value_list(crate::admit::encode(&rec)))]);
     }
 
     fn clear_pending(&self, rq: &str) {
@@ -472,7 +472,7 @@ impl Server {
     fn registry_write(&self,rq:&str,rec:&J)->Result<(),String>{
         let db=self.ws.anchor().clone();
         let tx=db.begin()?;
-        tx.q("MERGE (n:JConfig {id:$id}) SET n.value=$v",vec![("id",lbug::Value::String(format!("mcp_request:{rq}"))),("v",crate::admit::value_list(crate::admit::encode(rec,None)))])?;
+        tx.q("MERGE (n:JConfig {id:$id}) SET n.value=$v",vec![("id",lbug::Value::String(format!("mcp_request:{rq}"))),("v",crate::admit::value_list(crate::admit::encode(rec)))])?;
         tx.commit()
     }
     /// Record acknowledged effects; maintenance also records terminal failures.

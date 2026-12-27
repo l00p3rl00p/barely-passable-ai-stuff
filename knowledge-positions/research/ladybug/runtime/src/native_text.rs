@@ -48,7 +48,7 @@ pub fn office_block(n: &J) -> Option<&'static str> {
 
 /// One text item of a Docling document in reading order: its `self_ref` below `#/` ("texts/3"), the
 /// kind it is admitted under, its text, the enclosing item, and the link it carries.
-pub struct DoclingItem<'a> { pub at: &'a str, pub kind: &'a str, pub text: String, pub parent: Option<&'a str>, pub native: &'a J, pub href: Option<&'a str> }
+pub struct DoclingItem<'a> { pub at: &'a str, pub kind: &'a str, pub text: String, pub native: &'a J }
 
 /// The body's own structure: headings, paragraphs, list items, code and tables. A paragraph that
 /// Docling split into formatted runs is one item with the joined text; of its runs only a link is an
@@ -78,7 +78,7 @@ pub fn docling_items(document: &J) -> Vec<DoclingItem<'_>> {
             for i in 0..kids(node) { if let Some((_, c)) = at(document, &node["children"][i]).filter(|(_, c)| inline(c)) { text.push_str(&joined(c)) } }
         }
         let item = !text.trim().is_empty() && if run { href.is_some() } else { group || !path.starts_with("groups/") };
-        if item { out.push(DoclingItem { at: path, kind: if group { "text" } else { node["label"].as_str().unwrap_or("text") }, text, parent, native: node, href }); }
+        if item { out.push(DoclingItem { at: path, kind: if group { "text" } else { node["label"].as_str().unwrap_or("text") }, text, native: node }); }
         let below = if item { Some(path) } else { parent };
         for i in (0..kids(node)).rev() {
             let child = &node["children"][i];

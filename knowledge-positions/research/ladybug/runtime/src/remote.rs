@@ -72,7 +72,7 @@ pub fn scan(db: &Db, a: &J, selections: &[String]) -> Done {
             // registration is unknown_outcome, not a plain failure. A repeat finds it registered.
             let reg = || -> Result<(), String> {
                 let tx = db.begin()?;
-                tx.q("MERGE (c:JConfig {id:$id}) SET c.value=$v", vec![("id", Value::String(format!("remote:{key}"))), ("v", crate::admit::value_list(crate::admit::encode(&meta, None)))])?;
+                tx.q("MERGE (c:JConfig {id:$id}) SET c.value=$v", vec![("id", Value::String(format!("remote:{key}"))), ("v", crate::admit::value_list(crate::admit::encode(&meta)))])?;
                 tx.commit()
             };
             reg().map_err(|e| crate::ops::write_fault("remote source registration", e))?;

@@ -47,11 +47,8 @@ jitk-access = { path = "../../../languages/rust/access" }
 opendal = { version = "0.60", features = ["services-fs", "services-http", "services-github", "services-dropbox", "services-gdrive"] }
 # Admission: the universal bundle (parser and settings), KP construction and the Ladybug row writer.
 jitk-universal-extractor = { path = "../../../languages/rust/universal-extractor" }
-jitk-knowledge-writer = { path = "../../../languages/rust/knowledge-writer" }
-jitk-ladybug-writer = { path = "../writer" }
-# Admission: the existing universal extractor and native serializer, linked in-process (no adapter subprocess).
-jitk-extractor = { path = "../../../languages/rust/extractor" }
-jitk-native-serialization = { path = "../../../languages/rust/serialization" }
+jitk-knowledge-writer = { path = "../../../languages/rust/knowledge-writer", default-features = false }
+jitk-ladybug-writer = { path = "../writer", default-features = false }
 
 [features]
 # Test-only: wire fault injection (src/ops.rs injected). Never part of the release binary.
