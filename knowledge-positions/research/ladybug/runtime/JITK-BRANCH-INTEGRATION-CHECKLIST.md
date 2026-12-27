@@ -24,7 +24,7 @@ Teams work at different times and cannot always talk. This section is the one ha
 - The upgrade script can install the accepted commit when later ones are on top of it.
 
 **Left before release**
-1. Fix search and memory for Word files; build candidate 3.
+1. Owner decision on I01, 2026-12-27: the universal pipeline becomes a path for Scan that is selected by configuration, without recompiling. Only the minimal connection is new code; parser and storage stay configuration. Goes into candidate 3, together with the fix for search and memory on Word files.
 2. The independent tester rechecks what failed or was not tested on candidate 1.
 3. One macOS build of the accepted commit.
 4. The MCP update team installs that commit.
