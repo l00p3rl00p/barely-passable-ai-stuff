@@ -2354,7 +2354,7 @@ dependencies = [
 
 [[package]]
 name = "jitk-ladybug-runtime"
-version = "0.7.0-alpha.3"
+version = "0.7.0-alpha.4"
 dependencies = [
  "axum",
  "base64 0.23.1",

@@ -33,7 +33,8 @@ pub fn valid_name(n: &str) -> bool {
 
 pub struct Workspace {
     dir: PathBuf,
-    anchor: Arc<Db>,
+    /// None only for the `create-database` command, which runs before any database exists.
+    anchor: Option<Arc<Db>>,
     /// The one non-anchor database currently open (routing replaces it; calls in flight keep theirs alive).
     other: Mutex<Option<Arc<Db>>>,
 }
@@ -54,13 +55,18 @@ pub(crate) fn same_file(a: &Path, b: &Path) -> bool {
 }
 
 impl Workspace {
-    pub fn new(anchor: Arc<Db>) -> Workspace { Workspace { dir: home().join("databases"), anchor, other: Mutex::new(None) } }
+    pub fn new(anchor: Arc<Db>) -> Workspace { Workspace { dir: home().join("databases"), anchor: Some(anchor), other: Mutex::new(None) } }
 
     /// Tests route managed databases under their own directory, never the operator's JITK_HOME.
     #[cfg(test)]
-    pub fn at(dir: PathBuf, anchor: Arc<Db>) -> Workspace { Workspace { dir, anchor, other: Mutex::new(None) } }
+    pub fn at(dir: PathBuf, anchor: Arc<Db>) -> Workspace { Workspace { dir, anchor: Some(anchor), other: Mutex::new(None) } }
 
-    pub fn anchor(&self) -> &Arc<Db> { &self.anchor }
+    /// The managed area before a first database exists: it can create, and nothing is open.
+    pub fn unopened() -> Workspace { Workspace { dir: home().join("databases"), anchor: None, other: Mutex::new(None) } }
+
+    pub fn anchor(&self) -> &Arc<Db> { self.anchor.as_ref().expect("a serving owner has its database open") }
+
+    fn is_anchor(&self, p: &Path) -> bool { self.anchor.as_ref().is_some_and(|d| same_file(p, &d.path)) }
 
     /// The managed file for a valid project name (no existence or ownership check).
     pub fn managed_path(&self, name: &str) -> Option<PathBuf> { valid_name(name).then(|| self.path(name)) }
@@ -70,10 +76,10 @@ impl Workspace {
     /// The database for an explicit project. `workspace` false: only the anchor's project.
     pub fn route(&self, project: &str, workspace: bool) -> Result<Arc<Db>, Fault> {
         let bad = || fault("invalid_scope", "Project is absent, unavailable or ambiguous; select an exact managed database");
-        if project == self.anchor.authority { return Ok(self.anchor.clone()) }
+        if project == self.anchor().authority { return Ok(self.anchor().clone()) }
         if !workspace || !valid_name(project) { return Err(bad()) }
         let p = self.path(project);
-        if !p.is_file() || same_file(&p, &self.anchor.path) { return Err(bad()) }
+        if !p.is_file() || self.is_anchor(&p) { return Err(bad()) }
         let mut slot = self.other.lock().unwrap();
         if let Some(d) = slot.as_ref() { if d.path == p { return Ok(d.clone()) } }
         *slot = None; // release our handle on the previous database before opening another
@@ -92,7 +98,7 @@ impl Workspace {
     /// held elsewhere is reported busy and its authority is not read.
     fn entry(&self, name: &str, p: &Path, default: Option<&PathBuf>) -> J {
         let mut e = json!({"name": name, "database": format!("{name}.lbdb"), "default": default.is_some_and(|d| same_file(d, p))});
-        let open = if same_file(p, &self.anchor.path) { Some((self.anchor.clone(), "anchor")) }
+        let open = if self.is_anchor(p) { Some((self.anchor().clone(), "anchor")) }
             else { self.other.lock().unwrap().as_ref().filter(|d| d.path == p).map(|d| (d.clone(), "open")) };
         match open {
             Some((d, role)) => { e["authority"] = json!(d.authority); e["availability"] = json!("available"); e["role"] = json!(role); }
@@ -128,9 +134,9 @@ impl Workspace {
         let default = std::fs::read_to_string(home().join("default-database")).ok().map(|s| PathBuf::from(s.trim()));
         let mut rows: Vec<J> = self.names().iter().map(|n| self.entry(n, &self.path(n), default.as_ref())).collect();
         // The anchor may live outside the managed directory (explicit JITK_DB binding).
-        if !rows.iter().any(|r| r["role"] == "anchor") {
-            let n = self.anchor.path.file_stem().unwrap_or_default().to_string_lossy().into_owned();
-            rows.push(self.entry(&n, &self.anchor.path.clone(), default.as_ref()));
+        if let (Some(d), false) = (&self.anchor, rows.iter().any(|r| r["role"] == "anchor")) {
+            let n = d.path.file_stem().unwrap_or_default().to_string_lossy().into_owned();
+            rows.push(self.entry(&n, &d.path, default.as_ref()));
         }
         // Two files claiming one authority: the file named after the authority keeps routing; copies are ambiguous.
         let auths: Vec<J> = rows.iter().map(|r| r["authority"].clone()).collect();
@@ -185,7 +191,7 @@ impl Workspace {
             return Err(fault("invalid_input", format!("no managed database named {name:?}; available: {}; nothing changed", names.join(", "))));
         }
         let default = std::fs::read_to_string(home().join("default-database")).ok().map(|s| PathBuf::from(s.trim()));
-        if same_file(&path, &self.anchor.path) || default.as_ref().is_some_and(|d| same_file(d, &path)) {
+        if self.is_anchor(&path) || default.as_ref().is_some_and(|d| same_file(d, &path)) {
             return Err(fault("invalid_scope", format!("{name} is this owner's own (anchor) or the default database; it cannot be deleted while it serves. Nothing changed")));
         }
         // Release our own routed handle, then open with the owner lock: a database another process
@@ -283,7 +289,7 @@ impl Workspace {
             if let (Some(rq), true) = (request, path.is_file()) {
                 // Use the handle this owner already holds (anchor or routed database); reopening a
                 // database we own would fail on our own lock and misreport the replay as a name clash.
-                let held = if same_file(&path, &self.anchor.path) { Some(self.anchor.clone()) }
+                let held = if self.is_anchor(&path) { self.anchor.clone() }
                     else { self.other.lock().unwrap().as_ref().filter(|d| d.path == path).cloned() };
                 if let Some(d) = held.or_else(|| Db::open(&path, true, true).ok().map(Arc::new)) {
                     let rec = d.config("create_request").ok().flatten();
@@ -366,7 +372,7 @@ mod governance {
             let d = lbug::Database::new(&path, lbug::SystemConfig::default()).unwrap();
             crate::schema::create(&lbug::Connection::new(&d).unwrap(), "a", base.join("anchor").to_str().unwrap()).unwrap();
         }
-        let ws = Workspace { dir: base.join("home/databases"), anchor: Arc::new(Db::open(&path, false, false).unwrap()), other: Mutex::new(None) };
+        let ws = Workspace { dir: base.join("home/databases"), anchor: Some(Arc::new(Db::open(&path, false, false).unwrap())), other: Mutex::new(None) };
         std::fs::create_dir_all(base.join("home")).unwrap();
         let make = |name: &str, root: Option<PathBuf>| ws.create(&json!({"confirm": true, "name": name, "root": root}));
         for root in [base.clone(), base.join("home")] {

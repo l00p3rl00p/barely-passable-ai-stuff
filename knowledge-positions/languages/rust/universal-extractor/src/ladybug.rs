@@ -21,7 +21,7 @@ impl Owned {
     pub fn open() -> Result<Self> {
         let path = setting("JITK_LADYBUG_DATABASE")?;
         // Opening a path that does not exist would create an empty database without the schema.
-        ensure!(Path::new(&path).exists(), "{path} does not exist; create it with native_create_database_ladybug");
+        ensure!(Path::new(&path).exists(), "{path} does not exist; create it with: jitk-ladybug create-database NAME");
         let lock = lock(&path)?;
         let (db, staging) = (Database::new(&path, SystemConfig::default())?, PathBuf::from(format!("{path}.staging")));
         let (authority, root) = Ladybug::open(&db, staging.clone())?.scope()?;
