@@ -2,6 +2,37 @@
 
 **26 December 2026 | Product outcome:** one working JITK application, one integrated release candidate, no lost proven capabilities, no duplicate implementation. This document is a work register, not a release certificate. Checklist means the work to integrate, not every feature of JITK. Use the [corrected outcome register](https://github.com/l00p3rl00p/barely-passable-ai-stuff/blob/e34e5198241bfac129be88da8a7327e6c790276a/knowledge-positions/research/ladybug/runtime/JITK-CORRECTED-OUTCOME-REGISTER.md) for the full Python/Rust outcome inventory.
 
+## 0. Team handover (read first, update when your shift ends)
+
+Teams work at different times and cannot always talk. This section is the one handover. Keep it short: replace old lines, do not add a second file. Outcomes stay in the [corrected outcome register](JITK-CORRECTED-OUTCOME-REGISTER.md).
+
+**State, 2026-12-27 00:15 UTC**
+
+| Item | Now |
+|---|---|
+| Baseline | This branch (PR #30). Deliver changes here, on top of its latest commit |
+| Candidate | `2c71217`, version 0.7.0-alpha.3. **Not accepted. Do not install yet** |
+| Being checked | Independent test over MCP; first macOS build |
+| Installed version | To be filled in by the MCP update team |
+
+**Who owns what**
+
+| Team | Owns | Needs from the others |
+|---|---|---|
+| Orchestration and integration | This branch, the candidate, acceptance, this section | Defects with version and exact call |
+| Knowledge upkeep | Keeping the knowledge domain current; the running list of what does not work in the MCP it uses | Which candidate fixes which line |
+| MCP update | Installing the MCP and correcting update errors | An accepted commit. Until this table says "accepted", keep the installed version |
+
+**Defects from the MCP in use.** These describe the *installed* version, not the candidate. Each may already be fixed here, so it is checked against the candidate before anyone writes code.
+
+| Reported (date, team) | Installed version and commit | Exact call and what came back | Expected | In the candidate: fixed / still there / not checked |
+|---|---|---|---|---|
+| | | | | |
+
+**Installing, once accepted:** `upgrade-q-jitk-workspace.sh` in this folder, with this branch and the accepted commit. It checks the commit and checksum and can roll back. It has not been run on a real installation yet, so report update errors in the table above. Do not use `research/ladybug/install.sh`: it installs the older Python server.
+
+**Known gaps in the candidate:** links from sources written by the bundle; two tiny hand-made PDFs refused as having no text; no cancellation through the shared service, and calls there end after 300 s.
+
 ## 1. Stop parallel divergence: integration ownership
 
 - [ ] Integration lead owns [PR #30](https://github.com/l00p3rl00p/barely-passable-ai-stuff/pull/30), branch `codex/reconcile-rust-kp-writer`. Audit code baseline `64478545c66cc5cff32a7ccef2c88b42825fa682`; docs-only outcome register `e34e5198241bfac129be88da8a7327e6c790276a`. Fetch latest tip before each edit. The other integrator reports a local merge of PR30 + bundle + main, not yet pushed; use that actual integrated tree if available. **Do not repeat the merge.**
