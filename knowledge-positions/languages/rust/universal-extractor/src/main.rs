@@ -1,21 +1,11 @@
 //! Access it. Parse it. Emit it. Write KP. Done.
 //! Settings: `bundle.env` (identity, storage) and `xberg.toml` (parser).
-use anyhow::{anyhow, bail, Context, Result};
-use jitk_knowledge_writer::{from_extracted, Completeness, Source, Store};
-use jitk_universal_extractor::{access, parse, setting};
+use anyhow::{bail, Context, Result};
+use jitk_knowledge_writer::from_extracted;
+use jitk_universal_extractor::{access, omnigraph, parse, setting};
 use std::time::Instant;
 
 mod ladybug;
-mod omnigraph;
-
-/// The writer's own rule (`ingest`): a source held in this version, by this parser, is not written again.
-fn publish(store: &mut impl Store, source: &Source) -> Result<&'static str> {
-    if let Some(held) = store.held(&source.authority, &source.key)? {
-        if held.version == source.version && held.extractor == source.extractor && held.completion == Completeness::Complete { return Ok("unchanged") }
-    }
-    store.publish(std::slice::from_ref(source)).map_err(|e| anyhow!("{e:?}"))?;
-    Ok("admitted")
-}
 
 #[tokio::main]
 async fn main() -> Result<()> {

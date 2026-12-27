@@ -6,6 +6,7 @@
 //!   jitk-ladybug create-database NAME  a new, empty managed database; refuses an existing one
 //!   jitk-ladybug version | --help     version / usage; any other command prints usage and exits 2
 mod admit;
+mod bundle;
 mod db;
 mod enrich;
 mod graph;
@@ -65,6 +66,8 @@ environment:
   JITK_HOME               JITK home (default ~/jitk/jit-ladybug); managed databases live in databases/
   JITK_MCP_WORKSPACE=1    operator write grant: scan, rescan, resets, create and maintain apply
   JITK_REFRESH_SECONDS    shared-service: how often maintain runs by itself (default daily, 0 off)
+  JITK_STORAGE            where scan writes: ladybug (default, this server's database) or omnigraph
+  JITK_PARSER_CONFIG      parser settings (default $JITK_HOME/xberg.toml, made at first start)
   JITK_LADYBUG_MODEL_PATH, JITK_LADYBUG_MODEL_DIGEST
                           optional local semantic model and its expected digest
   JITK_OWNER_TIMEOUT_SECONDS  how long a proxy waits for one answer of the shared owner (3600)
@@ -74,6 +77,8 @@ fn run() -> Result<(), String> {
     let args: Vec<String> = std::env::args().skip(1).collect();
     let cmd = args.first().map(String::as_str).unwrap_or("mcp");
     let workspace = std::env::var("JITK_MCP_WORKSPACE").map(|v| v == "1").unwrap_or(false);
+    // Admission's settings are checked before anything is served: a wrong one stops the start, with its reason.
+    if matches!(cmd, "mcp" | "shared-service") { bundle::check()?; }
     match cmd {
         "mcp" => {
             let db = std::sync::Arc::new(db::Db::open(&database()?, true, false)?);

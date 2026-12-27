@@ -9,7 +9,7 @@
 //! `resolve` proves a passage against the original with it.
 use std::collections::HashMap;
 use sha2::{Digest, Sha256};
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use anyhow::{bail, ensure, Context, Result};
@@ -58,7 +58,33 @@ impl<'a> Ladybug<'a> {
         self.copy("JConfig", "(id,value)", &[RecordBatch::try_from_iter_with_nullable([
             ("id", Arc::new(StringArray::from(vec![id])) as ArrayRef, true), ("value", value.finish(usize::MAX)?, true)])?])
     }
-    pub fn run(&self, query: &str, params: Vec<(&str, Value)>) -> Result<Vec<Vec<Value>>> {
+    pub fn run(&self, query: &str, params: Vec<(&str, Value)>) -> Result<Vec<Vec<Value>>> { self.rows().run(query, params) }
+    fn copy(&self, table: &str, columns: &str, batches: &[RecordBatch]) -> Result<()> { self.rows().copy(table, columns, batches) }
+    fn rows(&self) -> Rows<'_, 'a> { Rows { conn: &self.conn, staging: &self.staging } }
+    fn write(&self, sources: &[Source]) -> Result<()> {
+        for s in sources {
+            if self.held.contains_key(&s.key) {
+                self.run("MATCH (n:JNative),(c:JNativeChunk) WHERE n.sourceKey=$k AND c.observationId=n.id DELETE c", vec![("k", Value::String(s.key.clone()))])?;
+                self.run("MATCH (n:JNative) WHERE n.sourceKey=$k DELETE n", vec![("k", Value::String(s.key.clone()))])?;
+                // Accepted discoveries are durable, so what carries one (touch 2 and up) is retired. All else is
+                // disposable (core/lifecycle.md) and written again.
+                let key = || vec![("k", Value::String(s.key.clone()))];
+                self.run("MATCH (n:JItem) WHERE n.sourceKey=$k SET n.active=false", key())?;
+                self.run("MATCH (n:JItem) WHERE n.sourceKey=$k AND n.touch<2 AND NOT EXISTS { MATCH (n)-[e:JEdge]-() WHERE e.origin='accepted-discovery' } DETACH DELETE n", key())?;
+                self.run("MATCH (r:JReceipt {sourceKey:$k}) DELETE r", key())?;
+            }
+        }
+        self.rows().insert(sources, &Kept::new())
+    }
+}
+
+/// Row writes on a connection the caller holds, inside the caller's transaction. JITK's own runtime uses
+/// this: it already owns the database, its lock and the transaction that retires the earlier version.
+pub struct Rows<'c, 'a> { pub conn: &'c Connection<'a>, pub staging: &'c Path }
+/// Positions already in the database that the source's rows must not replace, with their span hash and text.
+pub type Kept = HashMap<String, (Option<String>, Option<String>)>;
+impl Rows<'_, '_> {
+    fn run(&self, query: &str, params: Vec<(&str, Value)>) -> Result<Vec<Vec<Value>>> {
         let mut statement = self.conn.prepare(query)?;
         Ok(self.conn.execute(&mut statement, params)?.collect::<std::result::Result<_, _>>()?)
     }
@@ -79,7 +105,7 @@ impl<'a> Ladybug<'a> {
     /// The supplied vectors, as JITK's Model2Vec profile (`semanticVec`). JITK compares a vector only within
     /// its declared space and while it is bound to its position's record (`candidateInput`), so these
     /// positions get their record hashes here; touch 1 checks them (`../runtime/src/enrich.rs`).
-    fn vectors(&self, s: &Source) -> Result<()> {
+    fn vectors(&self, s: &Source, kept: &Kept) -> Result<()> {
         let Some(space) = s.vector_space.as_ref().filter(|_| !s.vectors.is_empty()) else { return Ok(()) };
         let (p, original) = (&s.position, source_text(s));
         let (ids, kinds) = (column::<StringArray>(p, "id")?, column::<StringArray>(p, "kind")?);
@@ -90,6 +116,7 @@ impl<'a> Ladybug<'a> {
         let mut rows = vec![];
         for (i, vector) in &s.vectors {
             let i = *i;
+            if kept.contains_key(ids.value(i)) { continue }
             ensure!(vector.len() == 256 && vector.iter().all(|x| x.is_finite()), "{}: the JITK schema holds vectors of 256 finite numbers", s.key);
             let span = original.filter(|_| starts.is_valid(i) && ends.is_valid(i)).and_then(|t| t.get(starts.value(i) as usize..ends.value(i) as usize));
             let text = span.or(lexical.is_valid(i).then(|| lexical.value(i)));
@@ -109,23 +136,14 @@ impl<'a> Ladybug<'a> {
             vec![("rows", Value::List(ty, rows)), ("machine", Value::String(machine)), ("space", Value::String(space.clone()))])?;
         Ok(())
     }
-    fn write(&self, sources: &[Source]) -> Result<()> {
-        for s in sources {
-            if self.held.contains_key(&s.key) {
-                self.run("MATCH (n:JNative),(c:JNativeChunk) WHERE n.sourceKey=$k AND c.observationId=n.id DELETE c", vec![("k", Value::String(s.key.clone()))])?;
-                self.run("MATCH (n:JNative) WHERE n.sourceKey=$k DELETE n", vec![("k", Value::String(s.key.clone()))])?;
-                // Accepted discoveries are durable, so what carries one (touch 2 and up) is retired. All else is
-                // disposable (core/lifecycle.md) and written again.
-                let key = || vec![("k", Value::String(s.key.clone()))];
-                self.run("MATCH (n:JItem) WHERE n.sourceKey=$k SET n.active=false", key())?;
-                self.run("MATCH (n:JItem) WHERE n.sourceKey=$k AND n.touch<2 AND NOT EXISTS { MATCH (n)-[e:JEdge]-() WHERE e.origin='accepted-discovery' } DETACH DELETE n", key())?;
-                self.run("MATCH (r:JReceipt {sourceKey:$k}) DELETE r", key())?;
-            }
-        }
+    /// All rows of sources the database does not hold in this version, except the positions in `kept`: those
+    /// carry an accepted discovery, which stays only on the same text.
+    pub fn insert(&self, sources: &[Source], kept: &Kept) -> Result<()> {
+        std::fs::create_dir_all(self.staging)?;
         let text = |f: &dyn Fn(&Source) -> Option<String>| Arc::new(sources.iter().map(f).collect::<StringArray>()) as ArrayRef;
         let emit = tracing::info_span!("kp_construct").entered();
         let observed = sources.iter().map(observation).collect::<Result<Vec<_>>>()?;
-        let items = sources.iter().map(items).collect::<Result<Vec<_>>>()?;
+        let items = sources.iter().map(|s| without(items(s)?, kept)).collect::<Result<Vec<_>>>()?;
         let edges = sources.iter().map(edges).collect::<Result<Vec<_>>>()?;
         drop(emit);
         self.copy("JNativeChunk", "(id,observationId,ordinal,payload)", &observed.iter().map(|o| o.values.clone()).collect::<Vec<_>>())?;
@@ -138,9 +156,21 @@ impl<'a> Ladybug<'a> {
             ("count", Arc::new(Int64Array::from_iter_values(sources.iter().map(|s| s.position.num_rows() as i64))) as ArrayRef, true)])?])?;
         self.copy("JItem", "(id,sourceKey,version,active,kind,unitKey,startByte,endByte,startChar,endChar,nameFromSpan,locationUnit,name,lexical,nativeId,spanHash,touch,hasLink)",
             &items)?;
-        for s in sources { self.vectors(s)? }
+        for s in sources { self.vectors(s, kept)? }
         self.copy("JEdge", "(edgeKey,predicate,origin,qualification,ordinal,childKey,sourceVersion)", &edges)
     }
+}
+fn without(items: RecordBatch, kept: &Kept) -> Result<RecordBatch> {
+    if kept.is_empty() { return Ok(items) }
+    let (ids, units) = (column::<StringArray>(&items, "id")?, column::<StringArray>(&items, "unitKey")?);
+    let (hashes, texts) = (column::<StringArray>(&items, "spanHash")?, column::<LargeStringArray>(&items, "lexical")?);
+    let new = ids.iter().enumerate().map(|(i, id)| {
+        let Some((hash, text)) = id.and_then(|id| kept.get(id)) else { return Ok(Some(true)) };
+        let same = match hash { Some(h) => hashes.is_valid(i) && hashes.value(i) == h, None => text.as_deref() == texts.is_valid(i).then(|| texts.value(i)) };
+        ensure!(same, "{} carries an accepted discovery, and its text would change under the current parser settings; nothing was written", units.value(i));
+        Ok(Some(false))
+    }).collect::<Result<BooleanArray>>()?;
+    Ok(arrow_select::filter::filter_record_batch(&items, &new)?)
 }
 fn column<'a, T: 'static>(batch: &'a RecordBatch, name: &str) -> Result<&'a T> {
     batch.column_by_name(name).and_then(|c| c.as_any().downcast_ref::<T>()).with_context(|| format!("column {name}"))

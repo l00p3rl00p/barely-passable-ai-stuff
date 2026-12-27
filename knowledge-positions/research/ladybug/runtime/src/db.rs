@@ -125,6 +125,11 @@ impl Tx<'_> {
         };
         rows.map(|r| r.map(|r| r.iter().map(to_json).collect::<Vec<J>>()).map_err(|e| e.to_string())).collect()
     }
+    /// The bundle's rows of one source, inside this transaction (`jitk_ladybug_writer::Rows::insert`).
+    pub fn insert(&self, source: &jitk_knowledge_writer::Source, kept: &jitk_ladybug_writer::Kept) -> Result<(), String> {
+        let _span = tracing::info_span!("kp_native_write", source = source.key).entered();
+        jitk_ladybug_writer::Rows { conn: &self.c, staging: &crate::bundle::staging() }.insert(std::slice::from_ref(source), kept).map_err(|e| format!("{e:#}"))
+    }
     /// Commit; only a successful commit stops the rollback on drop.
     ///
     /// native-ingestion.md:48: the native acknowledgement ends the write (nothing is read back).

@@ -41,7 +41,7 @@ impl Owned {
             let html = Path::new(&source.key).extension().is_none() && matches!(original.media.as_deref(), Some("text/html" | "application/xhtml+xml"));
             store.register(&source.key, address, html)?;
         }
-        crate::publish(&mut store, source)
+        jitk_universal_extractor::publish(&mut store, source)
     }
 }
 

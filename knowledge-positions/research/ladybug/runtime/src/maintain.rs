@@ -681,11 +681,26 @@ fn rebind_findings(tx: &Tx, key: &str, items: &[LifecycleItem], edges: &[J], sup
     Ok((kept, rebound))
 }
 
+/// Records the hashes a finding is bound to. The bundle leaves them to touch 1, which computes the same
+/// (`enrich::derive`): a position's kind, name and text, and for the whole source its parser.
+pub(crate) fn seal(tx: &Tx, id: &str) -> Result<(), String> {
+    let rows = tx.q("MATCH (n:JItem {id:$id}),(o:JNative) WHERE o.id=n.nativeId RETURN n.kind,n.unitKey,n.name,n.lexical,n.startByte,n.endByte,n.startChar,n.record,o.sourceText,o.payload", vec![("id", s(id))])?;
+    let r = rows.first().ok_or("corrupt_record: position without an observation")?;
+    let cut = r[8].as_str().filter(|_| !r[6].is_null()).and_then(|t| t.get(r[4].as_u64()? as usize..r[5].as_u64()? as usize));
+    let native = if r[1] == "source" { json!({"parser": crate::values::decode(&r[9], None)?["parser"]}) } else { J::Null };
+    let author = lifecycle_sha(&dump(&json!({"kind": r[0], "values": {"name": r[2], "lexical": cut.map_or(r[3].clone(), |t| json!(t))}, "native": native})));
+    let machine = crate::enrich::recorded_machine_hash(&r[7]);
+    let logical = lifecycle_sha(&dump(&json!([author, machine])));
+    tx.q("MATCH (n:JItem {id:$id}) SET n.authorHash=$a, n.machineHash=$m, n.logicalHash=$l", vec![("id", s(id)), ("a", s(&author)), ("m", s(&machine)), ("l", s(&logical))])?;
+    Ok(())
+}
+
 /// Moves the findings of `old_id` onto `new_id`, rewriting cited ids through `moved`. With
 /// `old_id == new_id` the position itself did not move: only findings citing a moved position are
 /// rewritten, and their superseded accepted edges are replaced (the old ids stay in binding_history).
-fn rebind_one(tx: &Tx, old_id: &str, new_id: &str, moved: &HashMap<String, String>) -> Result<Option<J>, String> {
+pub(crate) fn rebind_one(tx: &Tx, old_id: &str, new_id: &str, moved: &HashMap<String, String>) -> Result<Option<J>, String> {
     let in_place = old_id == new_id;
+    if tx.q("MATCH (n:JItem {id:$id}) RETURN n.authorHash IS NULL", vec![("id", s(new_id))])?.first().is_some_and(|r| r[0] == true) { seal(tx, new_id)? }
     let old = tx.q("MATCH (n:JItem {id:$id}) RETURN n.record,n.touch,n.version", vec![("id", s(old_id))])?;
     let new = tx.q("MATCH (n:JItem {id:$id}) WHERE n.active=true RETURN n.record,n.authorHash,n.version", vec![("id", s(new_id))])?;
     let (Some(old), Some(new)) = (old.first(), new.first()) else { return Ok(None) };

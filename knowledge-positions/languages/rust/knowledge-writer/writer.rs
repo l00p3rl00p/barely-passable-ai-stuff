@@ -118,6 +118,11 @@ pub struct Source {
     pub linked: Vec<usize>,
 }
 
+impl Source {
+    /// The ids of its positions, in row order.
+    pub fn ids(&self) -> impl Iterator<Item = &str> { self.position["id"].as_any().downcast_ref::<StringArray>().expect("POSITION_SCHEMA: id is text").iter().flatten() }
+}
+
 #[derive(Debug)]
 pub enum PublishError {
     /// The destination established that nothing was applied.

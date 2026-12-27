@@ -982,37 +982,26 @@ pub(crate) fn foreign(db: &Db, key: &str, version: &str) -> Result<bool, String>
 fn admit_with(db: &Db, key: &str, raw: &[u8], reference: Option<&str>, _proofs: &mut Proofs) -> Result<J, String> {
     let version = format!("sha256:{}", sha_hex(raw));
     let native_id = identity(&db.authority,key,&version,"native","source");
-    // The receipt commits with the rows it describes, so a receipt for these bytes and a current
-    // observation (same extractor, writer, assigned parser key and locator) mean the work is done.
-    // Damage is maintenance's to find.
-    let parser_key = parser_key(db, key)?;
-    let held = db.q("MATCH (n:JNative {id:$id}) RETURN n.payload", vec![("id", s(&native_id))])?;
-    let current = match held.first() {
-        Some(r) => {
-            let meta = crate::values::decode(&r[0], None).map_err(str::to_string)?;
-            // Another writer's complete record of these bytes (the universal bundle, with its own parser)
-            // is a complete existing admission too: lifecycle.md, "Same source version".
-            (another_parser(&meta) && meta["completion"] == "complete" || meta["extractor"] == PARSER && meta["writer"] == WRITER
-                && meta["parser_key"] == parser_key.as_str()) && meta["url"].as_str() == reference
-        }
-        None => false,
-    };
+    if reference.is_some() { return Err("unsupported_operation: reference mode is not available; scan the source in ingest mode".into()) }
+    let parser = crate::bundle::check()?;
+    let parse_as = parser_key(db, key)?;
+    if crate::bundle::omnigraph() { return crate::bundle::to_omnigraph(&crate::bundle::source(&db.authority, key, &parse_as, raw)?) }
+    // The receipt commits with the rows it describes, so a receipt for these bytes and a complete
+    // observation by this parser under these settings mean the work is done. Damage is maintenance's to find.
     let receipt = db.q("MATCH (r:JReceipt {sourceKey:$k}) RETURN r.version,r.count", vec![("k", s(key))])?;
-    if current {
-        if let Some(r) = receipt.first().filter(|r| r[0].as_str() == Some(version.as_str())) {
-            return Ok(unchanged_row(key, r[1].as_i64().unwrap_or(0), 0));
-        }
+    let held = db.q("MATCH (n:JNative {id:$id}) RETURN n.payload", vec![("id", s(&native_id))])?;
+    if let (Some(r), Some(h)) = (receipt.first().filter(|r| r[0].as_str() == Some(version.as_str())), held.first()) {
+        let meta = crate::values::decode(&h[0], None).map_err(str::to_string)?;
+        if meta["extractor"] == parser.as_str() && meta["completion"] == "complete" { return Ok(unchanged_row(key, r[1].as_i64().unwrap_or(0), 0)) }
     }
-    let obs = parse(&parser_key, raw)?;
-    if let Err(e) = &obs.complete { return Ok(json!({"key":key,"status":"failed","error":format!("universal extraction incomplete: {e}")})); }
-    // Native evidence and KPs share the destination transaction. No intermediate commit.
+    let source = crate::bundle::source(&db.authority, key, &parse_as, raw)?;
+    let n = source.position.num_rows();
+    // The observation, its KPs and the retirement of what they replace share one transaction.
     let tx=db.begin()?;
-    { let _span = tracing::info_span!("native_admission",source=key).entered();
-      if held.is_empty() { create_observation(&tx,&native_id,key,&version,raw,&obs,reference)?; }
-      // `current` without a matching receipt: the source returned to bytes already observed.
-      else if !current { store_observation(&tx,&native_id,key,&version,raw,&obs,reference)?; } }
     let live = live_accepted(&tx, key)?;
-    let n=admit_items(&tx,&db.authority,key,&version,raw,&obs,reference,&native_id)?;
+    let kept = replace(&tx, key, &version, &native_id)?;
+    tx.insert(&source, &kept)?;
+    let (without_place, current) = restore(&tx, &source, &kept)?;
     // A changed source: its earlier version stops being current in this same transaction.
     let retired = if receipt.first().is_some_and(|r| r[0].as_str() != Some(version.as_str())) {
         crate::maintain::reconcile_versions(&tx, Some(std::slice::from_ref(&key.to_string())))?.pop()
@@ -1021,13 +1010,14 @@ fn admit_with(db: &Db, key: &str, raw: &[u8], reference: Option<&str>, _proofs: 
     // source_key is the finding position's own source (as in rescan's unresolved_findings); the
     // re-admitted source that retired the endpoint is named in the reason.
     let moved = |id: &J| retired.as_ref().is_some_and(|r| r["rebound"].as_array().into_iter().flatten().any(|m| m["from"] == *id));
-    let notes: Vec<J> = live.into_iter().filter(|e| !still.contains(e) && !moved(&e[0])).map(|e| json!({"id": e[0], "source_key": e[3],
+    let notes: Vec<J> = live.into_iter().filter(|e| !still.contains(e) && !moved(&e[0]) && !e[0].as_str().is_some_and(|id| current.contains(id))).map(|e| json!({"id": e[0], "source_key": e[3],
         "relation": {"predicate": e[2], "target": e[1]}, "status": "endpoint_inactive",
         "reason": format!("accepted relation endpoint retired by re-admission of changed source {key}; the finding and its relation stay recorded (history), not reattached"),
         "action": "Re-submit the finding against the new position through enrich_ladybug after verifying it still holds."})).collect();
     { let _span=tracing::info_span!("kp_commit",source=key).entered(); tx.commit()?; }
     let mut row = json!({"key":key,"status":"admitted","count":n,"removed":0});
     if !notes.is_empty() { row["unresolved_findings"] = json!(notes) }
+    if !without_place.is_empty() { row["superseded_findings"] = json!(without_place) }
     if let Some(r) = retired {
         row["removed"] = r["retired"].clone();
         for (to, from) in [("superseded_findings", "unresolved"), ("rebound_findings", "rebound")] {
@@ -1035,6 +1025,54 @@ fn admit_with(db: &Db, key: &str, raw: &[u8], reference: Option<&str>, _proofs: 
         }
     }
     Ok(row)
+}
+
+/// Clears what the database holds of these exact bytes (another parser or other settings), as disposable:
+/// touch 0 and 1 are made again. Positions carrying an accepted discovery stay, inactive, and are returned.
+fn replace(tx: &Tx, key: &str, version: &str, native_id: &str) -> Result<jitk_ladybug_writer::Kept, String> {
+    let p = || vec![("k", s(key)), ("v", s(version))];
+    tx.q("MATCH (c:JNativeChunk) WHERE c.observationId=$id DELETE c", vec![("id", s(native_id))])?;
+    tx.q("MATCH (n:JNative {id:$id}) DELETE n", vec![("id", s(native_id))])?;
+    tx.q("MATCH (r:JReceipt {sourceKey:$k}) DELETE r", vec![("k", s(key))])?;
+    tx.q("MATCH (n:JItem) WHERE n.sourceKey=$k AND n.version=$v SET n.active=false", p())?;
+    tx.q("MATCH (n:JItem) WHERE n.sourceKey=$k AND n.version=$v AND n.touch<2 AND NOT EXISTS { MATCH (n)-[e:JEdge]-() WHERE e.origin='accepted-discovery' } DETACH DELETE n", p())?;
+    // Between kept positions only: every other edge went with its position.
+    tx.q("MATCH (n:JItem)-[e:JEdge]->(m:JItem) WHERE n.sourceKey=$k AND n.version=$v AND m.sourceKey=$k AND e.origin IN ['native-parser','deterministic-enrichment'] DELETE e", p())?;
+    let text = |v: &J| v.as_str().map(str::to_string);
+    Ok(tx.q("MATCH (n:JItem) WHERE n.sourceKey=$k AND n.version=$v RETURN n.id,n.spanHash,n.lexical", p())?.iter()
+        .filter_map(|r| Some((text(&r[0])?, (text(&r[1]), text(&r[2]))))).collect())
+}
+
+/// Kept positions the parser made again are current again. A finding on any other follows its text, when
+/// exactly one new position is that text; the rest stay as history and are returned, so the scan reports them.
+/// Second value: the positions whose finding is current again or has moved.
+fn restore(tx: &Tx, source: &jitk_knowledge_writer::Source, kept: &jitk_ladybug_writer::Kept) -> Result<(Vec<J>, HashSet<String>), String> {
+    let new: HashSet<&str> = source.ids().collect();
+    let (again, gone): (Vec<&String>, Vec<&String>) = kept.keys().partition(|id| new.contains(id.as_str()));
+    let mut moved: HashMap<String, String> = HashMap::new();
+    for id in again {
+        tx.q("MATCH (n:JItem {id:$id}) SET n.active=true", vec![("id", s(id))])?;
+        crate::maintain::seal(tx, id)?;
+        moved.insert(id.clone(), id.clone());
+    }
+    for id in &gone {
+        // `group` is a stretch of text for vectors; the position proper is the document's own node.
+        let same = tx.q("MATCH (o:JItem {id:$id}),(n:JItem) WHERE n.sourceKey=o.sourceKey AND n.version=o.version AND n.active=true AND n.spanHash=o.spanHash AND NOT n.kind IN ['source','group'] RETURN n.id", vec![("id", s(id))])?;
+        if let [one] = same.as_slice() { moved.insert((*id).clone(), one[0].as_str().unwrap_or("").into()); }
+    }
+    let (mut left, mut current) = (vec![], HashSet::new());
+    for id in kept.keys() {
+        let done = match moved.get(id) {
+            // Nothing to move is also right when the new position carries the finding already.
+            Some(to) => crate::maintain::rebind_one(tx, id, to, &moved)?.is_some() || to == id
+                || tx.q("MATCH (n:JItem {id:$id}) RETURN n.touch>=2", vec![("id", s(to))])?.first().is_some_and(|r| r[0] == true),
+            None => false,
+        };
+        if done { current.insert(id.clone()); continue }
+        left.extend(tx.q("MATCH (n:JItem {id:$id}) WHERE n.touch>=2 RETURN n.id,n.version,n.touch", vec![("id", s(id))])?.iter()
+            .map(|r| json!({"id": r[0], "source_key": source.key, "superseded_version": r[1], "touch": r[2], "reason": "no single position of this parser has the same text"})));
+    }
+    Ok((left, current))
 }
 
 /// A source row for an admission error: an unacknowledged commit is "unknown" (the write may
@@ -1279,16 +1317,17 @@ pub(crate) fn rebuild(db: &Db, root: Option<&Path>, originals: &[crate::reset::O
     let q = |query: &str, params: Vec<(&str, Value)>| tx.q(query, params);
     let before = pre(&q)?;
     let mut sources = vec![]; let mut admitted = 0usize;
-    // Originals were read before the transaction (reset::originals): local bytes, or a remote
-    // source's bytes with its registered mode (Some(url) = reference mode, as scan admitted it).
+    // Originals were read before the transaction (reset::originals).
+    crate::bundle::check()?;
+    if crate::bundle::omnigraph() { return Err("unsupported_operation: reset rebuilds this Ladybug database, and JITK_STORAGE sends scans to OmniGraph".into()) }
     for (key, raw, reference) in originals {
-        let (key, raw, reference) = (key, raw.as_slice(), reference.as_deref());
+        if reference.is_some() { return Err(format!("{key}: unsupported_operation: reference mode is not available")) }
         let version = format!("sha256:{}", sha_hex(raw));
-        let obs = parse(&parser_key(db, key)?, raw).map_err(|e| format!("{key}: {e}"))?;
-        if let Err(e) = &obs.complete { return Err(format!("{key}: universal extraction incomplete: {e}")) }
-        let native_id = identity(&db.authority, key, &version, "native", "source");
-        store_observation(&tx, &native_id, key, &version, raw, &obs, reference)?;
-        let n = admit_items(&tx, &db.authority, key, &version, raw, &obs, reference, &native_id)?;
+        let source = crate::bundle::source(&db.authority, key, &parser_key(db, key)?, raw).map_err(|e| format!("{key}: {e}"))?;
+        let kept = replace(&tx, key, &version, &identity(&db.authority, key, &version, "native", "source"))?;
+        tx.insert(&source, &kept)?;
+        restore(&tx, &source, &kept)?;
+        let n = source.position.num_rows();
         admitted += n;
         sources.push(json!({"key": key, "status": "admitted", "count": n}));
     }

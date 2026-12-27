@@ -1,0 +1,61 @@
+//! Admission's connection to the universal bundle (languages/rust/universal-extractor): its parser, its KP
+//! construction and its row writer, on the database this server has open. Nothing is parsed or mapped here.
+//!
+//! Settings are the bundle's own (bundle.env, xberg.toml). Two of them do not apply here, because the
+//! server decides both per request: JITK_AUTHORITY and JITK_LADYBUG_DATABASE.
+use std::path::PathBuf;
+use std::sync::{Once, OnceLock};
+
+use jitk_knowledge_writer::Source;
+use jitk_universal_extractor as bundle;
+
+/// The parser settings this release ships with; the editable copy is `$JITK_HOME/xberg.toml`.
+const XBERG: &str = include_str!("../../../../languages/rust/universal-extractor/xberg.toml");
+/// Used when the host sets nothing: the values of bundle.env, with this server's own storage.
+const DEFAULTS: &[(&str, &str)] = &[("JITK_STORAGE", "ladybug"), ("JITK_PARSER", "xberg-1.1.0"), ("JITK_OKF_FRONTMATTER", "type: Document"),
+    ("JITK_VECTOR_SPACE", "ladybug-model2vec-0.11.0-e894d7bca4ea79148bc7294370eae5b1fee1e0deff4dad689c3e9729b41802b4")];
+
+fn text(e: impl std::fmt::Display) -> String { format!("{e:#}") }
+
+/// Fills in what the host left unset and checks that the settings load. Called once at start, before any
+/// other thread; a scan repeats only the check, so a changed xberg.toml applies from the next scan.
+pub fn check() -> Result<String, String> {
+    static READY: Once = Once::new();
+    READY.call_once(|| {
+        for (k, v) in DEFAULTS { if std::env::var_os(k).is_none() { std::env::set_var(k, v) } }
+        if std::env::var_os("JITK_PARSER_CONFIG").is_none() {
+            let path = crate::workspace::home().join("xberg.toml");
+            // Never overwritten: from the first start on, this file is the host's.
+            if !path.exists() { let _ = std::fs::create_dir_all(crate::workspace::home()).and_then(|_| std::fs::write(&path, XBERG)); }
+            std::env::set_var("JITK_PARSER_CONFIG", path);
+        }
+    });
+    let storage = bundle::setting("JITK_STORAGE").map_err(text)?;
+    if !matches!(storage.as_str(), "ladybug" | "omnigraph") { return Err(format!("JITK_STORAGE: no storage named {storage} (ladybug or omnigraph)")) }
+    let config = bundle::setting("JITK_PARSER_CONFIG").map_err(text)?;
+    Ok(bundle::settings().map_err(|e| format!("parser settings {config}: {e:#}"))?.1)
+}
+
+pub fn omnigraph() -> bool { std::env::var("JITK_STORAGE").is_ok_and(|s| s == "omnigraph") }
+
+/// One source, parsed and constructed. `parse_as`: its name for the parser, when that differs from its key.
+pub fn source(authority: &str, key: &str, parse_as: &str, raw: &[u8]) -> Result<Source, String> {
+    let _span = tracing::info_span!("parse", source = key).entered();
+    static ASYNC: OnceLock<tokio::runtime::Runtime> = OnceLock::new();
+    let run = ASYNC.get_or_init(|| tokio::runtime::Builder::new_multi_thread().worker_threads(2).enable_all().build().expect("threads for the parser"));
+    let extracted = run.block_on(bundle::parse(parse_as, raw)).map_err(|e| format!("universal extraction failed: {e:#}"))?;
+    let mut source = jitk_knowledge_writer::from_extracted(authority, key, raw, &extracted.parser, &extracted.native).map_err(text)?;
+    source.vector_space = bundle::setting("JITK_VECTOR_SPACE").ok().filter(|s| !s.is_empty());
+    Ok(source)
+}
+
+/// Writes to OmniGraph instead. This server searches Ladybug only, so the row says where the source went.
+pub fn to_omnigraph(source: &Source) -> Result<serde_json::Value, String> {
+    let status = bundle::omnigraph::write(source).map_err(|e| format!("OmniGraph: {e:#}"))?;
+    let at = |k| bundle::setting(k).unwrap_or_default();
+    Ok(serde_json::json!({"key": source.key, "status": status, "count": source.position.num_rows(), "removed": 0, "written_to":
+        format!("OmniGraph graph {} branch {} at {}; this server's search does not read it", at("OMNIGRAPH_GRAPH"), at("OMNIGRAPH_BRANCH"), at("OMNIGRAPH_MCP_URL"))}))
+}
+
+/// Where the writer puts its Parquet files between building and loading them.
+pub fn staging() -> PathBuf { std::env::temp_dir().join(format!("jitk-scan-{}", std::process::id())) }

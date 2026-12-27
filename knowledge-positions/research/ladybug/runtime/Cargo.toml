@@ -1,6 +1,6 @@
 [package]
 name = "jitk-ladybug-runtime"
-version = "0.7.0-alpha.4"
+version = "0.7.0-alpha.5"
 edition = "2021"
 description = "Rust Ladybug JITK MCP runtime (replaces the Python runtime; same public MCP surface)"
 license = "MIT"
@@ -45,6 +45,10 @@ hmac = "0.13.0"
 jitk-access = { path = "../../../languages/rust/access" }
 # Which services this binary can open. The access crate names none; a new one is a word here, not code.
 opendal = { version = "0.60", features = ["services-fs", "services-http", "services-github", "services-dropbox", "services-gdrive"] }
+# Admission: the universal bundle (parser and settings), KP construction and the Ladybug row writer.
+jitk-universal-extractor = { path = "../../../languages/rust/universal-extractor" }
+jitk-knowledge-writer = { path = "../../../languages/rust/knowledge-writer" }
+jitk-ladybug-writer = { path = "../writer" }
 # Admission: the existing universal extractor and native serializer, linked in-process (no adapter subprocess).
 jitk-extractor = { path = "../../../languages/rust/extractor" }
 jitk-native-serialization = { path = "../../../languages/rust/serialization" }

@@ -3,7 +3,9 @@ name = "jitk-universal-extractor"
 version = "0.1.0"
 edition = "2021"
 [dependencies]
-xberg = { version = "=1.1.0", features = ["formats", "tree-sitter", "chunking", "static-embeddings"] }
+# formats-no-heic: `formats` without HEIC/HEIF photos, which need the libheif system library. This bundle has
+# no OCR and refuses every picture, so no readable format is lost.
+xberg = { version = "=1.1.0", features = ["formats-no-heic", "tree-sitter", "chunking", "static-embeddings"] }
 tokio = { version = "1", features = ["full"] }
 serde_json = "1"
 anyhow = "1"

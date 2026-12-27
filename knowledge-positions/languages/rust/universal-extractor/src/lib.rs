@@ -1,9 +1,12 @@
 //! Access, native extraction and OKF emission. No KP construction or storage here.
 //! Every parser setting is in the parser's own configuration file (`xberg.toml`).
-use anyhow::{ensure, Context, Result};
+use anyhow::{anyhow, ensure, Context, Result};
 use okf_core::{Document, Frontmatter};
 use ureq::ResponseExt;
+use jitk_knowledge_writer::{Completeness, Source, Store};
 use xberg::{extract, ExtractInput, ExtractionConfig};
+
+pub mod omnigraph;
 
 /// A setting from the environment (`bundle.env`). There are no defaults in code.
 pub fn setting(name: &str) -> Result<String> {
@@ -47,11 +50,16 @@ pub struct Extracted {
     pub vectors: Vec<Vec<f32>>,
 }
 
-pub async fn parse(address: &str, raw: &[u8]) -> Result<Extracted> {
-    let mut config = ExtractionConfig::from_file(setting("JITK_PARSER_CONFIG")?)?;
+/// The parser's settings, and the identity recorded for what is parsed under them.
+pub fn settings() -> Result<(ExtractionConfig, String)> {
+    let config = ExtractionConfig::from_file(setting("JITK_PARSER_CONFIG")?)?;
     let settings = serde_json::to_vec(&serde_json::json!([jitk_knowledge_writer::EXTRACTED, config, setting("JITK_OKF_FRONTMATTER")?, setting("JITK_VECTOR_SPACE").ok()]))?;
     let settings: String = sha2::Digest::finalize(sha2::Digest::chain_update(<sha2::Sha256 as sha2::Digest>::new(), settings)).iter().take(8).map(|b| format!("{b:02x}")).collect();
-    let parser = format!("{}+settings-{settings}", setting("JITK_PARSER")?);
+    Ok((config, format!("{}+settings-{settings}", setting("JITK_PARSER")?)))
+}
+
+pub async fn parse(address: &str, raw: &[u8]) -> Result<Extracted> {
+    let (mut config, parser) = settings()?;
     // Builds with static vectors only do not attach them while extracting: call them below.
     let embedding = config.chunking.as_mut().and_then(|c| c.embedding.take());
     // Neutral type: the parser detects it, by the policy in its configuration.
@@ -74,4 +82,13 @@ pub async fn parse(address: &str, raw: &[u8]) -> Result<Extracted> {
     // The envelope goes around the finished content, so it cannot reach the groups.
     document.content = Document::new(Frontmatter::parse(&setting("JITK_OKF_FRONTMATTER")?)?, &document.content).serialize();
     Ok(Extracted { parser, native: serde_json::to_value(&document)?, vectors })
+}
+
+/// The writer's own rule (`ingest`): a source held in this version, by this parser, is not written again.
+pub fn publish(store: &mut impl Store, source: &Source) -> Result<&'static str> {
+    if let Some(held) = store.held(&source.authority, &source.key)? {
+        if held.version == source.version && held.extractor == source.extractor && held.completion == Completeness::Complete { return Ok("unchanged") }
+    }
+    store.publish(std::slice::from_ref(source)).map_err(|e| anyhow!("{e:?}"))?;
+    Ok("admitted")
 }
