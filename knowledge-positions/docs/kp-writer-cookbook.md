@@ -116,7 +116,7 @@ fn native_capture(parser: &str, version: &str, observation: &Value) -> Value {
            "value_status":"recorded","value":observation.clone()})
 }
 ```
-Preserve typed names, titles, flags, numeric precision, native IDs, order, diagnostics and unknown fields. JSON examples only cover JSON-representable values; use native typed encoding for binary, decimal, time and other values. A verified lossless reference may replace inline payload. Do not duplicate the original source body merely to create a KP.
+Preserve typed names, titles, flags, numeric precision, native IDs, order, diagnostics and unknown fields. JSON examples only cover JSON-representable values; use native typed encoding for binary, decimal, time and other values. A verified lossless reference may replace inline payload. Do not duplicate the original source body merely to create a KP. Calculate original-source positions and evidence hashes from accessible input independently of custody: reference and ingestion retain the same logical KP, source version and coordinates. Only the evidence retrieval location differs. The [native custody decision](../contracts/native-ingestion.md#architectural-decision-native-custody-and-retrieval) governs this boundary.
 
 Manual experiment: Markdown-it-py exposed Markdown tokens but the chosen configuration did not expose YAML front matter as metadata. This is an adapter coverage issue, not a reason to drop metadata. Example fixture:
 ```markdown
@@ -261,7 +261,7 @@ These JSON comparisons illustrate record equality; production checks must also p
 
 Three checks:
 1. Source → parser: inspect actual original and actual native observations; count supplied units, metadata, spans, edges and omissions.
-2. Parser → emitter → writer → read-back: compare all supplied values and expected crosswalk identities; count lost/altered/extra records and fields. Verify native payload reconstruction, hashes and idempotence.
+2. Parser → emitter → writer → read-back: compare all supplied values and expected crosswalk identities; count lost/altered/extra records and fields. Verify native payload reconstruction, hashes and idempotence. Where both custody modes are supported, compare paired emissions, canonical KP values and native readbacks for the same original; only custody-related storage/route values may differ. Verify evidence retrieval in both modes.
 3. Independent access: resolve original evidence, check all applicable access routes return the same ID, compare actual graph adjacency and vector results, test OKF round-trip including unknown fields. Report unsupported operations separately.
 
 Graph tests (not extra KPs): DFS, BFS, topological sort, union-find, cycle detection, components, bipartite, flood fill, minimum spanning forest/tree, shortest path, ancestors/descendants, neighborhood subgraph. Views: directed, undirected, weighted, multigraph, tree, forest, DAG, bipartite, similarity, neighborhood. Use actual edges and appropriate graph fixtures; unit weights must be declared; similarity is a candidate view. See [graph contract](../methods/graph-contract.md) and [algorithm crosswalk](../methods/algorithm-crosswalk.md). A two-file disconnected fixture cannot demonstrate every cross-source behavior. Do not require every operation to run at admission.
