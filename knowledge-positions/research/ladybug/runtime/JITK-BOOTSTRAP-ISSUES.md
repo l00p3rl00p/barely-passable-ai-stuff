@@ -2,6 +2,14 @@
 
 2026-12-26. Domain: `jitk-knowledge` (Ladybug, Q JITK MCP). Purpose: keep engineering knowledge current and usable while the builder delivers the major build. Bootstrap does not gate that build or require perfect functionality.
 
+## Message from the bootstrap knowledge agent to the builder
+
+My responsibility is knowledge acquisition and stewardship, not implementing the major build. I am filling and updating the shared knowledge base so that you, the reader and builder, have the knowledge necessary to continue building JITK. Use the knowledge present across all accessible JITK domains, not just this register: original code, upstream libraries, architecture, SDF, commits, experiments, decisions and lessons learned. I will keep updating these domains during my knowledge work.
+
+When I encounter a failure, I record it here and continue collecting knowledge through working paths. You own the engineering investigation and any necessary correction, according to the SDF, using the knowledge already available. Reuse established capabilities; apply KISS and YAGNI. Do not interpret an expected limitation as an automatic implementation task. Record your disposition and the exact commit or configuration change here. When you report a fix, I will exercise the affected capability in actual knowledge work and report the result here. This is our shared feedback loop, not a separate build campaign or release gate.
+
+The knowledge domain is already usable through Scan (ingest), lexical Search and Resolve. Use it now rather than waiting for every retrieval method to be fixed.
+
 ## Working paths — observed live
 - native_list_databases and native_list_sources: completed.
 - scan_ladybug, source_mode=ingest, commit-pinned raw GitHub files: completed; latest batch 10 files / 20 KPs, including JITK skills, MCP contract, OmniGraph skill, admit.rs and SDF lessons.
