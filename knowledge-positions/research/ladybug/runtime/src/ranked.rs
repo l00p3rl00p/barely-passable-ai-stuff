@@ -355,7 +355,7 @@ pub fn ranked(db: &Db, query: &str, options: &J, collect: Option<(usize, usize)>
 
 /// retrieval.map_positions: attach existing active fine-grained KPs that contain (finest first)
 /// or overlap each verified byte span; recorded IDs only, one bounded native query per page.
-fn map_positions(db: &Db, hits: &mut [J]) -> Result<(), Fault> {
+pub(crate) fn map_positions(db: &Db, hits: &mut [J]) -> Result<(), Fault> {
     let ty = LogicalType::Struct { fields: vec![("i".into(), LogicalType::Int64), ("key".into(), LogicalType::String), ("v".into(), LogicalType::String), ("a".into(), LogicalType::Int64), ("b".into(), LogicalType::Int64)] };
     let spans: Vec<Value> = hits.iter().enumerate().filter_map(|(n, h)| {
         let bs = h["evidence"]["byte_span"].as_array()?;

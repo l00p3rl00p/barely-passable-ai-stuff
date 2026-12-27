@@ -3,6 +3,7 @@
 //! * `guide`                      numbered choices and consequences for an ambiguous intent; never acts
 //! * `native_skill`               release-owned JITK skills (embedded), or the upstream engine-skill pointer
 //! * `native_observation`         a KP's stored parser observation, digest-verified
+//! * `native_tree_query`          Tree-sitter query over one verified original, captures mapped to KPs
 //! * `observe` / `feedback`       owner-local retrieval receipts and caller-reported use (no knowledge write)
 //! * `rescan`                     whole-source rescan of admitted sources via the existing admission writer
 //! * `enrich`                     qualified intelligence enrichment: validate and record a caller-supplied,
@@ -205,6 +206,8 @@ pub fn native_skill(a: &J) -> Done {
 
 /// Bound on the observation returned in one result.
 const OBSERVATION_MAX_BYTES: usize = 8 * 1024 * 1024;
+/// Longest capture text returned with a tree query; a longer one is read through resolve.
+const TREE_TEXT_BYTES: usize = 1400;
 
 /// Tree-sitter native IDs are process memory addresses; the stable digest removes them
 /// (native_observations.stable_observation_digest).
@@ -280,6 +283,72 @@ pub fn native_observation(db: &Db, a: &J) -> Done {
     Ok(("completed", json!({"observation": obs, "observation_id": oid, "verification": verification, "position": position, "observation_bytes": size,
         "coverage": {"complete": true, "limitations": []},
         "use": "Compare the recorded position with the original through resolve_ladybug."})))
+}
+
+// ======================================================================== native_tree_query
+
+/// native_tree_query_ladybug: a Tree-sitter query over the verified original of one admitted source.
+/// A capture carries `id` only when that syntax node is itself an active position with the same span
+/// (JITK's own scan records nodes). Otherwise, as for sources the bundle wrote, `positions` names the
+/// smallest KP around it, labelled contains_evidence. Read-only.
+pub fn native_tree_query(db: &Db, a: &J) -> Done {
+    let id = a["id"].as_str().unwrap_or("");
+    if !valid_id(id) { return Err(fault("invalid_identity", "malformed canonical id")) }
+    let row = db.q("MATCH (n:JItem {id:$id}) WHERE n.active=true RETURN n.sourceKey,n.version", vec![("id", s(id))]).map_err(native)?;
+    let Some(r) = row.first() else { return Err(fault("version_conflict", "select an active canonical KP in this scope")) };
+    let (key, version) = (r[0].as_str().unwrap_or(""), r[1].as_str().unwrap_or(""));
+    let (raw, _) = crate::resolve::read_original(db, key).map_err(|d| fault("source_inaccessible", format!("original unavailable: {d}")))?;
+    if format!("sha256:{}", sha_hex(&raw)) != version { return Err(fault("source_changed", "original changed since admission; rescan it before the query")) }
+    let limit = a["limit"].as_u64().unwrap_or(50) as usize;
+    let mut found = jitk_extractor::tree_query(Path::new(key), &raw, a["query"].as_str().unwrap_or(""), limit)
+        .map_err(|e| fault("native_tree_query_failed", e.to_string()))?;
+    let unsupported = |code, message: &str| Err(Fault { code, message: message.into(), outcome: "unsupported" });
+    match found["status"].as_str() {
+        Some("ok") => {}
+        Some("invalid_query") => return Err(fault("invalid_query", format!("the grammar of this source rejects the query: {}", found["detail"].as_str().unwrap_or("")))),
+        Some("unsupported_predicate") => return unsupported("unsupported_predicate", "the query uses a predicate or property that only a host application defines"),
+        _ => return unsupported("unsupported_source", "the selected source has no Tree-sitter tree"),
+    }
+    let source = json!({"authority": db.authority, "key": key, "version": version});
+    let mut matches = found["matches"].take();
+    let mut captures: Vec<&mut J> = matches.as_array_mut().into_iter().flatten().flat_map(|m| m["captures"].as_array_mut().into_iter().flatten()).collect();
+    let mut ids = vec![];
+    for c in &mut captures {
+        let node = c.as_object_mut().and_then(|o| o.remove("node_index")).unwrap_or(J::Null);
+        ids.push(crate::text::identity(&db.authority, key, version, c["kind"].as_str().unwrap_or(""), &format!("0/node/{node}")));
+        let span = c.as_object_mut().and_then(|o| o.remove("byte_span")).unwrap_or(J::Null);
+        let body = &raw[span[0].as_u64().unwrap_or(0) as usize..span[1].as_u64().unwrap_or(0) as usize];
+        c["source"] = source.clone();
+        c["currency"] = json!("exact");
+        c["evidence"] = json!({"byte_span": span, "span_sha256": sha_hex(body)});
+        match std::str::from_utf8(body) {
+            Ok(t) if t.len() <= TREE_TEXT_BYTES => c["evidence"]["text"] = json!(t),
+            Ok(_) => c["evidence"]["text_unavailable"] = json!("longer than the inline limit; resolve the position"),
+            Err(_) => c["evidence"]["text_unavailable"] = json!("not UTF-8"),
+        }
+    }
+    let known: HashMap<String, J> = db.q("MATCH (n:JItem) WHERE n.active=true AND n.id IN $ids RETURN n.id,n.startByte,n.endByte",
+            vec![("ids", Value::List(LogicalType::String, ids.iter().map(|i| s(i)).collect()))]).map_err(native)?
+        .into_iter().map(|r| (r[0].as_str().unwrap_or("").to_string(), json!([r[1], r[2]]))).collect();
+    let (mut inside, mut hits) = (vec![], vec![]);
+    for (n, c) in captures.iter_mut().enumerate() {
+        if known.get(&ids[n]) == Some(&c["evidence"]["byte_span"]) { c["id"] = json!(ids[n]) } else { inside.push(n); hits.push((**c).clone()) }
+    }
+    if !hits.is_empty() {
+        crate::ranked::map_positions(db, &mut hits)?;
+        // Every span lies in the whole source, so its KP is the answer when nothing smaller holds it.
+        let root = db.q("MATCH (n:JItem) WHERE n.active=true AND n.sourceKey=$k AND n.version=$v AND n.kind='source' RETURN n.id", vec![("k", s(key)), ("v", s(version))]).map_err(native)?;
+        let whole = root.first().map(|r| json!({"id": r[0], "kind": "source", "byte_span": [0, raw.len()], "relation": "contains_evidence"}));
+        for (n, h) in inside.into_iter().zip(hits) {
+            let around = h["positions"].as_array().and_then(|p| p.iter().find(|p| p["relation"] == "contains_evidence")).cloned().or_else(|| whole.clone());
+            captures[n]["positions"] = around.into_iter().collect();
+        }
+    }
+    let returned = captures.len();
+    let limitations: Vec<&str> = [("truncated", "match or capture limit reached"), ("match_limit_exceeded", "the query engine's own match limit was reached"),
+        ("has_syntax_errors", "the source has syntax errors")].into_iter().filter(|(k, _)| found[*k] == json!(true)).map(|(_, m)| m).collect();
+    Ok((if limitations.is_empty() { "completed" } else { "partial" }, json!({"results": matches, "source": source,
+        "coverage": {"complete": limitations.is_empty(), "limitations": limitations, "returned_captures": returned, "basis": "one verified original, whole source"}})))
 }
 
 // ======================================================================== retrieval receipts and feedback

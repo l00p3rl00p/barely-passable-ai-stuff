@@ -84,6 +84,15 @@
       ],
       "tool": "rescan_ladybug",
       "reason": "SDF Focus Scan (core/lifecycle.md Scan and Rescan; contracts/mcp-operations.md): rescan completes Touch 1, maintenance and verification of its selection, refuses an omitted selection instead of taking the whole domain, and its description advertises the duration of a large selection. The scan description names the difference. No schema change."
+    },
+    {
+      "date": "2026-12-27",
+      "lists": [
+        "plain_tools",
+        "workspace_tools"
+      ],
+      "tool": "native_tree_query_ladybug",
+      "reason": "Outcome register section 4 (native tree query): an established Python capability missing from this runtime. It uses the shared extractor's Tree-sitter tree. Sources written by the bundle have no position per syntax node, so a capture there names the smallest KP around it."
     }
   ],
   "instructions": "This is a just-in-time knowledge application, not a list of operations. Ask it your question: answer_ladybug for counts, lists and exact values, search_ladybug for everything else. It returns what the recorded knowledge supports, deterministically: exact values, matching passages and the Knowledge Positions (KPs) around them. You form the answer from those. When you need more, first requery with specificity: reuse the names, terms, kinds, source keys and IDs those KPs gave you, narrow the scope or change the method, or follow neighbors_ladybug from an ID. Open the original with resolve_ladybug when you need its exact text; that is always allowed. Stop when the evidence is sufficient. Skills it offers through native_skill_ladybug: jitk (how to work with just-in-time knowledge), jitk-ladybug (how to use this application), and ladybug-skill (the official skill of its storage engine). For ambiguous human operational intents (reset, replace, find or connect), call native_guide_ladybug and present its numbered choices and consequences before asking for explicit selection. Never infer consent from an ambiguous intent. Discover capabilities and the bound project first. When workspace access is enabled, list managed databases, create only upon explicit request and select each named project explicitly in scope; never search across projects implicitly. Reuse known context; resolve known IDs directly. The native_skill_ladybug tool and jitk://skills resources provide the optional jitk prerequisite and jitk-ladybug usage guide. Reuse skill content already loaded; fetch only a relevant missing or changed skill when guidance is needed. Short guidance is conditional, not a full skill. If available, report actual retrieval receipt use through native_retrieval_feedback_ladybug; never infer external verification or fallback. The upstream ladybug-skill reference is for authorized engine development, never a substitute for JITK operations. Choose any supported retrieval method or hybrid combination as the investigation evolves; there is no prescribed sequence. Preserve uncertain original human wording as a query candidate. Consider semantic_vector for paraphrases and ngram_vector for fragments or spelling when available; explicitly select these methods in hybrid options.methods. Inspect profiles, coverage and native vector_metric guidance; similarity is a lead, not fact. Default search 50 KPs, maximum 200. Ranked search, and hybrid search that includes ranked, may be running; poll or page using pagination.next_cursor as options.cursor with the same query, scope and options. options.verification:candidate returns recorded leads without reading originals (not with ranked). Treat retrieval as expansive working knowledge: pursue clusters or outliers when useful, reuse previously returned KPs in later inquiries, and practice exaptation through structural isomorphism by testing transferred governing relationships. Use accumulated canonical IDs and deterministic computation for the next inquiry; commit only qualified enrichment, never inferred links from retrieval alone. Compare distinct source evidence and distinguish signal convergence from factual agreement. Literal lexical search is explicit fallback only. Resolve source evidence; do not use every method unnecessarily.",
@@ -105,6 +114,7 @@
     "native_guide_ladybug",
     "native_skill_ladybug",
     "native_observation_ladybug",
+    "native_tree_query_ladybug",
     "native_working_set_ladybug",
     "native_retrieval_feedback_ladybug",
     "native_list_sources_ladybug",
@@ -2378,6 +2388,181 @@
           },
           "operation": {
             "const": "native_observation"
+          },
+          "operation_id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "outcome": {
+            "enum": [
+              "completed",
+              "no_op",
+              "accepted",
+              "running",
+              "partial",
+              "failed",
+              "blocked",
+              "unsupported",
+              "unknown"
+            ]
+          },
+          "scope": {
+            "anyOf": [
+              {
+                "additionalProperties": false,
+                "properties": {
+                  "partition": {
+                    "minLength": 1,
+                    "pattern": "\\S",
+                    "type": "string"
+                  },
+                  "project": {
+                    "minLength": 1,
+                    "pattern": "\\S",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "project"
+                ],
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "operation",
+          "destination",
+          "scope",
+          "outcome",
+          "data",
+          "errors",
+          "operation_id"
+        ],
+        "type": "object"
+      }
+    },
+    "native_tree_query_ladybug": {
+      "annotations": {
+        "destructive_hint": false,
+        "idempotent_hint": true,
+        "open_world_hint": false,
+        "read_only_hint": true
+      },
+      "description": "Run a Tree-sitter query on the current original of one admitted code source, chosen by any of its active canonical KPs. Returns the captures of each match together, with byte spans and verified text. A capture that is itself a position carries its `id`; otherwise it has no `id`, and `positions` names the smallest KP around it with relation contains_evidence. Whole source; no new parser, admission or change. Limits and unsupported predicates are reported.",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "pattern": "^ukc:v1:[a-f0-9]{64}$",
+            "type": "string"
+          },
+          "limit": {
+            "default": 50,
+            "maximum": 200,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "query": {
+            "maxLength": 16384,
+            "minLength": 1,
+            "pattern": "\\S",
+            "type": "string"
+          },
+          "scope": {
+            "additionalProperties": false,
+            "properties": {
+              "partition": {
+                "minLength": 1,
+                "pattern": "\\S",
+                "type": "string"
+              },
+              "project": {
+                "minLength": 1,
+                "pattern": "\\S",
+                "type": "string"
+              }
+            },
+            "required": [
+              "project"
+            ],
+            "type": "object"
+          }
+        },
+        "required": [
+          "id",
+          "query",
+          "scope"
+        ],
+        "type": "object"
+      },
+      "output_schema": {
+        "additionalProperties": false,
+        "allOf": [
+          {
+            "if": {
+              "properties": {
+                "outcome": {
+                  "enum": [
+                    "completed",
+                    "no_op"
+                  ]
+                }
+              }
+            },
+            "then": {
+              "properties": {
+                "data": {
+                  "properties": {
+                    "results": {
+                      "type": "array"
+                    }
+                  },
+                  "required": [
+                    "results"
+                  ]
+                }
+              }
+            }
+          }
+        ],
+        "properties": {
+          "data": {
+            "type": "object"
+          },
+          "destination": {
+            "const": "ladybug"
+          },
+          "errors": {
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "code": {
+                  "minLength": 1,
+                  "pattern": "\\S",
+                  "type": "string"
+                },
+                "message": {
+                  "minLength": 1,
+                  "pattern": "\\S",
+                  "type": "string"
+                }
+              },
+              "required": [
+                "code",
+                "message"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "operation": {
+            "const": "native_tree_query"
           },
           "operation_id": {
             "type": [
@@ -5947,6 +6132,7 @@
     "native_guide_ladybug",
     "native_skill_ladybug",
     "native_observation_ladybug",
+    "native_tree_query_ladybug",
     "native_working_set_ladybug",
     "native_retrieval_feedback_ladybug",
     "native_list_sources_ladybug",

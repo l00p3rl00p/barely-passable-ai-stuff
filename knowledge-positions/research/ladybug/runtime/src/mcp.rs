@@ -25,7 +25,7 @@ fn surface() -> &'static J {
 /// `unsupported` and is advertised as unsupported — never as available.
 pub const IMPLEMENTED: &[&str] = &["capabilities", "list_projects", "native_list_sources", "status", "get", "neighbors", "search", "answer", "native_working_set", "resolve",
     "verify", "maintain", "scan", "enrich_deterministic", "native_list_databases", "native_create_database", "export_sources",
-    "native_guide", "native_skill", "native_observation", "native_retrieval_feedback", "resonance_activate", "resonance_reinforce",
+    "native_guide", "native_skill", "native_observation", "native_tree_query", "native_retrieval_feedback", "resonance_activate", "resonance_reinforce",
     "rescan", "enrich", "native_register_database", "reset_knowledge", "reset_enrichment", "reset_all", "resonance_reset", "native_delete_database"];
 /// Search methods implemented over admitted values.
 pub const METHODS: &[&str] = crate::search::METHODS;
@@ -613,6 +613,7 @@ Choose \"export first\" to delete nothing now and save the source list first. Ch
                     if self.workspace { self.ws.list().ok().map(|(_, d)| d["receipt"]["databases"].as_array().into_iter().flatten().filter_map(|r| r["name"].as_str().map(str::to_string)).collect()) } else { None }),
                 "native_skill" => crate::tools::native_skill(a),
                 "native_observation" => crate::tools::native_observation(db, a),
+                "native_tree_query" => crate::tools::native_tree_query(db, a),
                 "native_retrieval_feedback" => crate::tools::feedback(db, a),
                 "resonance_activate" => crate::resonance::activate(db, a),
                 "resonance_reinforce" => crate::resonance::reinforce(db, a),
