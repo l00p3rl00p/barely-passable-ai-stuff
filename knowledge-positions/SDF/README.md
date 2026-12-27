@@ -37,6 +37,10 @@ For automatic JITK integrations, the human prompt triggers supporting pre-knowle
 
 ### Reference versus ingestion — choosing custody
 
+**<ins><ins>Reference: retrieve from the original or referenced location. Ingestion: retrieve from the JITK-designated stored location. Only the retrieval location differs.</ins></ins>**
+
+The Knowledge Positions in both modes point to the same relevant parts of the original source and remain identical, including original identity, provenance and coordinates. JITK may store the ingested information in memory, on disk, in a graph, a database or any other supported storage mechanism. Retrieve it from wherever JITK designates it as stored; exploit efficient native access and search where available. Custody must not alter KP construction, representation or the retrieval outcome.
+
 Both modes serve the same Knowledge Positions model and consumer outcomes. Reference means access without requiring a retained source replica; ingestion means retaining native information under the applicable storage and retention policy. Choose by preservation intent, offline needs, source availability, fidelity and measured resource cost, not file extension or domain alone. A domain may contain both modes. Reference does not waive native-ingestion fidelity when native ingestion is selected, and neither mode guarantees byte-exact reconstruction unless that capability is established.
 
 **Analogy (not a requirement):** a 3 MB presentation returns as a 120 MB presentation after nine pictures and other additions. If the goal is to find and use its knowledge while the authoritative presentation remains accessible, reference may be preferable to retaining its large media payload. If offline access, preservation or reconstruction matters, ingestion may be preferable. A manuscript may merit ingestion while external SDK documentation or temporary work research may merit reference. A disposable domain can be removed in either mode, subject to authorized retention boundaries.
