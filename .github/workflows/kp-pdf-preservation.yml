@@ -1,0 +1,61 @@
+name: PDF KP preservation
+on:
+  push:
+    branches: [codex/reconcile-rust-kp-writer]
+    paths: ['.github/workflows/kp-pdf-preservation.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      JITK_AUTHORITY: experiment16
+      JITK_PARSER: xberg-1.1.0
+      JITK_OKF_FRONTMATTER: 'type: Document'
+      JITK_LADYBUG_DATABASE: /tmp/experiment16.lbdb
+      JITK_VECTOR_SPACE: experiment17-potion-base-8m
+      JITK_STORAGE: ladybug
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache/restore@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            /tmp/xberg-probe/target
+            /tmp/xberg-probe/Cargo.lock
+          key: universal-bundle-v2-Linux-d551a17b095c21818eae1f97742e9e8a068f98ee
+          fail-on-cache-miss: true
+      - name: One PDF, existing bundle, two clean writes
+        shell: bash
+        run: |
+          set -euo pipefail
+          export JITK_PARSER_CONFIG="$GITHUB_WORKSPACE/knowledge-positions/languages/rust/universal-extractor/xberg.toml"
+          unset OMNIGRAPH_TOKEN
+          out="$RUNNER_TEMP/pdf-kp"
+          exe=/tmp/xberg-probe/target/release/examples/experiment17
+          fixture="$GITHUB_WORKSPACE/knowledge-positions/languages/rust/universal-extractor/tests/experiment16.lbdb.xz"
+          mkdir -p /tmp/experiment16 "$out/first" "$out/second"
+          echo '72e26cb435e0cbbf57c02314d9aa2d2f3e56a9d8af5d282395527baff7b26be9  /tmp/xberg-probe/target/release/examples/experiment17' | sha256sum -c -
+          curl -fsSL https://www.w3.org/WAI/WCAG22/working-examples/pdf-page-numbers/page-numbers.pdf -o /tmp/experiment16/source.pdf
+          echo 'a680a8e52b4a9a3df0ed9b45eefb0d116d8b9384d468b662e71a902e7a29f51a  /tmp/experiment16/source.pdf' | sha256sum -c -
+          cp /tmp/experiment16/source.pdf "$out/source.pdf"
+          cd /tmp/experiment16
+          for pass in first second; do
+            xz -dc "$fixture" > "$JITK_LADYBUG_DATABASE"
+            export EXPERIMENT17_EVIDENCE="$out/$pass"
+            "$exe" source.pdf | tee "$out/$pass/measurements.txt"
+            cp "$JITK_LADYBUG_DATABASE" "$out/$pass/raw.lbdb"
+            rm -f "$JITK_LADYBUG_DATABASE" "$JITK_LADYBUG_DATABASE.wal"
+          done
+          cmp "$out/first/constructed-kps.txt" "$out/second/constructed-kps.txt"
+          cmp "$out/first/constructed-ids.json" "$out/second/constructed-ids.json"
+          cmp "$out/first/ladybug-readback.txt" "$out/second/ladybug-readback.txt"
+          echo 'Repeat KP file and raw readback: byte-identical' | tee "$out/comparison.txt"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pdf-kp-preservation
+          path: ${{ runner.temp }}/pdf-kp
