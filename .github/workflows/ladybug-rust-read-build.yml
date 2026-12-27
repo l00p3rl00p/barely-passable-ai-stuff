@@ -50,11 +50,10 @@ jobs:
         run: |
           set -o pipefail
           cargo build --release --locked --bin jitk-ladybug --timings 2>&1 | tee build.log
-      - name: Verify executable and warm rebuild
+      - name: Verify executable
         run: |
           file target/release/jitk-ladybug
           target/release/jitk-ladybug version
-          time cargo build --release --locked --bin jitk-ladybug
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -68,6 +67,20 @@ jobs:
           name: jitk-ladybug-macos-arm64
           path: knowledge-positions/research/ladybug/runtime/target/release/jitk-ladybug
           if-no-files-found: error
+      # The question that matters: a new database, a scan, an answer, and a database that survives a kill.
+      - name: Scan, ask and answer on macOS
+        env:
+          JITK_LADYBUG_BUFFER_MB: '1500'
+          JITK_LADYBUG_MODEL_DIGEST: e894d7bca4ea79148bc7294370eae5b1fee1e0deff4dad689c3e9729b41802b4
+        run: |
+          set -euo pipefail
+          export JITK_LADYBUG_MODEL_PATH="$RUNNER_TEMP/potion-base-8M"
+          mkdir -p "$JITK_LADYBUG_MODEL_PATH"
+          for name in README.md config.json model.safetensors modules.json special_tokens_map.json tokenizer.json tokenizer_config.json; do
+            curl --fail --silent --show-error --location --retry 3 -o "$JITK_LADYBUG_MODEL_PATH/$name" \
+              "https://huggingface.co/minishlab/potion-base-8M/resolve/bf8b056651a2c21b8d2565580b8569da283cab23/$name"
+          done
+          python3 check-scan-and-answer.py target/release/jitk-ladybug ../../../core/lifecycle.md
       - name: Package verified macOS installer payload
         run: |
           set -euo pipefail

@@ -305,11 +305,12 @@ pub fn attach_evidence(db: &Db, results: &mut [J]) -> Result<usize, Fault> {
         }
     }
     let mut verified=0;
+    let mut page=Page::of(results.iter().filter(|r|r["currency"]!="exact").map(|r|&r["id"]));
     for hit in results.iter_mut().filter(|r|r["currency"]!="exact"){
         let key=hit["source"]["key"].as_str().unwrap_or("").to_string();
         if let Some(e)=failures.get(&key){hit["evidence_status"]=e.clone();continue;}
         let id=hit["id"].clone();
-        match resolve_one(db,&json!({"id":id}),&mut originals,true){
+        match resolve_one(db,&json!({"id":id}),&mut originals,&mut page){
             Ok((_,data))=>{
                 let source=&data["source"];
                 hit["currency"]=json!("exact");hit["verification"]=json!("original");
@@ -340,16 +341,48 @@ pub fn resolve(db: &Db, a: &J) -> Done {
     let mut originals = std::collections::HashMap::new();
     if let Some(ids) = a["ids"].as_array() {
         let mut sources = Vec::with_capacity(ids.len());
+        let mut page = Page::of(ids.iter());
         for id in ids {
-            let (_, data) = resolve_one(db, &json!({"id":id}), &mut originals, true)?;
+            let (_, data) = resolve_one(db, &json!({"id":id}), &mut originals, &mut page)?;
             sources.push(data["source"].clone());
         }
         return Ok(("completed", json!({"sources":sources})));
     }
-    resolve_one(db, a, &mut originals, false)
+    resolve_one(db, a, &mut originals, &mut Page::default())
 }
 
-fn resolve_one(db: &Db, a: &J, originals: &mut std::collections::HashMap<String,(Vec<u8>,String,String)>, batch: bool) -> Done {
+/// The positions resolved together. Native text is verified against the whole recorded observation, so each
+/// observation is read once and gives the text of every position the page asks of it, not once per position.
+#[derive(Default)]
+struct Page { ids: Vec<String>, read: std::collections::HashMap<String, Result<std::collections::HashMap<String, crate::native_text::Unit>, &'static str>> }
+impl Page {
+    fn of<'a>(ids: impl Iterator<Item = &'a J>) -> Page { Page { ids: ids.filter_map(|i| i.as_str().map(str::to_string)).collect(), ..Default::default() } }
+
+    fn unit(&mut self, db: &Db, (key, version, unit_key): (&str, &str, &str)) -> Result<Option<&crate::native_text::Unit>, &'static str> {
+        let native_id = crate::text::identity(&db.authority, key, version, "native", "source");
+        if !self.read.contains_key(&native_id) {
+            let mut wanted: std::collections::BTreeSet<String> = [unit_key.to_string()].into();
+            if self.ids.len() > 1 {
+                let ids = lbug::Value::List(lbug::LogicalType::String, self.ids.iter().cloned().map(lbug::Value::String).collect());
+                let rows = db.q("UNWIND $ids AS i MATCH (n:JItem {id:i}) WHERE n.sourceKey=$k AND n.version=$v AND n.startByte IS NULL RETURN n.unitKey",
+                    vec![("ids", ids), ("k", lbug::Value::String(key.into())), ("v", lbug::Value::String(version.into()))]).map_err(|_| "incomplete_native_payload")?;
+                wanted.extend(rows.iter().filter_map(|r| r[0].as_str().map(str::to_string)));
+            }
+            // Streamed one native row at a time (crate::obs_stream); only the addressed units are kept.
+            let mut found = std::collections::HashMap::new();
+            let read = crate::obs_stream::rows(db, &native_id, &mut |p, row| {
+                for k in &wanted {
+                    if !found.contains_key(k) { if let Some(u) = crate::native_text::row_units(p, row, Some(k))?.into_iter().next() { found.insert(k.clone(), u); } }
+                }
+                Ok(())
+            }).map(|_| found);
+            self.read.insert(native_id.clone(), read);
+        }
+        self.read[&native_id].as_ref().map(|units| units.get(unit_key)).map_err(|code| *code)
+    }
+}
+
+fn resolve_one(db: &Db, a: &J, originals: &mut std::collections::HashMap<String,(Vec<u8>,String,String)>, page: &mut Page) -> Done {
     let id = a["id"].as_str().unwrap_or("");
     let rows = db.q("MATCH (n:JItem {id:$id}) WHERE n.touch IS NOT NULL RETURN n.sourceKey,n.version,n.startByte,n.endByte,n.locationUnit,n.spanHash,n.kind,n.unitKey,n.active",
         vec![("id", lbug::Value::String(id.into()))]).map_err(|e| fault("native_error", e))?;
@@ -358,7 +391,7 @@ fn resolve_one(db: &Db, a: &J, originals: &mut std::collections::HashMap<String,
     if crate::text::identity(&db.authority, key, version, kind, r[7].as_str().unwrap_or("")) != id { return Err(fault("corrupt_record", "identity does not match recorded position")) }
     let failed = |code: &'static str, access: Option<J>| { let mut f = fault(code, "Original span could not be resolved"); if let Some(x) = access { f.message = format!("Original span could not be resolved: {x}") } f };
     // Reference-only local byte positions need not materialize the original.
-    if !batch { if let (Some(s), Some(e)) = (r[2].as_u64(), r[3].as_u64()) {
+    if page.ids.is_empty() { if let (Some(s), Some(e)) = (r[2].as_u64(), r[3].as_u64()) {
         if db.config(&format!("remote:{key}")).map_err(|e| fault("native_error", e))?.is_none() {
             if let Some(root) = db.config("scope").map_err(|e| fault("native_error", e))?.and_then(|v| v["root"].as_str().map(str::to_string)) {
                 let p = local_path(&root, key).map_err(|d| failed("source_inaccessible", Some(d)))?;
@@ -387,15 +420,10 @@ fn resolve_one(db: &Db, a: &J, originals: &mut std::collections::HashMap<String,
         // Non-byte-addressable position (Office XML node, PDF page, transcoded text): resolve against
         // the verified original and its stable parser observation (LESSONS-LEARNED-AND-APPLIED.md:139),
         // in the parser's own coordinates. A position without native text stays unresolved.
-        let native_id = crate::text::identity(&db.authority, key, version, "native", "source");
-        // Streamed one native row at a time (crate::obs_stream); only the addressed unit is kept.
-        let only = r[7].as_str();
-        let mut found = vec![];
-        crate::obs_stream::rows(db, &native_id, &mut |p, row| { if found.is_empty() { found.extend(crate::native_text::row_units(p, row, only)?) } Ok(()) })
+        let unit = page.unit(db, (key, version, r[7].as_str().unwrap_or("")))
             .map_err(|code| failed(if code == "source_changed" { "source_changed" } else { "corrupt_record" }, Some(json!({"reason": code}))))?;
-        let unit = found.into_iter().next();
         let Some(u) = unit else { return Err(failed("unresolved_location", Some(json!({"reason": "this position carries no native text unit (no byte span and no parser text)"})))) };
-        let ev = crate::native_text::evidence(&u, version);
+        let ev = crate::native_text::evidence(u, version);
         let retrieval_id = if r[8].as_bool() == Some(true) { receipt(db, id, version)? } else { None };
         return Ok(("completed", json!({"source": {"id": id, "kind": kind,
             "locator": {"authority": db.authority, "key": key, "version": version, "url": url}, "version": version,
