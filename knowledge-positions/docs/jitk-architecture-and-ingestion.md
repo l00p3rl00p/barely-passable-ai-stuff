@@ -20,7 +20,7 @@ The [research paper](../research/paper.md) explains the broader endeavor. The [K
 
 ```mermaid
 flowchart LR
-    S["Scanner<br/>Universal"] --> N["Neuron Connector<br/>Destination-specific"]
+    S["Scanner<br/>Universal"] --> N["Neuron Connector<br/>Emit"]
     N --> W["KP Writer<br/>Construct + Write"] --> D["Storage<br/>Native capabilities"]
 ```
 
@@ -31,7 +31,7 @@ flowchart LR
 | KP Writer | Constructs OKF-compatible KPs from all emitted results, then writes through native storage. |
 | Storage | Stores the information and acknowledges its own writes. |
 
-The Scanner is universal and destination-independent. The Neuron Connector is destination-specific; different destinations can use different connectors with the same Scanner. Storage is infrastructure, not another custom processing component. OmniGraph is one possible destination, not the definition of JITK.
+The bundle shares Access, Parse, Emit and KP construction. The configured destination selects native write and storage at Touch 0, not an alternative knowledge-construction path. Storage is infrastructure, not another custom processing component. Ladybug and OmniGraph are destinations of the same architecture. JITK aims to use all applicable capabilities; a separately contributed target may expose only part of them and must state precisely what cannot be represented or retrieved. See [the SDF](../SDF/README.md#architecture-at-a-glance--when-jitk-becomes-operational).
 
 ## 2. Functional description — what we do
 
