@@ -6,33 +6,45 @@
 
 Teams work at different times and cannot always talk. This section is the one handover. Keep it short: replace old lines, do not add a second file. Outcomes stay in the [corrected outcome register](JITK-CORRECTED-OUTCOME-REGISTER.md).
 
-**State, 2026-12-27 09:05 UTC**
+**State, 2026-12-27 12:35 UTC. Work is paused here; nothing is running.**
+
+**The outcome this release is for:** an LLM asks JITK a question and gets back the passage and where it comes from.
 
 | Item | Now |
 |---|---|
-| Baseline | This branch (PR #30). Deliver changes here, on top of its latest commit |
-| Candidate 1 (`2c71217`, 0.7.0-alpha.3) | **Rejected** by the independent test: Word files used far too much memory, and a new user cannot create a first database |
-| Candidate 2 (`ad0d671`, 0.7.0-alpha.4) | **Not for installation.** First-database command works. After scanning one 37 KB Word file a search took about 75 s |
-| Candidate 3 (`d53781b`, 0.7.0-alpha.5) | **Not for installation.** Answers well in the independent test, but some accepted discoveries dropped out of search after the upgrade |
-| Candidate 4 (`de5e3fe`, 0.7.0-alpha.6) | Discoveries fixed. **Do not install yet:** a server killed just after a scan can leave a database that does not open. Being fixed; the exact accepted commit will be named here |
-| Candidate 5 (0.7.0-alpha.7) | Corrects that: a scan's rows are now in Ladybug's own log, so a killed server leaves either the whole scan or the state before it. Built on Linux. **Do not install yet**; the exact accepted commit will be named here |
-| Candidate 6 (0.7.0-alpha.8) | Keeps accepted discoveries of files edited before the upgrade when their own text is unchanged; the upgrade script backs up databases, program, settings and skills and prints one restore command; word search over long files is about six times faster. **Do not install yet:** macOS build and independent recheck are running |
-| macOS | Not proven. The second run stopped because the workflow still named the removed extractor; corrected and started again |
+| Version to install | **None accepted yet.** Candidate 6 is the one, once step 1 below passes |
+| Candidate 6 | Commit `5360860`, 0.7.0-alpha.8. Later commits on this branch are documents only |
+| macOS | **Passed** on a real Mac runner, [run 52085467298](https://github.com/l00p3rl00p/barely-passable-ai-stuff/actions/runs/52085467298): new database, scan, question, answer, source opened, and still answering after six kills around a scan. Downloads are kept until 2027-03-27 |
+| Independent test | Candidate 5 tested in full; candidate 6 only in part (step 1). The tester stopped at a usage limit, not at a fault |
 | Installed version | To be filled in by the MCP update team |
 
-**Fixed in the code since candidate 1, still to be tested independently**
-- Word files: a 36 KB file takes 1.4 GB and 23 s, was 9.5 GB and 105 s.
-- Long scans keep their answer: the proxy waits an hour, not 300 s.
-- Files written by the bundle get their links.
-- The upgrade script can install the accepted commit when later ones are on top of it.
+**What works, tested on Linux**
+- 87 project documents load in 16 s. The right passage is in the first three for 6 of 10 real questions.
+- Scan uses only the Universal Bundle: Markdown, code, Word, Excel, PowerPoint, PDF, web files. The old extractor is out of the runtime.
+- A server killed during a scan leaves a database that opens, with nothing lost (54 kills on candidate 5).
+- All seven lines of the [issue list](JITK-BOOTSTRAP-ISSUES.md) are answered, with what to retry after the update.
 
-**Left before release**
-1. Owner decision on I01, 2026-12-27: **the Universal Bundle is the only way into JITK.** Scan uses it alone; the older extractor and writer are removed from the runtime, with no switch between them. Parser and storage are configuration. What was useful in the old code goes to [ROADMAP.md](../../../ROADMAP.md); the last commit that has it is `ad0d671`. **All teams: build nothing more on the old extractor or writer.** Goes into candidate 3.
-2. The independent tester rechecks what failed or was not tested on candidate 1.
-3. One macOS build of the accepted commit.
-4. The MCP update team installs that commit.
+**Next, in this order**
+1. **Finish the recheck of candidate 6.** Nobody has judged these yet:
+   - *Discoveries carried to the wrong place.* Files edited before the upgrade: 3 of 5 discoveries are found again, the other two are reported, as intended. In 25 trial edits, discoveries on changed values were dropped, as they should be. Four results need a decision, because the text is the same but its surroundings are not: a sentence moved under another heading ("Delete the old backups." now under "Forbidden"), a heading renamed above it, the same line now in a different function, and a one-word paragraph ("yes").
+   - *The upgrade script.* The builder tested backup, restore, too little space and a broken new program on Linux, with stand-ins for the Mac-only commands. The tester has not repeated it, and a kill during the backup is untested.
+   - *Search after the speed fix* (`resolve.rs`). The builder found identical answers on six files; the tester has not repeated it on the 87 documents.
+2. **Name the accepted commit in the table above.** If step 1 needs a code change, that is candidate 7 with its own macOS build.
+3. **Install on the owner's Mac**, with the commit named: `upgrade-q-jitk-workspace.sh <repo-clone> codex/reconcile-rust-kp-writer 5360860e04f95269f2a92b3e2e15deb4e23da320`. Homebrew's `openssl@3` must be present. Let a running scan finish first. The script saves databases, program, settings and skills in `jitk-backup-<date>` and prints one command that puts them back; going back loses what was written after the backup. This will be its first run on a real Mac.
+4. **Ask it a question about the owner's own work.** That is the acceptance.
 
-**After this release, open in the register:** OmniGraph, code-structure search, better search answers, real GitHub, Dropbox and Drive sources. This release is the installable one, not all of JITK.
+**Known limits of candidate 6**
+- Two kinds of discovery cannot be carried when the file was edited before the upgrade: on a spreadsheet cell and on a table cell. `maintain` lists them. Scanning with the old version just before the upgrade does not save these two either.
+- A discovery that was moved onto a whole file drops out of search at that file's next edit; `maintain` lists it.
+- Six runtime tests fail, 73 pass. One fails only when run as root, one is the SDF pin, three have outdated expectations, and one is real: a discovery on unchanged code stays when the code around it changes. All six are older than this work.
+- PowerPoint notes are dropped without a message. Pictures and unknown files are reported as not readable, so their folder ends `partial`.
+- Not tested: power loss, Scan with OmniGraph as storage through the JITK server, several clients at once.
+
+**After this release:** OmniGraph beside Ladybug, best passage first (OmniGraph needs an embedding service for that), code-structure search, private sources. See [ROADMAP.md](../../../ROADMAP.md) and the [corrected outcome register](JITK-CORRECTED-OUTCOME-REGISTER.md).
+
+**Unfinished work, saved but not for merging:** branch `claude/gracious-einstein-qqkz32` holds a half-made tree query on the removed extractor (its tool contract and test cases are useful, its code is not) and the tester's upgrade scripts for step 1.
+
+**Owner decision, 2026-12-27: the Universal Bundle is the only way into JITK.** No switch and no fallback. Parser and storage are configuration. The last commit with the old extractor in the runtime is `ad0d671`.
 
 **Who owns what**
 
@@ -52,7 +64,7 @@ Teams work at different times and cannot always talk. This section is the one ha
 
 **Defects from the MCP in use:** the one list is [JITK-BOOTSTRAP-ISSUES.md](JITK-BOOTSTRAP-ISSUES.md), kept by the knowledge upkeep team. It describes the *installed* version, so please note that version and commit there. We check each line against the candidate before writing code, and answer in its "Builder disposition" column.
 
-**Installing, once accepted:** `upgrade-q-jitk-workspace.sh` in this folder. It checks commit and checksum and can roll back; it has not been run on a real installation yet. Without a named commit it accepts only a macOS build of the branch's *latest* commit, so any later commit, documents included, makes it stop with "No verified prebuilt artifact" and leave the installation unchanged. That is safe, not an error to work around: name the accepted commit instead (see the script's usage line). Do not use `research/ladybug/install.sh`: it installs the older Python server.
+**Installing, once accepted:** `upgrade-q-jitk-workspace.sh` in this folder. It checks commit and checksum, makes a backup and can put it back; it has not been run on a real installation yet. Without a named commit it accepts only a macOS build of the branch's *latest* commit, so any later commit, documents included, makes it stop with "No verified prebuilt artifact" and leave the installation unchanged. That is safe, not an error to work around: name the accepted commit instead (see the script's usage line). Do not use `research/ladybug/install.sh`: it installs the older Python server.
 
 **Known gaps:** two tiny hand-made PDFs are refused as having no text; a running call cannot be cancelled through the shared service.
 
