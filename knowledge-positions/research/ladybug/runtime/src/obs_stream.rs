@@ -17,9 +17,6 @@ use sha2::{Digest, Sha256};
 use crate::admit::dump;
 use crate::db::Db;
 
-/// Stored chunks fetched per query while streaming (each chunk holds up to admit::CHUNK_ROWS value rows).
-const CHUNKS_PER_QUERY: i64 = 4;
-
 fn s(v: &str) -> Value { Value::String(v.to_string()) }
 
 /// The consumer of verified-at-end rows: (observation parser, row {kind, ordinal, payload}).
@@ -34,7 +31,17 @@ pub(crate) fn rows(db: &Db, id: &str, key: &str, version: &str, raw: Option<&[u8
     let Some(row) = meta.first() else { return Err("incomplete_native_payload") };
     let m = crate::values::decode(&row[0], None).map_err(|_| "corrupt_record")?;
     match m["storage"].as_str() {
-        Some("native-typed-v1") => stored(db, id, &m, row[1].as_str(), visit),
+        Some("native-typed-v1") => {
+            // An Office observation is some ten typed values per XML attribute, so rebuilding it from the
+            // store takes seconds per question. The original in hand yields the same rows in far less
+            // time; they are used only if they give the digest recorded for the stored observation.
+            // The first pass checks that, so that nothing unproven reaches the consumer.
+            if let Some(raw) = raw.filter(|r| r.starts_with(b"PK") && m["extractor"] == crate::admit::PARSER && format!("sha256:{}", crate::text::sha_hex(r)) == version) {
+                let (ekey, sha) = (m["parser_key"].as_str().unwrap_or(key), m["sha256"].as_str().unwrap_or(""));
+                if reparsed(ekey, raw, sha, m["parser"].as_str(), &mut |_, _| Ok(())).is_ok() { return reparsed(ekey, raw, sha, m["parser"].as_str(), visit) }
+            }
+            stored(db, id, &m, row[1].as_str(), visit)
+        }
         Some("external-reference-v1") => {
             let raw = raw.ok_or("source_inaccessible")?;
             // The registered locator (as resolve uses it) must be the one the observation recorded.
@@ -65,6 +72,17 @@ impl Hash {
         Ok(Hash { h, rows: 0 })
     }
     fn row(&mut self, r: &J) { if self.rows > 0 { self.h.update(b",") } self.h.update(dump(r).as_bytes()); self.rows += 1 }
+    /// A row whose objects are already in key order: its canonical bytes go straight into the hash.
+    fn sorted_row(&mut self, r: &J) {
+        struct Sink<'a>(&'a mut Sha256);
+        impl std::io::Write for Sink<'_> {
+            fn write(&mut self, b: &[u8]) -> std::io::Result<usize> { self.0.update(b); Ok(b.len()) }
+            fn flush(&mut self) -> std::io::Result<()> { Ok(()) }
+        }
+        if self.rows > 0 { self.h.update(b",") }
+        serde_json::to_writer(std::io::BufWriter::with_capacity(1 << 16, Sink(&mut self.h)), r).expect("hashing does not fail");
+        self.rows += 1
+    }
     fn finish(mut self) -> String { self.h.update(b"]}"); hex::encode(self.h.finalize()) }
 }
 
@@ -72,7 +90,7 @@ impl Hash {
 fn stored(db: &Db, id: &str, m: &J, text: Option<&str>, visit: &mut Visit) -> Result<J, &'static str> {
     let count = m["count"].as_i64().ok_or("corrupt_record")?;
     // Chunk inventory (ordinals only) and the typed Tree-sitter node chunks, which belong to a row.
-    let inv = db.q("MATCH (c:JNativeChunk) WHERE c.observationId=$id RETURN c.ordinal, c.treeOrdinal ORDER BY c.ordinal", vec![("id", s(id))]).map_err(|_| "incomplete_native_payload")?;
+    let inv = db.q("MATCH (c:JNativeChunk) WHERE c.observationId=$id RETURN c.ordinal, c.treeOrdinal, c.id ORDER BY c.ordinal", vec![("id", s(id))]).map_err(|_| "incomplete_native_payload")?;
     if inv.len() as i64 != count || inv.iter().enumerate().any(|(i, p)| p[0].as_i64() != Some(i as i64)) { return Err("incomplete_native_payload") }
     let payload_chunks = inv.iter().filter(|p| p[1].is_null()).count() as i64;
     let mut trees: HashMap<u64, Vec<J>> = HashMap::new();
@@ -100,13 +118,13 @@ fn stored(db: &Db, id: &str, m: &J, text: Option<&str>, visit: &mut Visit) -> Re
         hash.row(&r);
         visit(parser, &r)
     };
-    let mut at = 0i64;
-    while at < payload_chunks {
-        let part = db.q("MATCH (c:JNativeChunk) WHERE c.observationId=$id AND c.ordinal>=$a AND c.ordinal<$b AND c.payload IS NOT NULL RETURN c.payload ORDER BY c.ordinal",
-            vec![("id", s(id)), ("a", Value::Int64(at)), ("b", Value::Int64((at + CHUNKS_PER_QUERY).min(payload_chunks)))]).map_err(|_| "incomplete_native_payload")?;
-        at += CHUNKS_PER_QUERY;
+    // One chunk at a time by its primary key. A filter on observationId and ordinal reads the value
+    // column of the whole table for every fetch: one 37 KB Word file then took 75 s per question.
+    for held in inv.iter().filter(|p| p[1].is_null()) {
+        let part = db.q("MATCH (c:JNativeChunk {id:$c}) RETURN c.payload", vec![("c", s(held[2].as_str().ok_or("corrupt_record")?))]).map_err(|_| "incomplete_native_payload")?;
+        if part.first().is_none_or(|p| !p[0].is_array()) { return Err("incomplete_native_payload") }
         for chunk in part {
-            for mut v in chunk[0].as_array().cloned().unwrap_or_default() {
+            for mut v in chunk.into_iter().next().and_then(|c| match c { J::Array(a) => Some(a), _ => None }).unwrap_or_default() {
                 let p = v["parent"].as_i64().ok_or("corrupt_record")?;
                 match payload_at {
                     None => {
@@ -174,14 +192,17 @@ fn reparsed(key: &str, raw: &[u8], stable: &str, recorded: Option<&str>, visit: 
     let (mut n, mut only_unsupported) = (0usize, true);
     let mut failed: Option<&'static str> = None;
     let done = jitk_extractor::extract(Path::new(key), raw, |out| {
-        let payload = jitk_native_serialization::payload(&out)?;
+        let mut payload = jitk_native_serialization::payload(&out)?;
+        payload.sort_all_objects();
         let kind = jitk_native_serialization::kind(&out).to_string();
-        let r = json!({"kind": kind, "ordinal": n, "payload": payload});
+        let mut r = json!({"kind": kind, "ordinal": n, "payload": null});
+        r["payload"] = payload; // moved: json! would copy it
         n += 1;
         only_unsupported &= kind == "unsupported";
-        let mut stable_row = r.clone();
-        if kind == "tree_sitter" { for x in stable_row["payload"]["nodes"].as_array_mut().into_iter().flatten() { x.as_object_mut().map(|o| o.remove("native_id")); } }
-        hp.row(&stable_row); ho.row(&stable_row);
+        let mut stable_row = std::borrow::Cow::Borrowed(&r);
+        if kind == "tree_sitter" { for x in stable_row.to_mut()["payload"]["nodes"].as_array_mut().into_iter().flatten() { x.as_object_mut().map(|o| o.remove("native_id")); } }
+        hp.sorted_row(&stable_row);
+        if only_unsupported { ho.sorted_row(&stable_row) }
         // The consumer sees the parser identity of a complete parse; an opaque source (refused
         // after its unsupported output) has no text units, so the pin is shown until then.
         if let Err(e) = visit(&pin, &r) { failed = Some(e); return Err(std::io::Error::other(e).into()) }
