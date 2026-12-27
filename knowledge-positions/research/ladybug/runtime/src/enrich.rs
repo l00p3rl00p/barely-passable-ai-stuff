@@ -74,7 +74,6 @@ fn load(db: &Db, id: &str, key: &str, version: &str, fetches: &mut usize) -> Res
             *fetches += 1;
             let cfg = db.config(&format!("remote:{key}")).map_err(|_| "corrupt_record")?.ok_or("source_inaccessible")?;
             let url = cfg["url"].as_str().unwrap_or("");
-            if !url.starts_with("https://") { return Err("source_inaccessible") }
             let raw = crate::resolve::fetch(url).map_err(|_| "source_inaccessible")?;
             if format!("sha256:{}", text::sha_hex(&raw)) != version { return Err("source_changed") }
             Some(raw)

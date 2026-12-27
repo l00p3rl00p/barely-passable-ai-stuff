@@ -120,7 +120,7 @@ pub fn ngram_vector(t: &str) -> Option<Vec<f64>> {
     normalize(v)
 }
 
-/// The recorded source key of an HTTPS locator (shared by scan and enrich selection, and with the
+/// The recorded source key of a remote locator (shared by scan and enrich selection, and with the
 /// universal bundle: one file, so both derive the same key and a source is registered once).
 #[path = "../../../../languages/rust/knowledge-writer/source_key.rs"]
 mod source_key;

@@ -40,6 +40,11 @@ model2vec-rs = { version = "0.6.0", default-features = false, features = ["onig"
 # Resolve: base64 for verified span bytes, hmac for signed retrieval receipts.
 base64 = "0.23.1"
 hmac = "0.13.0"
+# Access to sources other than local files and public https: Apache OpenDAL, off until the host names a
+# configuration file in JITK_ACCESS_CONFIG (languages/rust/access/README.md).
+jitk-access = { path = "../../../languages/rust/access" }
+# Which services this binary can open. The access crate names none; a new one is a word here, not code.
+opendal = { version = "0.60", features = ["services-fs", "services-http", "services-github", "services-dropbox", "services-gdrive"] }
 # Admission: the existing universal extractor and native serializer, linked in-process (no adapter subprocess).
 jitk-extractor = { path = "../../../languages/rust/extractor" }
 jitk-native-serialization = { path = "../../../languages/rust/serialization" }
