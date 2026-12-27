@@ -219,6 +219,15 @@ fn announce(db: &std::path::Path, port: u16) -> Result<std::path::PathBuf, Strin
     Ok(path)
 }
 
+/// How a proxy waits for the owner's answer. JITK_OWNER_TIMEOUT_SECONDS bounds one call; the default is
+/// an hour, because a Focus Scan of a large selection answers only when it has finished, and giving up
+/// earlier reports `unknown_outcome` for work that is still running. A dead owner is noticed at once.
+fn owner_agent() -> ureq::Agent {
+    let seconds = std::env::var("JITK_OWNER_TIMEOUT_SECONDS").ok().and_then(|v| v.parse().ok()).filter(|s| *s > 0).unwrap_or(3600);
+    ureq::Agent::config_builder().timeout_connect(Some(Duration::from_secs(2))).timeout_global(Some(Duration::from_secs(seconds)))
+        .http_status_as_error(false).build().into()
+}
+
 /// Cross-database routing (workspace mode): forward one tools/call to the owner that holds the
 /// target database, over the same authenticated loopback channel as the proxy. Called from a
 /// blocking-pool thread holding no database or registry lock, so two owners that route to each
@@ -226,8 +235,7 @@ fn announce(db: &std::path::Path, port: u16) -> Result<std::path::PathBuf, Strin
 /// reported database_binding equals ours for that file); Err((code, message, dispatched)).
 pub fn forward(db: &std::path::Path, port: u16, name: &str, args: &J) -> Result<J, (&'static str, String, bool)> {
     let binding = crate::db::database_binding(db);
-    let agent: ureq::Agent = ureq::Agent::config_builder().timeout_connect(Some(Duration::from_secs(2))).timeout_global(Some(Duration::from_secs(300)))
-        .http_status_as_error(false).build().into();
+    let agent = owner_agent();
     // The owner is stateless: one tools/call with the negotiated-version header needs no initialize.
     let msg = json!({"jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": {"name": name, "arguments": args}});
     let line = msg.to_string();
@@ -255,8 +263,7 @@ pub fn forward(db: &std::path::Path, port: u16, name: &str, args: &J) -> Result<
 pub fn proxy(port: u16, db: &std::path::Path, binding: String) -> std::io::Result<()> {
     // ureq 3: HTTP statuses come back as responses (http_status_as_error false) so the error arm
     // below only sees transport failures, as before.
-    let agent: ureq::Agent = ureq::Agent::config_builder().timeout_connect(Some(Duration::from_secs(2))).timeout_global(Some(Duration::from_secs(300)))
-        .http_status_as_error(false).build().into();
+    let agent = owner_agent();
     let url = format!("http://127.0.0.1:{port}/mcp");
     let mut out = std::io::stdout().lock();
     // Streamable HTTP clients send the negotiated version on every request after initialize.

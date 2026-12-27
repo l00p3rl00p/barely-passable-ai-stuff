@@ -188,7 +188,7 @@ fn items(s: &Source) -> Result<RecordBatch> {
         ("active", Arc::new(BooleanArray::from(vec![true; n])) as ArrayRef, true), ("kind", as_is("kind")?, true), ("unitKey", as_is("unit")?, true),
         ("startByte", as_is("start_byte")?, true), ("endByte", as_is("end_byte")?, true), ("startChar", chars("start_byte")?, true), ("endChar", chars("end_byte")?, true),
         ("nameFromSpan", no(), true), ("locationUnit", same("utf8-byte", n), true), ("name", Arc::new(names) as ArrayRef, true), ("lexical", as_is("lexical")?, true),
-        ("nativeId", same(&s.source_id, n), true), ("spanHash", Arc::new(hashes) as ArrayRef, true), ("touch", Arc::new(Int32Array::from(vec![0; n])) as ArrayRef, true), ("hasLink", no(), true)])?)
+        ("nativeId", same(&s.source_id, n), true), ("spanHash", Arc::new(hashes) as ArrayRef, true), ("touch", Arc::new(Int32Array::from(vec![0; n])) as ArrayRef, true), ("hasLink", Arc::new((0..n).map(|i| Some(s.linked.contains(&i))).collect::<BooleanArray>()) as ArrayRef, true)])?)
 }
 
 /// The parser's own containment. Every row but the source itself has a parent, and only one.

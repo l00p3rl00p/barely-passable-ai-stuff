@@ -64,6 +64,7 @@ environment:
   JITK_REFRESH_SECONDS    shared-service: how often maintain runs by itself (default daily, 0 off)
   JITK_LADYBUG_MODEL_PATH, JITK_LADYBUG_MODEL_DIGEST
                           optional local semantic model and its expected digest
+  JITK_OWNER_TIMEOUT_SECONDS  how long a proxy waits for one answer of the shared owner (3600)
   JITK_WORK_EVENTS=off    stop writing work events (OpenTelemetry spans as JSON lines) to stderr";
 
 fn run() -> Result<(), String> {

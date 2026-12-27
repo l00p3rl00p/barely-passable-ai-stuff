@@ -114,6 +114,8 @@ pub struct Source {
     pub vectors: Vec<(usize, Vec<f32>)>,
     /// The vector space they belong to. Unknown: a destination must not offer them for comparison.
     pub vector_space: Option<String>,
+    /// `position` rows whose native output states a hyperlink, so that link resolution finds them.
+    pub linked: Vec<usize>,
 }
 
 #[derive(Debug)]
@@ -475,7 +477,7 @@ fn observe(cfg: &Config, original: &Original, raw: &[u8], version: String) -> Re
     Ok(Source {
         authority: cfg.authority.clone(), key: original.key.clone(), source_id, version, parser: parser.into(), extractor: cfg.parser.clone(),
         completion, diagnostic, observed_unix_ns: SystemTime::now().duration_since(UNIX_EPOCH)?.as_nanos() as i64,
-        observation, position, vectors: vec![], vector_space: None,
+        observation, position, vectors: vec![], vector_space: None, linked: vec![],
     })
 }
 
@@ -792,6 +794,10 @@ mod tests {
     }
 }
 
+/// Bump when `from_extracted` makes other KPs from the same parser output: part of the recorded parser
+/// identity (universal-extractor, `parse`), so that sources already held are written again once.
+pub const EXTRACTED: &str = "2";
+
 /// Construct from an already extracted native document, without invoking another parser.
 /// Native groups and structure become positions; the entire native result remains an observation.
 pub fn from_extracted(authority:&str,key:&str,raw:&[u8],parser:&str,native:&Value)->Result<Source>{
@@ -810,7 +816,7 @@ pub fn from_extracted(authority:&str,key:&str,raw:&[u8],parser:&str,native:&Valu
         let mut found=original.match_indices(text);
         match (found.next(),found.next()){(Some((a,_)),None)=>Some((a,a+text.len())),_=>None}
     };
-    let mut vectors=vec![];
+    let (mut vectors,mut linked)=(vec![],vec![]);
     for (i,group) in native["chunks"].as_array().into_iter().flatten().enumerate(){
         let (text,at)=(group["content"].as_str(),&group["metadata"]);
         let span=proven(text,&at["byte_start"],&at["byte_end"]);
@@ -845,6 +851,7 @@ pub fn from_extracted(authority:&str,key:&str,raw:&[u8],parser:&str,native:&Valu
             let (heading,text)=(content["heading_text"].as_str(),content["text"].as_str());
             let name=if kind=="heading"{text}else{heading};
             at.push(positions.push(kind,&format!("node/{i}"),Some(parent),i as i64,text_of(node).and_then(|t|Some((found.get(t.as_str()).copied().flatten()?,t.len()))).map(|(a,n)|(a,a+n)),name,text));
+            if node["annotations"].as_array().into_iter().flatten().any(|a|a["kind"]["url"].is_string()){linked.push(at[i])}
         }
     }
     let payload=serde_json::to_vec(native)?;
@@ -852,5 +859,5 @@ pub fn from_extracted(authority:&str,key:&str,raw:&[u8],parser:&str,native:&Valu
     let kept=if std::str::from_utf8(raw).is_ok(){2}else{1};
     let mut bytes=LargeBinaryBuilder::new(); bytes.append_value(&payload); bytes.append_value(raw);
     let observation=RecordBatch::try_new(OBSERVATION_SCHEMA.clone(),vec![Arc::new(StringArray::from_iter_values([&source_id,&source_id])),Arc::new(Int64Array::from(vec![0,-1])),Arc::new(StringArray::from(vec![parser,"source"])),Arc::new(StringArray::from(vec![encoding::JSON,encoding::SOURCE_TEXT])),Arc::new(bytes.finish())])?.slice(0,kept);
-    Ok(Source{authority:authority.into(),key:key.into(),source_id:source_id.clone(),version,parser:parser.into(),extractor:parser.into(),completion:Completeness::Complete,diagnostic:None,observed_unix_ns:SystemTime::now().duration_since(UNIX_EPOCH)?.as_nanos() as i64,observation,position:positions.finish(&source_id)?,vectors,vector_space:None})
+    Ok(Source{authority:authority.into(),key:key.into(),source_id:source_id.clone(),version,parser:parser.into(),extractor:parser.into(),completion:Completeness::Complete,diagnostic:None,observed_unix_ns:SystemTime::now().duration_since(UNIX_EPOCH)?.as_nanos() as i64,observation,position:positions.finish(&source_id)?,vectors,vector_space:None,linked})
 }

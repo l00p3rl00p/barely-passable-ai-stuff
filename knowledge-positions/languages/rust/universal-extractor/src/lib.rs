@@ -38,7 +38,7 @@ pub fn access(address: &str) -> Result<Original> {
 pub fn local(address: &str) -> &str { address.strip_prefix("file://").unwrap_or(address) }
 
 pub struct Extracted {
-    /// `JITK_PARSER` with a checksum of the settings in effect, so that a source parsed under other
+    /// `JITK_PARSER` with a checksum of the settings and KP construction in effect, so that a source parsed under other
     /// settings is never taken for unchanged.
     pub parser: String,
     /// The parser's whole result. Its `content` is an OKF document; its groups are untouched source text.
@@ -49,7 +49,7 @@ pub struct Extracted {
 
 pub async fn parse(address: &str, raw: &[u8]) -> Result<Extracted> {
     let mut config = ExtractionConfig::from_file(setting("JITK_PARSER_CONFIG")?)?;
-    let settings = serde_json::to_vec(&serde_json::json!([config, setting("JITK_OKF_FRONTMATTER")?, setting("JITK_VECTOR_SPACE").ok()]))?;
+    let settings = serde_json::to_vec(&serde_json::json!([jitk_knowledge_writer::EXTRACTED, config, setting("JITK_OKF_FRONTMATTER")?, setting("JITK_VECTOR_SPACE").ok()]))?;
     let settings: String = sha2::Digest::finalize(sha2::Digest::chain_update(<sha2::Sha256 as sha2::Digest>::new(), settings)).iter().take(8).map(|b| format!("{b:02x}")).collect();
     let parser = format!("{}+settings-{settings}", setting("JITK_PARSER")?);
     // Builds with static vectors only do not attach them while extracting: call them below.

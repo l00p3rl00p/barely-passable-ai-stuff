@@ -31,6 +31,11 @@ pub(crate) fn is_text_output(kind: &str, docling_text: bool) -> bool {
 }
 const CHUNK_ROWS: usize = 2048;
 const BATCH: usize = 2048;
+/// Large parameters per statement: every number of a vector and every typed value of an observation is a
+/// native value object of some hundred bytes, held several times while the statement runs. At 2048
+/// vectors or 64 chunks a 36 KB Word file took 9 GB.
+const VECTOR_ROWS: usize = 256;
+const PAYLOAD_CHUNKS: usize = 2;
 
 // ---------------------------------------------------------------- canonical JSON
 
@@ -556,12 +561,16 @@ fn create_observation(tx: &Tx, id: &str, key: &str, version: &str, raw: &[u8], o
         let src = text.clone().map(SourceText::new);
         let values = encode(&supplied, src.as_ref());
         // Set-based native writes: one UNWIND per batch of chunk rows.
-        let payload_chunks: Vec<Value> = values.chunks(CHUNK_ROWS).enumerate().map(|(n, part)| Value::Struct(vec![
-            ("id".into(), s(&format!("{id}:{n}"))), ("n".into(), Value::Int64(n as i64)), ("p".into(), value_list(part.to_vec()))])).collect();
-        let mut n = payload_chunks.len();
+        let mut n = 0;
         let pt = T::Struct { fields: vec![("id".into(), T::String), ("n".into(), T::Int64), ("p".into(), T::List { child_type: Box::new(value_type()) })] };
-        for part in payload_chunks.chunks(64) {
-            tx.q("UNWIND $rows AS r CREATE (c:JNativeChunk {id:r.id, observationId:$o, ordinal:r.n, payload:r.p})", vec![("rows", Value::List(pt.clone(), part.to_vec())), ("o", s(id))])?;
+        let mut values = values.into_iter();
+        while values.len() > 0 {
+            let mut rows = vec![];
+            while values.len() > 0 && rows.len() < PAYLOAD_CHUNKS {
+                rows.push(Value::Struct(vec![("id".into(), s(&format!("{id}:{n}"))), ("n".into(), Value::Int64(n as i64)), ("p".into(), value_list(values.by_ref().take(CHUNK_ROWS).collect()))]));
+                n += 1;
+            }
+            tx.q("UNWIND $rows AS r CREATE (c:JNativeChunk {id:r.id, observationId:$o, ordinal:r.n, payload:r.p})", vec![("rows", Value::List(pt.clone(), rows)), ("o", s(id))])?;
         }
         let payload_parts = n;
         let mut tree_chunks = vec![];
@@ -574,7 +583,7 @@ fn create_observation(tx: &Tx, id: &str, key: &str, version: &str, raw: &[u8], o
             }
         }
         let tt = T::Struct { fields: vec![("id".into(), T::String), ("n".into(), T::Int64), ("t".into(), T::Int64), ("tn".into(), T::List { child_type: Box::new(T::Struct { fields: tree_fields() }) })] };
-        for part in tree_chunks.chunks(8) {
+        for part in tree_chunks.chunks(PAYLOAD_CHUNKS) {
             tx.q("UNWIND $rows AS r CREATE (c:JNativeChunk {id:r.id, observationId:$o, ordinal:r.n, treeOrdinal:r.t, treeNodes:r.tn})", vec![("rows", Value::List(tt.clone(), part.to_vec())), ("o", s(id))])?;
         }
         let _ = payload_parts;
@@ -1064,7 +1073,7 @@ fn admit_items(tx: &Tx, authority: &str, key: &str, version: &str, raw: &[u8], o
     };
     // The vector is cast once per row, before MERGE: inside ON CREATE SET the engine casts the whole batch for each row.
     let create = format!("UNWIND $rows AS r WITH r, CAST(r.v AS FLOAT[512]) AS v MERGE (n:JItem {{id:r.id}}) ON CREATE SET {},n.vec=v ON MATCH SET n.active=true", ITEM_FIELDS.split(',').skip(1).map(|f| format!("n.{f}=r.{f}")).collect::<Vec<_>>().join(","));
-    for part in items.chunks(BATCH) {
+    for part in items.chunks(VECTOR_ROWS) {
         let rows = part.iter().map(|r| {
             let Value::Struct(mut fields) = item_value(r,key,version,native_id) else { unreachable!("item_value is a struct") };
             let v = r.vector.as_ref().map(|v| Value::List(T::Double, v.iter().copied().map(Value::Double).collect()))
@@ -1202,26 +1211,29 @@ fn link_plan(r: &impl Reader, authority: &str, root: &Path, keys: &[String], onl
             for r in *g {
                 let (id, key, version, unit) = (r[0].as_str().unwrap_or(""), r[1].as_str().unwrap_or(""), r[2].as_str().unwrap_or(""), r[3].as_str().unwrap_or(""));
                 // The event's native dest_url, read from the recorded observation chunk rows.
-                let seq: usize = match unit.split('/').next().and_then(|x| x.parse().ok()) { Some(x) => x, None => continue };
-                // A Docling item states its own link.
-                let payload = &obs["payload"][seq]["payload"];
-                let href = match unit.split_once("/docling/") {
-                    Some((_, at)) => payload.pointer(&format!("/document/{at}/hyperlink")),
-                    None => payload.pointer("/event/Start/Link/dest_url"),
+                // A Docling item states its own link; a node of the universal bundle's document can state several.
+                let at = |seq: usize, path: String| obs["payload"][seq]["payload"].pointer(&path);
+                let hrefs: Vec<&str> = if let Some(i) = unit.strip_prefix("node/") {
+                    at(0, format!("/document/nodes/{i}/annotations")).and_then(J::as_array).into_iter().flatten().filter_map(|a| a["kind"]["url"].as_str()).collect()
+                } else {
+                    let Some(seq) = unit.split('/').next().and_then(|x| x.parse().ok()) else { continue };
+                    at(seq, unit.split_once("/docling/").map_or("/event/Start/Link/dest_url".into(), |(_, i)| format!("/document/{i}/hyperlink"))).and_then(J::as_str).into_iter().collect()
                 };
-                let Some(href) = href.and_then(J::as_str).map(str::to_string) else { continue };
-                let Some(target_key) = link_target(root, key, &href) else { continue };
-                let Some(target) = roots.get(&target_key) else { continue };
-                let e = json!({"subject": id, "target": target, "predicate": "links_to", "origin": "native-parser", "qualification": "observed",
-                    "evidence": {"href": href, "source_version": version}});
-                let k = sha(&dump(&e));
+                let mut keys: Vec<String> = vec![];
+                for href in hrefs {
+                    let Some(target) = link_target(root, key, href).and_then(|t| roots.get(&t)) else { continue };
+                    let e = json!({"subject": id, "target": target, "predicate": "links_to", "origin": "native-parser", "qualification": "observed",
+                        "evidence": {"href": href, "source_version": version}});
+                    let k = sha(&dump(&e));
+                    if !keys.contains(&k) { keys.push(k); edges.push(e); }
+                }
+                if keys.is_empty() { continue }
                 // Preserve existing findings and proximity when an earlier identity is reactivated.
                 let mut ext = if r[5].is_null() { json!({"proximity": {"status": "unknown"}, "findings": [], "relation_keys": []}) } else { crate::values::decode(&r[5], None).map_err(str::to_string)? };
                 let relation_keys = ext["relation_keys"].as_array_mut().ok_or("invalid relation_keys in existing record")?;
-                relation_keys.retain(|v| v.as_str().is_some_and(|v| v == k || live.contains(&(id.to_string(), v.to_string()))));
-                if !relation_keys.iter().any(|v| v.as_str() == Some(k.as_str())) { relation_keys.push(json!(k)); }
+                relation_keys.retain(|v| v.as_str().is_some_and(|v| keys.iter().any(|k| k == v) || live.contains(&(id.to_string(), v.to_string()))));
+                for k in keys { if !relation_keys.iter().any(|v| v.as_str() == Some(k.as_str())) { relation_keys.push(json!(k)); } }
                 updates.push((id.to_string(), ext));
-                edges.push(e);
             }
         }
     }

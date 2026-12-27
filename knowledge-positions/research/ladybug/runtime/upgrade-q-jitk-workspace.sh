@@ -1,7 +1,9 @@
 #!/usr/bin/env bash
 # Update the existing Q JITK Rust LaunchAgent in place from the CI-built artifact of the exact
 # branch revision. No local build, Python reinstall, route change or credential rotation.
-# Usage: upgrade-q-jitk-workspace.sh <repo-clone> [branch]   (branch defaults to the clone's)
+# Usage: upgrade-q-jitk-workspace.sh <repo-clone> [branch] [commit]
+# The branch defaults to the clone's, the commit to the branch's latest. Name the accepted commit when
+# later ones (documents, for example) have been pushed on top of it.
 set -euo pipefail
 REPO="$1"
 BRANCH="${2:-$(git -C "$REPO" rev-parse --abbrev-ref HEAD)}"
@@ -12,7 +14,8 @@ ARTIFACT="${ARTIFACT:-jitk-ladybug-macos-$(uname -m)-install}"
 RUN_SCAN_LIMIT="${RUN_SCAN_LIMIT:-30}"
 GUI="gui/$(id -u)"
 git -C "$REPO" fetch --quiet origin "$BRANCH"
-REV="$(git -C "$REPO" rev-parse "origin/$BRANCH")"
+REV="$(git -C "$REPO" rev-parse --verify --quiet "${3:-origin/$BRANCH}^{commit}")" || { echo "No such commit: ${3:-origin/$BRANCH}; existing installation unchanged." >&2; exit 1; }
+git -C "$REPO" merge-base --is-ancestor "$REV" "origin/$BRANCH" || { echo "Commit $REV is not on $BRANCH; existing installation unchanged." >&2; exit 1; }
 REPOSITORY="$(git -C "$REPO" remote get-url origin | sed -E 's#^.*[:/]([^/:]+/[^/]+)$#\1#; s#\.git$##')"
 [[ -f "$PLIST" ]]
 command -v gh >/dev/null

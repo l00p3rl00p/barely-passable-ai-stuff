@@ -1,6 +1,6 @@
 # Handoff: universal JITK bundle
 
-Date 2026-12-26. Branch `claude/writer-efficiency-advice`, state at commit `962df709`.
+Date 2026-12-26. State at commit `962df709` of branch `claude/writer-efficiency-advice`. The bundle now continues on PR #30's branch, `codex/reconcile-rust-kp-writer`; the points below that it has since settled are in the [corrected outcome register](../../../research/ladybug/runtime/JITK-CORRECTED-OUTCOME-REGISTER.md).
 
 ## Commits of this work
 

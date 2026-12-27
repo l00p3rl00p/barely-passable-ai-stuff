@@ -76,9 +76,7 @@ Writing is touch 0: vectors the parser supplies are kept. Touch 1 is a separate,
 
 An installed OmniGraph graph needs the `vector_model2vec_256` change from [schema.pg](../../../research/omnigraph/schema.pg) applied before anything can fill it.
 
-**`JITK_VECTOR_SPACE` is off by default, on purpose.** Vectors from different models must never be compared ([proximity](../../../methods/proximity.md)). While it is off, the parser's vectors stay only in the stored parser output, which is less than cookbook section 6 asks.
-
-Before switching it on:
+**`JITK_VECTOR_SPACE` is on in the Ladybug block**, by owner decision. Vectors from different models must never be compared ([proximity](../../../methods/proximity.md)), so:
 
 1. Check that the model JITK has installed is the one Xberg uses. Three times `OK` means the same files (these are the checksums Xberg 1.1.0 requires):
 
@@ -91,7 +89,7 @@ e67e803f624fb4d67dea1c730d06e1067e1b14d830e2c2202569e3ef0f70bb50  tokenizer.json
 SUMS
 ```
 
-2. Know what is not proven. The label is only valid for the embedding preset and encoding settings now in `xberg.toml`; if those or the model files change, turn it off. The libraries differ (Xberg 1.1.0 uses model2vec-rs 0.2.1, the JITK reader 0.6.0), and equal output for a real vector has not been shown yet.
+2. The label is only valid for the embedding preset and encoding settings now in `xberg.toml`; if those or the model files change, turn it off. The libraries differ (Xberg 1.1.0 uses model2vec-rs 0.2.1, the JITK reader 0.6.0), but gave the same vectors for the same three texts on 2026-12-27 (largest difference 3e-8).
 
 The JITK reader needs these two settings to search and make Model2Vec vectors. Nothing is downloaded:
 
