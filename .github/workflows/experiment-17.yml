@@ -1,0 +1,119 @@
+name: Experiment 17 KP outcome
+on:
+  push:
+    branches: [codex/reconcile-rust-kp-writer]
+    paths:
+      - '.github/workflows/experiment-17.yml'
+      - 'knowledge-positions/research/experiments/17-kp-outcome/**'
+      - 'knowledge-positions/languages/rust/universal-extractor/examples/experiment17.rs'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  experiment:
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    env:
+      CARGO_TARGET_DIR: /tmp/xberg-probe/target
+      CARGO_PROFILE_RELEASE_LTO: 'off'
+      CARGO_PROFILE_RELEASE_CODEGEN_UNITS: '16'
+      JITK_AUTHORITY: experiment16
+      JITK_PARSER: xberg-1.1.0
+      JITK_OKF_FRONTMATTER: 'type: Document'
+      JITK_LADYBUG_DATABASE: /tmp/experiment16.lbdb
+      JITK_VECTOR_SPACE: experiment17-potion-base-8m
+      JITK_STORAGE: ladybug
+      OLLAMA_API_KEY: ollama-placeholder
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: actions/cache/restore@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            /tmp/xberg-probe/target
+            /tmp/xberg-probe/Cargo.lock
+          key: universal-bundle-v2-${{ runner.os }}-${{ github.sha }}
+          restore-keys: |
+            universal-bundle-v2-${{ runner.os }}-
+            xberg-probe-v1-${{ runner.os }}-
+      - name: Prepare fixture
+        run: |
+          mkdir -p /tmp/experiment16 "$RUNNER_TEMP/experiment17-evidence"
+          cp knowledge-positions/research/paper-2.md /tmp/experiment16/paper-2.md
+          xz -dc knowledge-positions/languages/rust/universal-extractor/tests/experiment16.lbdb.xz > "$JITK_LADYBUG_DATABASE"
+          echo "EXPERIMENT17_EVIDENCE=$RUNNER_TEMP/experiment17-evidence" >> "$GITHUB_ENV"
+          echo "JITK_PARSER_CONFIG=$GITHUB_WORKSPACE/knowledge-positions/languages/rust/universal-extractor/xberg.toml" >> "$GITHUB_ENV"
+          sha256sum /tmp/experiment16/paper-2.md | tee "$RUNNER_TEMP/experiment17-evidence/source.sha256"
+      - name: Build existing bundle and observation probe
+        working-directory: knowledge-positions/languages/rust/universal-extractor
+        run: |
+          time cargo build --release --locked --example experiment17
+          cp Cargo.lock /tmp/xberg-probe/Cargo.lock
+      - name: Start isolated native OmniGraph
+        id: omni
+        continue-on-error: true
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/omni-bin"
+          curl -fsSL --retry 3 https://github.com/ModernRelay/omnigraph/releases/download/v0.17.1/omnigraph-linux-x86_64.tar.gz -o "$RUNNER_TEMP/omni.tar.gz"
+          echo "758e0ea99b021242b2ddf949ca937fd25d2387a5f8bd4221f1423c5abad01807  $RUNNER_TEMP/omni.tar.gz" | sha256sum -c -
+          tar -xzf "$RUNNER_TEMP/omni.tar.gz" -C "$RUNNER_TEMP/omni-bin"
+          export PATH="$(dirname "$(find "$RUNNER_TEMP/omni-bin" -type f -name omnigraph -print -quit)"):$PATH"
+          cd knowledge-positions/research/omnigraph
+          omnigraph cluster apply --config cluster.example.yaml --target "file://$RUNNER_TEMP/experiment17-omni"
+          token="$(openssl rand -hex 24)"
+          echo "::add-mask::$token"
+          export OMNIGRAPH_SERVER_BEARER_TOKENS_JSON="{\"act-admin\":\"$token\"}"
+          omnigraph-server --cluster "file://$RUNNER_TEMP/experiment17-omni" --bind 127.0.0.1:8765 > "$EXPERIMENT17_EVIDENCE/omnigraph-server.log" 2>&1 &
+          for i in $(seq 1 30); do
+            if curl -fsS -H "Authorization: Bearer $token" http://127.0.0.1:8765/graphs >/dev/null; then break; fi
+            sleep 1
+          done
+          curl -fsS -H "Authorization: Bearer $token" http://127.0.0.1:8765/graphs >/dev/null
+          echo "OMNIGRAPH_TOKEN=$token" >> "$GITHUB_ENV"
+          echo "OMNIGRAPH_MCP_URL=http://127.0.0.1:8765/mcp" >> "$GITHUB_ENV"
+          echo "OMNIGRAPH_GRAPH=knowledge" >> "$GITHUB_ENV"
+          echo "OMNIGRAPH_BRANCH=main" >> "$GITHUB_ENV"
+          echo "OMNIGRAPH_MCP_REQUEST_BYTES=65536" >> "$GITHUB_ENV"
+      - name: Construct once and read native Ladybug KPs; publish to OmniGraph if available
+        run: |
+          set -o pipefail
+          cd /tmp/experiment16
+          /tmp/xberg-probe/target/release/examples/experiment17 paper-2.md | tee "$EXPERIMENT17_EVIDENCE/measurements.txt"
+      - name: Build actual Ladybug consumer
+        if: always() && !cancelled()
+        working-directory: knowledge-positions/research/ladybug/runtime
+        run: time cargo build --release --locked --bin jitk-ladybug
+      - name: Ask Ladybug
+        if: always() && !cancelled()
+        run: |
+          export JITK_DB="$JITK_LADYBUG_DATABASE"
+          export JITK_HOME="$RUNNER_TEMP/jitk17"
+          mkdir -p "$JITK_HOME"
+          cp "$JITK_PARSER_CONFIG" "$JITK_HOME/xberg.toml"
+          python3 knowledge-positions/research/experiments/17-kp-outcome/readback.py ladybug /tmp/xberg-probe/target/release/jitk-ladybug
+      - name: Read and ask native OmniGraph
+        if: always() && !cancelled() && steps.omni.outcome == 'success'
+        run: python3 knowledge-positions/research/experiments/17-kp-outcome/readback.py omnigraph knowledge-positions/research/omnigraph/queries/kp.gq
+      - name: Report incomplete OmniGraph setup
+        if: always() && !cancelled() && steps.omni.outcome != 'success'
+        run: |
+          echo "OmniGraph NOT EXECUTED" | tee "$EXPERIMENT17_EVIDENCE/omnigraph-status.txt"
+          exit 1
+      - uses: actions/cache/save@v4
+        if: always() && !cancelled()
+        continue-on-error: true
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            /tmp/xberg-probe/target
+            /tmp/xberg-probe/Cargo.lock
+          key: universal-bundle-v2-${{ runner.os }}-${{ github.sha }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: experiment-17-evidence
+          path: ${{ runner.temp }}/experiment17-evidence
