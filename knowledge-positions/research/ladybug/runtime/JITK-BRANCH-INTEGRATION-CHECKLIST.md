@@ -6,14 +6,15 @@
 
 Teams work at different times and cannot always talk. This section is the one handover. Keep it short: replace old lines, do not add a second file. Outcomes stay in the [corrected outcome register](JITK-CORRECTED-OUTCOME-REGISTER.md).
 
-**State, 2026-12-27 07:45 UTC**
+**State, 2026-12-27 08:20 UTC**
 
 | Item | Now |
 |---|---|
 | Baseline | This branch (PR #30). Deliver changes here, on top of its latest commit |
 | Candidate 1 (`2c71217`, 0.7.0-alpha.3) | **Rejected** by the independent test: Word files used far too much memory, and a new user cannot create a first database |
 | Candidate 2 (`ad0d671`, 0.7.0-alpha.4) | **Not for installation.** First-database command works. After scanning one 37 KB Word file a search took about 75 s |
-| Candidate 3 (`d53781b`, 0.7.0-alpha.5) | Built on Linux; only the Universal Bundle feeds it. Usable, with one blocker: accepted discoveries left search on the first scan after the upgrade |
+| Candidate 3 (`d53781b`, 0.7.0-alpha.5) | **Not for installation.** Answers well in the independent test, but some accepted discoveries dropped out of search after the upgrade |
+| Candidate 4 (`de5e3fe`, 0.7.0-alpha.6) | Discoveries fixed. **Do not install yet:** a server killed just after a scan can leave a database that does not open. Being fixed; the exact accepted commit will be named here |
 | Candidate 4 (0.7.0-alpha.6) | Corrects that, also in databases alpha.5 has already scanned, and two small faults (B02, message for a failed model download). Built on Linux. **Do not install yet**; the exact accepted commit will be named here |
 | macOS | Not proven. The second run stopped because the workflow still named the removed extractor; corrected and started again |
 | Installed version | To be filled in by the MCP update team |
