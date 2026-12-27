@@ -95,6 +95,22 @@ def capabilities(attempts=30):
         except Exception as exc:
             last = exc; time.sleep(1)
     raise RuntimeError(f"Native owner did not answer capabilities: {last}; inspect {cfg.get('StandardErrorPath')}")
+# -- local model --
+# Scan's parser fetches its embedding model (potion-base-8M) from Hugging Face at its first use. The copy this
+# installation already has is the same model, so it is shown to the parser as a Hugging Face cache folder: links,
+# no second copy. The long number is the version the parser asks for; it checks the files against its own checksums.
+model = pathlib.Path(env.get("JITK_LADYBUG_MODEL_PATH", "/nonexistent"))
+if "HF_HUB_CACHE" in env: pass  # the host's own choice stays
+elif (model / "model.safetensors").is_file():
+    hub = model.parents[1] / "huggingface"; repo = hub / "models--xberg-io--embedding-models"; version = "4b127809f88a5aa1569d1238032b5ff40e5879bc"
+    folder = repo / "snapshots" / version / "potion-base-8m"; folder.mkdir(parents=True, exist_ok=True); (repo / "refs").mkdir(exist_ok=True)
+    for name in ("model.safetensors", "tokenizer.json", "config.json"):
+        (folder / name).unlink(missing_ok=True); (folder / name).symlink_to(model / name)
+    (repo / "refs/main").write_text(version)
+    env["HF_HUB_CACHE"] = str(hub)   # where the parser looks for its model
+    env["HF_HUB_OFFLINE"] = "1"      # use that folder only: no download, and no waiting for one without a network
+else: print("No local copy of the embedding model: the first scan downloads it from huggingface.co (about 30 MB).")
+# -- end local model --
 with tempfile.TemporaryDirectory(dir=binary.parent) as tmp:
     backup = pathlib.Path(tmp) / "previous"; shutil.copy2(binary, backup)
     run("launchctl", "bootout", service, check=False)

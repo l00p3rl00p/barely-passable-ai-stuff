@@ -84,18 +84,23 @@ pub fn scan(db: &Db, a: &J, selections: &[String]) -> Done {
     }
     // A remote source whose admission commit was not acknowledged is "unknown" (the fetch is a
     // read and happens before any write, so a fetch failure is a known failure with no effect).
-    let unknown = rows.iter().any(|r| r["status"] == "unknown");
-    let failures: Vec<J> = rows.iter().filter(|r| r["status"] == "failed" || r["status"] == "unknown").cloned().collect();
+    let keys: Vec<String> = rows.iter().filter(|r| r["status"] == "unchanged" || r["status"] == "admitted").filter_map(|r| r["key"].as_str().map(str::to_string)).collect();
+    let carried = crate::maintain::carry_all(db, Some(&keys)); // as in admit::scan
+    let unknown = rows.iter().any(|r| r["status"] == "unknown") || carried.as_ref().is_err_and(|e| crate::db::is_uncertain(e));
+    let mut failures: Vec<J> = rows.iter().filter(|r| r["status"] == "failed" || r["status"] == "unknown").cloned().collect();
+    let failed_rows = failures.len();
+    failures.extend(carried.as_ref().err().map(|e| crate::admit::error_row("accepted discoveries", e.clone())));
     let logins: Vec<J> = rows.iter().filter(|r| r["status"] == "login_required").map(|r| r["login"].clone()).collect();
     let admitted: i64 = rows.iter().filter(|r| r["status"] == "admitted").map(|r| r["count"].as_i64().unwrap_or(0)).sum();
     let emitted = rows.iter().filter(|r| r["status"] == "admitted").count();
     let mut receipt = Map::new();
-    for (k, v) in [("emitted", json!(emitted)), ("admitted", json!(admitted)), ("sources_completed", json!(rows.len() - failures.len() - logins.len())),
+    for (k, v) in [("emitted", json!(emitted)), ("admitted", json!(admitted)), ("sources_completed", json!(rows.len() - failed_rows - logins.len())),
         ("failures", json!(failures)), ("sources", json!(rows)), ("changed", json!(emitted)),
         ("unchanged", json!(rows.iter().filter(|r| r["status"] == "unchanged").count())), ("removed", json!(0)),
         ("completion", json!(failures.is_empty())), ("observed_links", json!(0)),
         ("limitations", json!(["links between sources are written by rescan (Focus Scan) or maintain, not by scan"]))] { receipt.insert(k.into(), v); }
     if !discovered.is_empty() { receipt.insert("discovered".into(), json!(discovered)); }
+    if let Some(c) = carried.ok().filter(|c| !c.is_empty()) { receipt.insert("carried_findings".into(), json!(c)); }
     // Same outcome rule as local scan (admit::scan): unresolved findings make the run partial.
     let retired = crate::admit::retired_notes(&rows);
     if !retired.is_empty() { receipt.insert("unresolved_findings".into(), json!(retired)); }

@@ -112,7 +112,7 @@ fn s(v: &str) -> Value { Value::String(v.into()) }
 use crate::db::Tx;
 
 /// Reads through either the database or an open transaction (which sees its own uncommitted writes).
-trait Reader { fn rq(&self, query: &str, params: Vec<(&str, Value)>) -> Result<Vec<Vec<J>>, String>; }
+pub(crate) trait Reader { fn rq(&self, query: &str, params: Vec<(&str, Value)>) -> Result<Vec<Vec<J>>, String>; }
 impl Reader for Db { fn rq(&self, query: &str, params: Vec<(&str, Value)>) -> Result<Vec<Vec<J>>, String> { self.q(query, params) } }
 impl Reader for Tx<'_> { fn rq(&self, query: &str, params: Vec<(&str, Value)>) -> Result<Vec<Vec<J>>, String> { self.q(query, params) } }
 
@@ -152,7 +152,7 @@ pub(crate) fn admit_one(db: &Db, key: &str, raw: &[u8], reference: Option<&str>)
     let live = live_accepted(&tx, key)?;
     let kept = replace(&tx, key, &version, &native_id)?;
     tx.insert(std::slice::from_ref(&source), &kept)?;
-    let (without_place, current) = restore(&tx, &source, &kept)?;
+    let carried = restore(&tx, &source, &kept)?;
     // A changed source: its earlier version stops being current in this same transaction.
     let retired = if receipt.first().is_some_and(|r| r[0].as_str() != Some(version.as_str())) {
         crate::maintain::reconcile_versions(&tx, Some(std::slice::from_ref(&key.to_string())))?.pop()
@@ -160,15 +160,15 @@ pub(crate) fn admit_one(db: &Db, key: &str, raw: &[u8], reference: Option<&str>)
     let still = live_accepted(&tx, key)?;
     // source_key is the finding position's own source (as in rescan's unresolved_findings); the
     // re-admitted source that retired the endpoint is named in the reason.
-    let moved = |id: &J| retired.as_ref().is_some_and(|r| r["rebound"].as_array().into_iter().flatten().any(|m| m["from"] == *id));
-    let notes: Vec<J> = live.into_iter().filter(|e| !still.contains(e) && !moved(&e[0]) && !e[0].as_str().is_some_and(|id| current.contains(id))).map(|e| json!({"id": e[0], "source_key": e[3],
+    let moved = |id: &J| kept.contains_key(id.as_str().unwrap_or("")) || carried.iter().chain(retired.iter().flat_map(|r| r["rebound"].as_array().into_iter().flatten())).any(|m| m["from"] == *id);
+    let notes: Vec<J> = live.into_iter().filter(|e| !still.contains(e) && !moved(&e[0])).map(|e| json!({"id": e[0], "source_key": e[3],
         "relation": {"predicate": e[2], "target": e[1]}, "status": "endpoint_inactive",
         "reason": format!("accepted relation endpoint retired by re-admission of changed source {key}; the finding and its relation stay recorded (history), not reattached"),
         "action": "Re-submit the finding against the new position through enrich_ladybug after verifying it still holds."})).collect();
     { let _span=tracing::info_span!("kp_commit",source=key).entered(); tx.commit()?; }
     let mut row = json!({"key":key,"status":"admitted","count":n,"removed":0});
     if !notes.is_empty() { row["unresolved_findings"] = json!(notes) }
-    if !without_place.is_empty() { row["superseded_findings"] = json!(without_place) }
+    if !carried.is_empty() { row["carried_findings"] = json!(carried) }
     if let Some(r) = retired {
         row["removed"] = r["retired"].clone();
         for (to, from) in [("superseded_findings", "unresolved"), ("rebound_findings", "rebound")] {
@@ -194,36 +194,14 @@ fn replace(tx: &Tx, key: &str, version: &str, native_id: &str) -> Result<jitk_la
         .filter_map(|r| Some((text(&r[0])?, (text(&r[1]), text(&r[2]))))).collect())
 }
 
-/// Kept positions the parser made again are current again. A finding on any other follows its text, when
-/// exactly one new position is that text; the rest stay as history and are returned, so the scan reports them.
-/// Second value: the positions whose finding is current again or has moved.
-fn restore(tx: &Tx, source: &jitk_knowledge_writer::Source, kept: &jitk_ladybug_writer::Kept) -> Result<(Vec<J>, HashSet<String>), String> {
-    let new: HashSet<&str> = source.ids().collect();
-    let (again, gone): (Vec<&String>, Vec<&String>) = kept.keys().partition(|id| new.contains(id.as_str()));
-    let mut moved: HashMap<String, String> = HashMap::new();
-    for id in again {
+/// Kept positions the parser made again are current again; discoveries on the others go to the position that
+/// now holds their text (maintain::carry). Returns those that moved.
+fn restore(tx: &Tx, source: &jitk_knowledge_writer::Source, kept: &jitk_ladybug_writer::Kept) -> Result<Vec<J>, String> {
+    for id in source.ids().filter(|id| kept.contains_key(*id)) {
         tx.q("MATCH (n:JItem {id:$id}) SET n.active=true", vec![("id", s(id))])?;
         crate::maintain::seal(tx, id)?;
-        moved.insert(id.clone(), id.clone());
     }
-    for id in &gone {
-        // `group` is a stretch of text for vectors; the position proper is the document's own node.
-        let same = tx.q("MATCH (o:JItem {id:$id}),(n:JItem) WHERE n.sourceKey=o.sourceKey AND n.version=o.version AND n.active=true AND n.spanHash=o.spanHash AND NOT n.kind IN ['source','group'] RETURN n.id", vec![("id", s(id))])?;
-        if let [one] = same.as_slice() { moved.insert((*id).clone(), one[0].as_str().unwrap_or("").into()); }
-    }
-    let (mut left, mut current) = (vec![], HashSet::new());
-    for id in kept.keys() {
-        let done = match moved.get(id) {
-            // Nothing to move is also right when the new position carries the finding already.
-            Some(to) => crate::maintain::rebind_one(tx, id, to, &moved)?.is_some() || to == id
-                || tx.q("MATCH (n:JItem {id:$id}) RETURN n.touch>=2", vec![("id", s(to))])?.first().is_some_and(|r| r[0] == true),
-            None => false,
-        };
-        if done { current.insert(id.clone()); continue }
-        left.extend(tx.q("MATCH (n:JItem {id:$id}) WHERE n.touch>=2 RETURN n.id,n.version,n.touch", vec![("id", s(id))])?.iter()
-            .map(|r| json!({"id": r[0], "source_key": source.key, "superseded_version": r[1], "touch": r[2], "reason": "no single position of this parser has the same text"})));
-    }
-    Ok((left, current))
+    crate::maintain::carry(tx, Some(std::slice::from_ref(&source.key)))
 }
 
 /// A source row for an admission error: an unacknowledged commit is "unknown" (the write may
@@ -558,7 +536,10 @@ pub fn scan(db: &Db, a: &J) -> Done {
     // Sources are committed one by one above. A failure in a later step must not turn the run
     // into `failed` with no receipt: the receipt reports what was committed, and the failed step
     // is a failure entry that makes the outcome partial (never report failed after work committed).
-    let step_failures: Vec<J> = vec![];
+    // A source an earlier release scanned after its upgrade is unchanged now, and its discoveries may still wait.
+    let carried = crate::maintain::carry_all(db, Some(&admitted_keys));
+    let step_failures: Vec<J> = carried.as_ref().err().map(|e| error_row("accepted discoveries", e.clone())).into_iter().collect();
+    let carried = carried.unwrap_or_default();
     // Observed cross-source link reconciliation is owned by maintenance.
     let links = 0usize;
     // `removed` comes from each admission's own transaction (Admitted.removed): no count is read
@@ -574,6 +555,7 @@ pub fn scan(db: &Db, a: &J) -> Done {
         ("failures", json!(failures)), ("sources", json!(rows)), ("changed", json!(emitted)),
         ("unchanged", json!(rows.iter().filter(|r| r["status"] == "unchanged").count())), ("removed", json!(removed)),
         ("completion", json!(failures.is_empty())), ("observed_links", json!(links))] { receipt.insert(k.into(), v); }
+    if !carried.is_empty() { receipt.insert("carried_findings".into(), json!(carried)); }
     // Accepted findings whose endpoint this scan retired (admit_one notes them per source).
     let retired = retired_notes(&rows);
     let unresolved = !retired.is_empty();
@@ -586,7 +568,7 @@ pub fn scan(db: &Db, a: &J) -> Done {
     // An unacknowledged write makes the whole result unknown (mcp-operations.md:13 "An uncertain
     // mutation requires reconciliation before retry"; :75 `unknown_outcome`); the receipt still
     // reports every acknowledged source.
-    let outcome = if unknown { "unknown" } else if !failures.is_empty() || unresolved { "partial" } else if admitted == 0 && removed == 0 { "no_op" } else { "completed" };
+    let outcome = if unknown { "unknown" } else if !failures.is_empty() || unresolved { "partial" } else if admitted == 0 && removed == 0 && carried.is_empty() { "no_op" } else { "completed" };
     Ok((outcome, json!({"receipt": receipt})))
 }
 

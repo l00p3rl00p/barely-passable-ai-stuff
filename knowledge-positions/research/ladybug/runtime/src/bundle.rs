@@ -38,13 +38,22 @@ pub fn check() -> Result<String, String> {
 
 pub fn omnigraph() -> bool { std::env::var("JITK_STORAGE").is_ok_and(|s| s == "omnigraph") }
 
+/// The parser ends a failed model download with a remark about its checksum list, which is not the cause.
+fn unparsed(e: &str) -> String {
+    match e.split_once("Failed to download ").map(|(_, what)| what.split(": ").next().unwrap_or(what)) {
+        Some(what) => format!("the embedding model could not be downloaded: {what}. Allow this server to reach huggingface.co, or give it a copy: \
+            HF_HUB_CACHE names a Hugging Face cache folder that holds it, and HF_HUB_OFFLINE=1 uses only that folder"),
+        None => format!("universal extraction failed: {e}"),
+    }
+}
+
 /// One source, parsed and constructed. `parse_as`: its name for the parser, when that differs from its key.
 /// `reference`: no copy of the original is kept beside the parser's output; its positions hold their own text.
 pub fn source(authority: &str, key: &str, parse_as: &str, raw: &[u8], reference: bool) -> Result<Source, String> {
     let _span = tracing::info_span!("parse", source = key).entered();
     static ASYNC: OnceLock<tokio::runtime::Runtime> = OnceLock::new();
     let run = ASYNC.get_or_init(|| tokio::runtime::Builder::new_multi_thread().worker_threads(2).enable_all().build().expect("threads for the parser"));
-    let extracted = run.block_on(bundle::parse(parse_as, raw)).map_err(|e| format!("universal extraction failed: {e:#}"))?;
+    let extracted = run.block_on(bundle::parse(parse_as, raw)).map_err(|e| unparsed(&format!("{e:#}")))?;
     let mut source = jitk_knowledge_writer::from_extracted(authority, key, raw, &extracted.parser, &extracted.native).map_err(text)?;
     source.vector_space = bundle::setting("JITK_VECTOR_SPACE").ok().filter(|s| !s.is_empty());
     if reference { source.observation = source.observation.slice(0, 1) }

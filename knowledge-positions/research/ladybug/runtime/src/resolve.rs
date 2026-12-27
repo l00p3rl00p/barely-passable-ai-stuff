@@ -406,7 +406,8 @@ fn resolve_one(db: &Db, a: &J, originals: &mut std::collections::HashMap<String,
     if !(s <= e && e <= raw.len()) { return Err(failed("corrupt_record", None)) }
     let b = &raw[s..e];
     let span_sha = sha(b);
-    if Some(span_sha.as_str()) != r[5].as_str() { return Err(failed("corrupt_record", None)) }
+    // Reference mode keeps no copy, so no span hash either; the whole original was checked above.
+    if r[5].as_str().is_some_and(|h| h != span_sha) { return Err(failed("corrupt_record", None)) }
     let retrieval_id = if r[8].as_bool() == Some(true) { receipt(db, id, version)? } else { None };
     Ok(("completed", json!({"source": {"id": id, "kind": kind,
         "locator": {"authority": db.authority, "key": key, "version": version, "url": url}, "version": version,

@@ -70,6 +70,8 @@ environment:
   JITK_PARSER_CONFIG      parser settings (default $JITK_HOME/xberg.toml, made at first start)
   JITK_LADYBUG_MODEL_PATH, JITK_LADYBUG_MODEL_DIGEST
                           optional local semantic model and its expected digest
+  HF_HUB_CACHE, HF_HUB_OFFLINE=1
+                          where scan finds its embedding model on this machine, and not to download it
   JITK_OWNER_TIMEOUT_SECONDS  how long a proxy waits for one answer of the shared owner (3600)
   JITK_WORK_EVENTS=off    stop writing work events (OpenTelemetry spans as JSON lines) to stderr";
 

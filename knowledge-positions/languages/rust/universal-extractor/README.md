@@ -99,6 +99,8 @@ JITK_LADYBUG_MODEL_PATH="$HOME/jitk/jit-ladybug/models/potion-base-8M/bf8b056651
 JITK_LADYBUG_MODEL_DIGEST=e894d7bca4ea79148bc7294370eae5b1fee1e0deff4dad689c3e9729b41802b4
 ```
 
+Xberg looks for the same model in a Hugging Face cache folder. The [upgrade script](../../../research/ladybug/runtime/upgrade-q-jitk-workspace.sh) makes one with links to JITK's copy and sets `HF_HUB_CACHE` and `HF_HUB_OFFLINE=1`, so a first scan downloads nothing.
+
 ## Reading and searching
 
 The bundle only writes. Ladybug is read through the [JITK runtime](../../../research/ladybug/runtime/README.md), OmniGraph through its own [MCP server and queries](../../../research/omnigraph/README.md). Run touch 1 after writing to Ladybug. What each search method returned is in [What has been checked](#what-has-been-checked).

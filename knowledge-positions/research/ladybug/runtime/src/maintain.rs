@@ -232,6 +232,15 @@ fn run_checks(db: &Db, sources: Option<&[String]>) -> Result<(Vec<J>, Map<String
             "evidence": {"sample_ids": altered.iter().take(SAMPLE as usize).map(|x| &x.0).collect::<Vec<_>>(), "sample_limit": SAMPLE},
             "discrepancy": "an accepted relation or its evidence was altered after acceptance", "repairable": false, "repair": null}));
     }
+    let left = uncarried(db, sources, false).map_err(native)?;
+    counts.insert("accepted_discovery_not_current".into(), json!(left.len()));
+    if !left.is_empty() {
+        findings.push(json!({"check": "accepted_discovery_not_current", "classification": "missing", "method": "rust compare of recorded findings on retired and current positions",
+            "expected": "an accepted discovery of an unchanged source is held by a current position", "observed": {"count": left.len()},
+            "evidence": {"sample_ids": left.iter().take(SAMPLE as usize).map(|r| r[0].clone()).collect::<Vec<_>>(), "sample_limit": SAMPLE},
+            "discrepancy": "accepted discoveries that search no longer finds; each is still readable by its id", "repairable": true,
+            "repair": "maintain with apply:true, a scan or a Focus Scan carries each to the position that now holds its text"}));
+    }
     // Rust-side identity recompute for rows the engine cannot JSON-encode (rule 1 in module docs).
     let rows = db.q(&format!("MATCH (n:JItem) WHERE n.active=true{sel} AND ({}) RETURN n.id,n.sourceKey,n.version,n.kind,n.unitKey", needs_rust_identity("n")), only(identity_params(db))).map_err(native)?;
     let bad: Vec<J> = rows.iter().filter(|r| crate::text::identity(&db.authority, r[1].as_str().unwrap_or(""), r[2].as_str().unwrap_or(""), r[3].as_str().unwrap_or(""), r[4].as_str().unwrap_or("")) != r[0].as_str().unwrap_or("")).map(|r| r[0].clone()).collect();
@@ -286,7 +295,10 @@ fn coverage(db: &Db) -> Result<J, Fault> {
         let n = r[3].as_i64().unwrap_or(0);
         if r[0].as_bool() == Some(true) { pending += n } else if r[1].as_bool() == Some(true) { current += n } else if r[2].as_bool() == Some(true) { previous += n }
     }
-    Ok(json!({"active_positions": one("MATCH (n:JItem) WHERE n.active=true RETURN count(*)")?,
+    let earlier = uncarried(db, None, true).map_err(native)?;
+    Ok(json!({"discoveries_on_earlier_versions": {"count": earlier.len(), "sample_ids": earlier.iter().take(SAMPLE as usize).map(|r| r[0].clone()).collect::<Vec<_>>(),
+            "meaning": "accepted for text its source no longer has; kept as history, readable by id. Submit one again with enrich if it still holds"},
+        "active_positions": one("MATCH (n:JItem) WHERE n.active=true RETURN count(*)")?,
         "relations": one("MATCH ()-[e:JEdge]->() RETURN count(e)")?,
         "admitted_sources": one("MATCH (r:JReceipt) RETURN count(r)")?,
         "touch": touch_distribution(db)?,
@@ -328,6 +340,8 @@ pub(crate) fn maintain_sources(db: &Db, a: &J, sources: Option<&[String]>) -> Do
         let lifecycle = { let tx = db.begin().map_err(native)?; let r = reconcile_versions(&tx, sources).map_err(native)?;
             if !r.is_empty() { tx.commit().map_err(|e| crate::ops::write_fault("maintain source lifecycle", e))?; } r };
         if !lifecycle.is_empty() { repairs.push(json!({"check":"source_lifecycle","sources":lifecycle})); }
+        let carried = carry_all(db, sources).map_err(|e| crate::ops::write_fault("maintain accepted discoveries", e))?;
+        if !carried.is_empty() { repairs.push(json!({"check": "accepted_discovery_not_current", "applied": carried.len(), "carried": carried, "meaning": "accepted discoveries put back on the positions that now hold their text"})); }
         // Reuse existing link reconciler; do not duplicate it in maintenance.
         if let Ok(root) = crate::admit::bound_root(db) {
             let keys: Vec<String> = db.q("MATCH (r:JReceipt) RETURN r.sourceKey", vec![]).map_err(native)?.into_iter().filter_map(|r| r[0].as_str().map(str::to_string)).collect();
@@ -573,8 +587,8 @@ mod tests {
 // Lifecycle transfer from the preserved writer. Existing audit checks are reused (SKIPPED:
 // identity, inactive endpoint, stale version, profile integrity); they detect but do not rebind.
 use crate::db::Tx;
-use crate::admit::{dump, encode, value_list};
-use std::collections::HashMap;
+use crate::admit::{dump, encode, value_list, Reader};
+use std::collections::{HashMap, HashSet};
 fn lifecycle_sha(s: &str) -> String { sha(s.as_bytes()) }
 struct LifecycleItem { id:String, kind:String, unit:String, span:Option<(usize,usize)>, span_hash:Option<String>, name:Option<String>, name_ref:bool }
 /// What a position must share across two versions of its source to be the same logical unit: exact
@@ -666,14 +680,14 @@ fn rebind_findings(tx: &Tx, key: &str, items: &[LifecycleItem], edges: &[J], sup
     for note in superseded {
         let old_id = note["id"].as_str().unwrap_or("").to_string();
         let Some(new_id) = moved.get(&old_id) else { kept.push(note); continue };
-        match rebind_one(tx, &old_id, new_id, &moved)? {
+        match rebind_one(tx, &old_id, new_id, &moved, None)? {
             Some(n) => rebound.push(n),
             None => kept.push(note),
         }
     }
     let holders: std::collections::BTreeSet<&str> = citing.iter().filter_map(|r| r[0].as_str()).collect();
     for holder in holders {
-        rebound.extend(rebind_one(tx, holder, holder, &moved)?);
+        rebound.extend(rebind_one(tx, holder, holder, &moved, None)?);
     }
     Ok((kept, rebound))
 }
@@ -695,19 +709,25 @@ pub(crate) fn seal(tx: &Tx, id: &str) -> Result<(), String> {
 /// Moves the findings of `old_id` onto `new_id`, rewriting cited ids through `moved`. With
 /// `old_id == new_id` the position itself did not move: only findings citing a moved position are
 /// rewritten, and their superseded accepted edges are replaced (the old ids stay in binding_history).
-pub(crate) fn rebind_one(tx: &Tx, old_id: &str, new_id: &str, moved: &HashMap<String, String>) -> Result<Option<J>, String> {
+///
+/// `carry`: the source did not change, only its reading did. The findings join those the new position has
+/// (without `carry.0`, held already), `carry.1` records where they were accepted, and cited positions are
+/// looked up the same way; one of a source that did change stays cited as it was.
+fn rebind_one(tx: &Tx, old_id: &str, new_id: &str, moved: &HashMap<String, String>, carry: Option<(&HashSet<String>, &J)>) -> Result<Option<J>, String> {
     let in_place = old_id == new_id;
     if tx.q("MATCH (n:JItem {id:$id}) RETURN n.authorHash IS NULL", vec![("id", s(new_id))])?.first().is_some_and(|r| r[0] == true) { seal(tx, new_id)? }
     let old = tx.q("MATCH (n:JItem {id:$id}) RETURN n.record,n.touch,n.version", vec![("id", s(old_id))])?;
-    let new = tx.q("MATCH (n:JItem {id:$id}) WHERE n.active=true RETURN n.record,n.authorHash,n.version", vec![("id", s(new_id))])?;
+    let new = tx.q("MATCH (n:JItem {id:$id}) WHERE n.active=true RETURN n.record,n.authorHash,n.version,n.touch", vec![("id", s(new_id))])?;
     let (Some(old), Some(new)) = (old.first(), new.first()) else { return Ok(None) };
     if old[0].is_null() { return Ok(None) }
     let record = crate::values::decode(&old[0], None).map_err(str::to_string)?;
     let target_record = if new[0].is_null() { None } else { Some(crate::values::decode(&new[0], None).map_err(str::to_string)?) };
     // A returning version already carries its findings: never record a contribution twice.
-    if !in_place && target_record.as_ref().is_some_and(|r| r["findings"].as_array().is_some_and(|f| !f.is_empty())) { return Ok(None) }
+    let own = target_record.as_ref().filter(|_| !in_place).and_then(|r| r["findings"].as_array().cloned()).unwrap_or_default();
+    if carry.is_none() && !own.is_empty() { return Ok(None) }
     let version = new[2].as_str().unwrap_or("");
     let mut findings = record["findings"].as_array().cloned().unwrap_or_default();
+    if let Some((held, _)) = carry { findings.retain(|f| in_place || !is_held(held, f)) }
     if findings.is_empty() { return Ok(None) }
 
     let (mut accepted, mut replaced, mut rewritten) = (vec![], std::collections::BTreeSet::new(), 0usize);
@@ -721,9 +741,10 @@ pub(crate) fn rebind_one(tx: &Tx, old_id: &str, new_id: &str, moved: &HashMap<St
         let mut bound = HashMap::new();
         for r in &refs {
             let cited = r["id"].as_str().unwrap_or("");
-            let now = moved.get(cited).map(String::as_str).unwrap_or(cited);
-            let row = tx.q("MATCH (n:JItem {id:$id}) WHERE n.active=true RETURN n.version", vec![("id", s(now))])?;
-            let Some(v) = row.first().and_then(|r| r[0].as_str()) else { return Ok(None) };
+            let found = if carry.is_some() && !moved.contains_key(cited) { counterpart(tx, cited)?.map(|(to, _)| to) } else { None };
+            let now = moved.get(cited).or(found.as_ref()).map(String::as_str).unwrap_or(cited);
+            let row = tx.q("MATCH (n:JItem {id:$id}) RETURN n.version,n.active", vec![("id", s(now))])?;
+            let Some(v) = row.first().filter(|r| r[1] == true || carry.is_some()).and_then(|r| r[0].as_str()) else { return Ok(None) };
             bound.insert(cited.to_string(), (now.to_string(), v.to_string()));
         }
         let new_refs: Vec<J> = refs.iter().map(|r| { let mut r = r.clone(); r["id"] = json!(bound[r["id"].as_str().unwrap_or("")].0); r }).collect();
@@ -733,7 +754,8 @@ pub(crate) fn rebind_one(tx: &Tx, old_id: &str, new_id: &str, moved: &HashMap<St
             r["target"] = json!(target);
             r["subject"] = json!(new_id);
         }
-        let history = json!({"id": old_id, "version": old[2], "evidence": refs.iter().map(|r| r["id"].clone()).collect::<Vec<_>>()});
+        let mut history = json!({"id": old_id, "version": old[2], "evidence": refs.iter().map(|r| r["id"].clone()).collect::<Vec<_>>()});
+        if let Some((_, place)) = carry.filter(|_| !in_place) { history["accepted_at"] = place.clone() }
         f["evidence_id"] = new_refs[0]["id"].clone();
         if f.get("evidence_refs").is_some() { f["evidence_refs"] = json!(new_refs) }
         if !relations.is_empty() { f["structured_delta"]["relationships"] = json!(relations) }
@@ -763,20 +785,132 @@ pub(crate) fn rebind_one(tx: &Tx, old_id: &str, new_id: &str, moved: &HashMap<St
     }
     for k in accepted.iter().map(|e| json!(lifecycle_sha(&dump(e)))) { if !keys.contains(&k) { keys.push(k) } }
     let proximity = target_record.as_ref().filter(|_| in_place).map_or_else(|| json!({"status": "unknown"}), |r| r["proximity"].clone());
-    let record = json!({"proximity": proximity, "findings": findings, "relation_keys": keys});
+    let record = json!({"proximity": proximity, "findings": own.into_iter().chain(findings).collect::<Vec<_>>(), "relation_keys": keys});
     let machine = crate::tools::machine_hash(&record["findings"]);
     let logical = lifecycle_sha(&dump(&json!([new[1], machine])));
     tx.q("MATCH (n:JItem {id:$id}) SET n.record=$r, n.machineHash=$m, n.logicalHash=$l, n.touch=$t",
-        vec![("id", s(new_id)), ("r", value_list(encode(&record))), ("m", s(&machine)), ("l", s(&logical)), ("t", Value::Int32(old[1].as_i64().unwrap_or(2) as i32))])?;
+        vec![("id", s(new_id)), ("r", value_list(encode(&record))), ("m", s(&machine)), ("l", s(&logical)), ("t", Value::Int32(old[1].as_i64().unwrap_or(2).max(new[3].as_i64().unwrap_or(0)) as i32))])?;
     // Only cited ids changed, not the content a proximity profile was derived from: keep it bound.
     // Stores created before the profile columns existed have nothing to keep bound.
     if tx.q("CALL table_info('JItem') RETURN name", vec![])?.iter().any(|r| r[0] == "candidateInput") {
-        tx.q("MATCH (n:JItem {id:$id}) WHERE n.candidateInput STARTS WITH 'pi2:' SET n.candidateInput=concat('pi2:', n.logicalHash)", vec![("id", s(new_id))])?;
+        // Findings that joined an assessed position are new content: Touch 1 makes its profile again.
+        let set = if carry.is_some() && !in_place { CLEAR_PROFILE.0 } else { "SET n.candidateInput=concat('pi2:', n.logicalHash)" };
+        tx.q(&format!("MATCH (n:JItem {{id:$id}}) WHERE n.candidateInput STARTS WITH 'pi2:' {set}"), vec![("id", s(new_id))])?;
     }
     crate::tools::write_accepted(tx, &accepted)?;
     Ok(Some(json!({"from": old_id, "to": new_id, "findings": rewritten})))
 }
 
+/// What makes a finding the same contribution: its operation, or its words about the same quotes.
+fn contribution(f: &J) -> [String; 2] {
+    let quotes: Vec<&J> = f["evidence_refs"].as_array().map_or_else(|| vec![&f["evidence_quote"]], |r| r.iter().map(|x| &x["quote"]).collect());
+    [f["operation_id"].to_string(), json!([f["explanation"], quotes]).to_string()]
+}
+fn is_held(held: &HashSet<String>, f: &J) -> bool { contribution(f).iter().any(|k| held.contains(k)) }
+
+/// What the current positions of a source hold, for `is_held`.
+fn held_findings(tx: &impl Reader, key: &str) -> Result<HashSet<String>, String> {
+    let mut held = HashSet::new();
+    for r in tx.rq("MATCH (n:JItem) WHERE n.sourceKey=$k AND n.active=true AND n.touch>=2 AND n.record IS NOT NULL RETURN n.record", vec![("k", s(key))])? {
+        let record = crate::values::decode(&r[0], None).map_err(str::to_string)?;
+        held.extend(record["findings"].as_array().into_iter().flatten().flat_map(contribution));
+    }
+    Ok(held)
+}
+
+/// Where a position now is that another reading of the same bytes retired, and how the two compare.
+/// One answer for one database: the position of the same span, else the smallest that contains it; without
+/// a span, the only one with this text, else the only one containing it; else the source itself.
+/// `None`: the position is current, or its source has other bytes now.
+fn counterpart(tx: &Tx, id: &str) -> Result<Option<(String, J)>, String> {
+    let rows = tx.q("MATCH (o:JItem {id:$id}),(r:JReceipt) WHERE r.sourceKey=o.sourceKey AND r.version=o.version AND o.active=false
+        RETURN o.sourceKey,o.version,o.kind,o.unitKey,o.startByte,o.endByte,o.lexical,o.name,o.locationUnit", vec![("id", s(id))])?;
+    let Some(o) = rows.first() else { return Ok(None) };
+    let span = o[4].as_i64().zip(o[5].as_i64()).filter(|(a, b)| a < b);
+    // `group` is a stretch of text for vectors; the position proper is the document's own node.
+    let new = tx.q("MATCH (n:JItem) WHERE n.sourceKey=$k AND n.version=$v AND n.active=true AND n.kind<>'group' RETURN n.id,n.kind,n.unitKey,n.startByte,n.endByte,n.lexical",
+        vec![("k", s(o[0].as_str().unwrap_or(""))), ("v", s(o[1].as_str().unwrap_or("")))])?;
+    let Some(source) = new.iter().find(|n| n[1] == "source") else { return Ok(None) };
+    let units = || new.iter().filter(|n| n[1] != "source");
+    let mut place = json!({"kind": o[2], "unit": o[3], "span": span.map(|(a, b)| json!([a, b])), "span_unit": o[8], "text": o[6], "name": o[7]});
+    let mut to = |n: &Vec<J>, same: bool| {
+        place["now"] = json!(if same { "the same text" } else if n[1] == "source" { "the whole source: wider than what the finding was accepted for" }
+            else { "a wider passage that contains what the finding was accepted for" });
+        Ok(Some((n[0].as_str().unwrap_or("").to_string(), place.clone())))
+    };
+    if let Some((a, b)) = span {
+        // Of equal spans, the same kind, then the innermost: document nodes are numbered from the outside in.
+        let order = |n: &&Vec<J>| (n[4].as_i64().unwrap_or(0) - n[3].as_i64().unwrap_or(0), n[1] != o[2],
+            std::cmp::Reverse(n[2].as_str().unwrap_or("").split('/').map(|x| x.parse::<u64>().unwrap_or(0)).collect::<Vec<_>>()));
+        let around = units().filter(|n| n[3].as_i64().is_some_and(|x| x <= a) && n[4].as_i64().is_some_and(|x| x >= b)).min_by_key(order);
+        return match around { Some(n) => to(n, n[3] == o[4] && n[4] == o[5]), None => to(source, o[2] == "source") };
+    }
+    if let Some(text) = o[6].as_str().map(str::trim).filter(|t| !t.is_empty()) {
+        let only = |ok: &dyn Fn(&str) -> bool| { let mut x = units().filter(|n| n[5].as_str().is_some_and(ok)); x.next().filter(|_| x.next().is_none()) };
+        if let Some(n) = only(&|t| t.trim() == text) { return to(n, true) }
+        if let Some(n) = only(&|t| t.contains(text)) { return to(n, false) }
+    }
+    to(source, false)
+}
+
+/// Accepted discoveries of unchanged sources that no current position holds: another parser or other
+/// settings divided the source differently. With `changed`, those of sources that have other bytes now, whose
+/// text no current position repeats exactly once. (id, source key)
+fn uncarried(tx: &impl Reader, only: Option<&[String]>, changed: bool) -> Result<Vec<Vec<J>>, String> {
+    let (sel, p) = match only { Some(k) => (" AND n.sourceKey IN $sources", vec![("sources", source_list(k))]), None => ("", vec![]) };
+    let mut held: HashMap<String, HashSet<String>> = HashMap::new();
+    let mut left = vec![];
+    let version = if changed { "<>" } else { "=" };
+    for r in tx.rq(&format!("MATCH (n:JItem),(r:JReceipt) WHERE n.sourceKey=r.sourceKey AND n.version{version}r.version AND n.active=false AND n.touch>=2
+        AND n.record IS NOT NULL{sel} RETURN n.id,n.sourceKey,n.record ORDER BY n.id"), p)? {
+        let key = r[1].as_str().unwrap_or("").to_string();
+        if !held.contains_key(&key) { held.insert(key.clone(), held_findings(tx, &key)?); }
+        let record = crate::values::decode(&r[2], None).map_err(str::to_string)?;
+        if record["findings"].as_array().into_iter().flatten().any(|f| !is_held(&held[&key], f)) { left.push(r[..2].to_vec()) }
+    }
+    Ok(left)
+}
+
+/// Current findings that cite a retired position of an unchanged source. (holder, cited)
+fn citing_retired(tx: &impl Reader, only: Option<&[String]>) -> Result<Vec<Vec<J>>, String> {
+    let (sel, p) = match only { Some(k) => (" AND b.sourceKey IN $sources", vec![("sources", source_list(k))]), None => ("", vec![]) };
+    tx.rq(&format!("MATCH (a:JItem)-[e:JEdge]->(b:JItem),(r:JReceipt) WHERE e.origin='accepted-discovery' AND a.active=true AND b.active=false
+        AND r.sourceKey=b.sourceKey AND r.version=b.version{sel} RETURN DISTINCT a.id,b.id"), p)
+}
+
+/// Keeps accepted discoveries findable when a source did not change and its reading did (lifecycle.md: a
+/// projection is disposable, an accepted discovery is not). Each joins its `counterpart`; findings that cite
+/// a retired position cite its counterpart. Repeating it writes nothing.
+pub(crate) fn carry(tx: &Tx, only: Option<&[String]>) -> Result<Vec<J>, String> {
+    let mut done = vec![];
+    for r in uncarried(tx, only, false)? {
+        let (id, key) = (r[0].as_str().unwrap_or(""), r[1].as_str().unwrap_or(""));
+        let Some((to, place)) = counterpart(tx, id)? else { continue };
+        let moved = HashMap::from([(id.to_string(), to.clone())]);
+        let Some(mut row) = rebind_one(tx, id, &to, &moved, Some((&held_findings(tx, key)?, &place)))? else { continue };
+        // The finding's relations go on from its new position; its first ones stay named in its history.
+        tx.q("MATCH (a:JItem {id:$id})-[e:JEdge]->(b:JItem) WHERE e.origin='accepted-discovery' AND b.active=true DELETE e", vec![("id", s(id))])?;
+        row["now"] = place["now"].clone();
+        done.push(row);
+    }
+    let citing = citing_retired(tx, only)?;
+    let mut holders: std::collections::BTreeMap<&str, HashMap<String, String>> = Default::default();
+    for r in &citing {
+        let (Some(a), Some(b)) = (r[0].as_str(), r[1].as_str()) else { continue };
+        if let Some((to, _)) = counterpart(tx, b)? { holders.entry(a).or_default().insert(b.into(), to); }
+    }
+    for (id, moved) in holders { done.extend(rebind_one(tx, id, id, &moved, Some((&HashSet::new(), &J::Null)))?) }
+    Ok(done)
+}
+
+/// `carry` in its own transaction, opened only when there is something to do.
+pub(crate) fn carry_all(db: &Db, only: Option<&[String]>) -> Result<Vec<J>, String> {
+    if uncarried(db, only, false)?.is_empty() && citing_retired(db, only)?.is_empty() { return Ok(vec![]) }
+    let tx = db.begin()?;
+    let done = carry(&tx, only)?;
+    if !done.is_empty() { tx.commit()? }
+    Ok(done)
+}
 
 /// Retire positions of versions a source no longer has, and move their findings where the unit is
 /// verifiably the same. Retain old endpoints for lifecycle triage. Runs in the caller's transaction:

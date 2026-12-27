@@ -688,6 +688,43 @@ fn findings_never_follow_changed_bytes_or_a_changed_block() {
     }
 }
 
+/// The source did not change, its reading did: every accepted discovery stays on a current position, says
+/// when that one is wider, and is listed until it is there. Here the two paragraphs are gone from the reading.
+#[test]
+fn discoveries_of_an_unchanged_source_stay_current() {
+    let t = store("carry");
+    t.put("a.md", b"# A\n\nfirst words\n\nsecond words\n");
+    t.put("b.md", b"# B\n\nother words\n");
+    assert_eq!(t.scan().0, "completed");
+    let one = |filter: &str| t.db.q(&format!("MATCH (n:JItem) WHERE {filter} RETURN n.id,n.version ORDER BY n.startByte"), vec![]).unwrap();
+    let text = one("n.sourceKey='a.md' AND n.kind='paragraph'");
+    let (source, holder) = (one("n.sourceKey='a.md' AND n.kind='source'")[0].clone(), one("n.sourceKey='b.md' AND n.kind='paragraph'")[0].clone());
+    for (at, cited, quote) in [(&text[0], &text[0], "first"), (&text[1], &text[1], "second"), (&holder, &text[0], "words")] {
+        crate::tools::enrich(&t.db, &json!({"target": {"id": at[0], "expected_source_version": at[1]}, "delta": {"category": "discovery", "explanation": format!("about {quote}")},
+            "evidence": [{"id": cited[0], "quote": quote, "qualification": "quoted"}]})).map_err(|f| f.message).unwrap();
+    }
+    t.q("MATCH (n:JItem) WHERE n.sourceKey='a.md' AND n.kind='paragraph' SET n.active=false");
+    let lost = || crate::maintain::audit(&t.db, &json!({})).map_err(|f| f.message).unwrap()["health"]["checks"]["accepted_discovery_not_current"].clone();
+    assert_eq!((lost(), lost()), (json!(2), json!(2)), "listed until carried");
+    let (outcome, d) = t.scan();
+    assert_eq!((outcome, d["receipt"]["carried_findings"].as_array().unwrap().len(), lost()), ("completed", 3, json!(0)), "{d}");
+    let row = &t.db.q("MATCH (n:JItem {id:$id}) RETURN n.record,n.touch", vec![("id", s(source[0].as_str().unwrap()))]).unwrap()[0];
+    let findings = crate::values::decode(&row[0], None).unwrap()["findings"].as_array().unwrap().clone();
+    assert_eq!((findings.len(), &row[1]), (2, &json!(2)));
+    for f in &findings {
+        let was = &f["binding_history"][0];
+        assert!(text.iter().any(|x| x[0] == was["id"]) && was["version"] == source[1] && was["accepted_at"]["span"].is_array(), "{f}");
+        assert!(was["accepted_at"]["now"].as_str().unwrap().contains("wider"), "{f}");
+        assert_eq!(f["evidence_id"], source[0]);
+    }
+    assert_eq!(t.n("MATCH (a:JItem)-[e:JEdge]->(b:JItem) WHERE e.origin='accepted-discovery' AND a.active=true AND b.active=true RETURN count(e)"), 3);
+    assert_eq!(t.n("MATCH (a:JItem)-[e:JEdge]->(b:JItem) WHERE e.origin='accepted-discovery' AND a.active<>b.active RETURN count(e)"), 0);
+    let settled = t.snapshot();
+    assert_eq!(t.scan().0, "no_op");
+    assert_eq!(t.snapshot(), settled);
+    t.close();
+}
+
 #[test]
 fn another_native_layout_is_refused_at_open() {
     let t = store("layout");

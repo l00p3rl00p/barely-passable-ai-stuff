@@ -20,9 +20,17 @@ Scan uses the [Universal Bundle](languages/rust/universal-extractor/README.md) a
 | A discovery inside a changed block stays behind for review | A function can mean something else when its neighbours change; now it follows the unchanged function | `identities` in `maintain.rs` counts one parser level more than the bundle has | No, a small change |
 | A position for every XML part of an Office file, grouped by block | Evidence from styles, headers and single cells; the bundle gives the text and tables of the document | `languages/rust/extractor/extract.rs`, `office_groups` in `native_text.rs` | Not checked |
 | Bound on one very deeply nested file (`JITK_LADYBUG_MAX_POSITIONED_BYTES`) | Memory stayed bounded | `positioned_bytes` in `admit.rs` | Not checked: Xberg has its own limits |
+| Speaker notes of PowerPoint slides | Often the real explanation of a slide. The bundle leaves them out, and the scan does not say so | `languages/rust/extractor/extract.rs` | Not checked |
 | Reading again what the reference mode before 0.6 stored | Such a source had no stored parser output | `reparse` in `tools.rs` | Not needed: scan the source again |
 
-Also open with the bundle: the first scan downloads Xberg's embedding model from Hugging Face. Without that access a scan of one small file failed after 230 s; with `HF_HUB_OFFLINE=1` at once. Whether a setting can point it to the Model2Vec copy JITK already has was not checked.
+The first scan needs Xberg's embedding model. The upgrade script points Xberg to the Model2Vec copy JITK already has (`HF_HUB_CACHE`, `HF_HUB_OFFLINE=1`), so nothing is downloaded. Without a copy it is downloaded from Hugging Face; when that fails, the scan says so (after about 230 s per small file, or at once with `HF_HUB_OFFLINE=1`).
+
+Also open with the bundle:
+
+- **A database can stop opening after a crash (found 2026-12-27 while testing alpha.6; candidate 3 has it too).** The bundle's rows are loaded with Ladybug's `COPY`, which is only safe once Ladybug has finished its checkpoint, not from the log. If the server is killed in the moment between a scan's commit and the end of that checkpoint (part of a second for a file of 8,000 paragraphs), Ladybug 0.23.1 crashes each time the database is opened. Seen: with `<database>.lbdb.wal.checkpoint` moved away the database opened as it was before that scan. That file can also hold earlier small writes that no checkpoint had taken in yet, so keep it. Not fixed; `killed_admission_leaves_previous_epoch_and_retry_succeeds` hits it now and then.
+- The scan receipt says `removed: 0` when it replaces the positions of an unchanged file, although the old ones are gone.
+- Resonance recorded on a position is lost when another reading of the file replaces that position. No message says so; the accepted discovery itself stays.
+- An accepted discovery of an unchanged file always stays on a current position. For a cell of an Office file, or text without a location, that is now the whole file: the finding names its first location and says that the new one is wider. A discovery on the whole file does not follow the next change of that file.
 
 ## Priority defect — public source retrieval (2026-12-06)
 
