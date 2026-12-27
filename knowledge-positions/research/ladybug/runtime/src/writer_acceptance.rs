@@ -725,6 +725,46 @@ fn discoveries_of_an_unchanged_source_stay_current() {
     t.close();
 }
 
+/// The file and its reading changed together (an edit before the first scan of a new version): a discovery goes
+/// on only where its own text stands unchanged in one place; every other stays listed by maintenance.
+#[test]
+fn discoveries_of_a_changed_source_read_anew_follow_only_unchanged_text() {
+    let t = store("carry-changed");
+    let old = "# Alpha\n\nfirst words\n\nThe limit is 5\n\nsame\n\ngone soon\n\nsame\n\nlast **strong** words\n";
+    t.put("a.md", old.as_bytes());
+    assert_eq!(t.scan().0, "completed");
+    let mut rows = t.q("MATCH (n:JItem) WHERE n.sourceKey='a.md' AND n.kind='paragraph' RETURN n.id,n.version,n.lexical,n.unitKey");
+    rows.sort_by_key(|r| r[3].as_str().unwrap()[5..].parse::<u32>().unwrap());
+    assert_eq!(rows.len(), 6);
+    let accept = |at: &Vec<J>, about: &str, cited: &J, quote: &str| crate::tools::enrich(&t.db, &json!({"target": {"id": at[0], "expected_source_version": at[1]},
+        "delta": {"category": "discovery", "explanation": about}, "evidence": [{"id": cited, "quote": quote, "qualification": "quoted"}]})).map_err(|f| f.message).unwrap();
+    for (at, about) in rows.iter().zip(["first", "limit", "same one", "gone", "same two", "last"]) {
+        accept(at, about, &at[0], at[2].as_str().unwrap());
+    }
+    accept(&rows[0], "leans on gone", &rows[3][0], "gone soon"); // its own text stays, its evidence does not
+    // Another parser's reading of the first version: other kinds, another name.
+    t.q("MATCH (n:JItem) WHERE n.sourceKey='a.md' AND n.kind='paragraph' SET n.kind='text'");
+    let o = t.q("MATCH (n:JNative) WHERE n.sourceKey='a.md' RETURN n.payload")[0][0].clone();
+    let mut meta = crate::values::decode(&o, None).unwrap();
+    meta["extractor"] = json!("jitk-extractor-0.1.0");
+    t.db.q("MATCH (n:JNative) WHERE n.sourceKey='a.md' SET n.payload=$p", vec![("p", crate::admit::value_list(crate::admit::encode(&meta)))]).unwrap();
+    // An edit at both ends, so that no text lies before or after everything that changed.
+    t.put("a.md", old.replace("# Alpha", "# Beta").replace("is 5\n", "is 50\n").replace("gone soon", "new").replace("strong** words\n", "strong** words\n\nadded\n").as_bytes());
+    let row = t.row("a.md");
+    let held = t.q("MATCH (n:JItem) WHERE n.sourceKey='a.md' AND n.active=true AND n.touch>=2 RETURN n.kind,n.record,n.spanHash");
+    let mut about: Vec<(J, J, J)> = held.iter().flat_map(|r| crate::values::decode(&r[1], None).unwrap()["findings"].as_array().unwrap().iter()
+        .map(|f| (f["explanation"].clone(), r[0].clone(), f["binding_history"][0]["accepted_at"]["now"].clone())).collect::<Vec<_>>()).collect();
+    about.sort_by_key(|x| x.0.to_string());
+    let same = |x: &str| (json!(x), json!("paragraph"), json!("the same text"));
+    assert_eq!(about, [same("first"), same("last")], "{row}");
+    let left = crate::maintain::audit(&t.db, &json!({})).map_err(|f| f.message).unwrap()["coverage"]["discoveries_on_earlier_versions"]["count"].clone();
+    assert_eq!((left, row["superseded_findings"].as_array().unwrap().len()), (json!(5), 5), "{row}");
+    let settled = t.snapshot();
+    assert_eq!(t.scan().0, "no_op");
+    assert_eq!(t.snapshot(), settled);
+    t.close();
+}
+
 #[test]
 fn another_native_layout_is_refused_at_open() {
     let t = store("layout");

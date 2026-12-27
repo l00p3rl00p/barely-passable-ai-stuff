@@ -327,12 +327,27 @@ pub fn attach_evidence(db: &Db, results: &mut [J]) -> Result<usize, Fault> {
                         hit["evidence"]=evidence;
                     }else{hit["evidence_status"]=json!("verified_excerpt_exceeds_context_limit; resolve ID for full evidence");}
                 }
+                // A discovery that now sits on a wider passage says so, with the text it was accepted for.
+                if let Some(at)=accepted_elsewhere(db,&id)?{hit["accepted_for"]=at;}
                 verified+=1;
             }
             Err(e)=>{hit["evidence_status"]=json!({"code":e.code,"message":e.message});}
         }
     }
     Ok(verified)
+}
+
+/// Where a position's discoveries were accepted, for those another reading put on a wider passage.
+fn accepted_elsewhere(db: &Db, id: &J) -> Result<Option<J>, Fault> {
+    let rows = db.q("MATCH (n:JItem {id:$id}) WHERE n.touch>=2 AND n.record IS NOT NULL RETURN n.record", vec![("id", lbug::Value::String(id.as_str().unwrap_or("").into()))]).map_err(|e| fault("native_error", e))?;
+    let Some(r) = rows.first() else { return Ok(None) };
+    let record = crate::values::decode(&r[0], None).map_err(|e| fault("corrupt_record", e))?;
+    let at: Vec<J> = record["findings"].as_array().into_iter().flatten().filter_map(|f| {
+        let was = &f["binding_history"].as_array()?.last()?["accepted_at"];
+        was["now"].as_str().filter(|n| n.contains("wider"))?;
+        Some(json!({"finding": f["explanation"], "quote": f["evidence_quote"], "text": was["text"], "kind": was["kind"], "now": was["now"]}))
+    }).collect();
+    Ok((!at.is_empty()).then(|| json!(at)))
 }
 
 /// resolve_ladybug: verified original span for a recorded byte-addressable position.

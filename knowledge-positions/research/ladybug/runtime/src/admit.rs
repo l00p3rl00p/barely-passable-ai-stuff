@@ -152,11 +152,18 @@ pub(crate) fn admit_one(db: &Db, key: &str, raw: &[u8], reference: Option<&str>)
     let live = live_accepted(&tx, key)?;
     let kept = replace(&tx, key, &version, &native_id)?;
     tx.insert(std::slice::from_ref(&source), &kept)?;
-    let carried = restore(&tx, &source, &kept)?;
+    restore(&tx, &source, &kept)?;
     // A changed source: its earlier version stops being current in this same transaction.
-    let retired = if receipt.first().is_some_and(|r| r[0].as_str() != Some(version.as_str())) {
+    let mut retired = if receipt.first().is_some_and(|r| r[0].as_str() != Some(version.as_str())) {
         crate::maintain::reconcile_versions(&tx, Some(std::slice::from_ref(&key.to_string())))?.pop()
     } else { None };
+    // Then the discoveries that another parser or other settings left without a current position.
+    let mut carried = crate::maintain::carry(&tx, Some(std::slice::from_ref(&source.key)), false)?;
+    if let Some(r) = &mut retired {
+        carried.extend(crate::maintain::carry(&tx, Some(std::slice::from_ref(&source.key)), true)?);
+        let still = crate::maintain::uncarried(&tx, Some(std::slice::from_ref(&source.key)), true)?;
+        if let Some(left) = r["unresolved"].as_array_mut() { left.retain(|x| still.iter().any(|s| s[0] == x["id"]) || !carried.iter().any(|c| c["from"] == x["id"])) }
+    }
     let still = live_accepted(&tx, key)?;
     // source_key is the finding position's own source (as in rescan's unresolved_findings); the
     // re-admitted source that retired the endpoint is named in the reason.
@@ -194,14 +201,13 @@ fn replace(tx: &Tx, key: &str, version: &str, native_id: &str) -> Result<jitk_la
         .filter_map(|r| Some((text(&r[0])?, (text(&r[1]), text(&r[2]))))).collect())
 }
 
-/// Kept positions the parser made again are current again; discoveries on the others go to the position that
-/// now holds their text (maintain::carry). Returns those that moved.
-fn restore(tx: &Tx, source: &jitk_knowledge_writer::Source, kept: &jitk_ladybug_writer::Kept) -> Result<Vec<J>, String> {
+/// Kept positions the parser made again are current again; `maintain::carry` sees to the discoveries on the others.
+fn restore(tx: &Tx, source: &jitk_knowledge_writer::Source, kept: &jitk_ladybug_writer::Kept) -> Result<(), String> {
     for id in source.ids().filter(|id| kept.contains_key(*id)) {
         tx.q("MATCH (n:JItem {id:$id}) SET n.active=true", vec![("id", s(id))])?;
         crate::maintain::seal(tx, id)?;
     }
-    crate::maintain::carry(tx, Some(std::slice::from_ref(&source.key)))
+    Ok(())
 }
 
 /// A source row for an admission error: an unacknowledged commit is "unknown" (the write may
