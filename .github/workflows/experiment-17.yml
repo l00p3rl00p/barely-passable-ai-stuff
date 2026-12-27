@@ -26,15 +26,6 @@ jobs:
       OLLAMA_API_KEY: ollama-placeholder
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/cache/restore@v4
-        with:
-          path: |
-            ~/.cargo/registry
-            ~/.cargo/git
-            /tmp/xberg-probe/target
-            /tmp/xberg-probe/Cargo.lock
-          key: universal-bundle-v2-Linux-d551a17b095c21818eae1f97742e9e8a068f98ee
-          fail-on-cache-miss: true
       - name: Prepare fixture
         run: |
           mkdir -p /tmp/experiment16 "$RUNNER_TEMP/experiment17-evidence"
@@ -43,10 +34,6 @@ jobs:
           echo "EXPERIMENT17_EVIDENCE=$RUNNER_TEMP/experiment17-evidence" >> "$GITHUB_ENV"
           echo "JITK_PARSER_CONFIG=$GITHUB_WORKSPACE/knowledge-positions/languages/rust/universal-extractor/xberg.toml" >> "$GITHUB_ENV"
           sha256sum /tmp/experiment16/paper-2.md | tee "$RUNNER_TEMP/experiment17-evidence/source.sha256"
-      - name: Reuse the compiled Experiment 17 executable
-        run: |
-          test -x /tmp/xberg-probe/target/release/examples/experiment17
-          sha256sum /tmp/xberg-probe/target/release/examples/experiment17 | tee "$EXPERIMENT17_EVIDENCE/executable.sha256"
       - name: Start isolated native OmniGraph
         id: omni
         run: |
@@ -57,10 +44,11 @@ jobs:
           tar -xzf "$RUNNER_TEMP/omni.tar.gz" -C "$RUNNER_TEMP/omni-bin"
           export PATH="$(dirname "$(find "$RUNNER_TEMP/omni-bin" -type f -name omnigraph -print -quit)"):$PATH"
           cd knowledge-positions/research/omnigraph
-          mkdir -p "$RUNNER_TEMP/omni-config"
+          mkdir -p "$RUNNER_TEMP/omni-config" "$RUNNER_TEMP/experiment17-omni"
           cp -r schema.pg queries graph.policy.yaml server.policy.yaml "$RUNNER_TEMP/omni-config/"
           cp cluster.example.yaml "$RUNNER_TEMP/omni-config/cluster.yaml"
-          omnigraph cluster apply --config "$RUNNER_TEMP/omni-config" --target "file://$RUNNER_TEMP/experiment17-omni"
+          omnigraph cluster validate --config "$RUNNER_TEMP/omni-config"
+          omnigraph cluster apply --config "$RUNNER_TEMP/omni-config" --target "file://$RUNNER_TEMP/experiment17-omni" --as act-admin --json
           token="$(openssl rand -hex 24)"
           echo "::add-mask::$token"
           export OMNIGRAPH_SERVER_BEARER_TOKENS_JSON="{\"act-admin\":\"$token\"}"
@@ -75,6 +63,19 @@ jobs:
           echo "OMNIGRAPH_GRAPH=knowledge" >> "$GITHUB_ENV"
           echo "OMNIGRAPH_BRANCH=main" >> "$GITHUB_ENV"
           echo "OMNIGRAPH_MCP_REQUEST_BYTES=65536" >> "$GITHUB_ENV"
+      - uses: actions/cache/restore@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            /tmp/xberg-probe/target
+            /tmp/xberg-probe/Cargo.lock
+          key: universal-bundle-v2-Linux-d551a17b095c21818eae1f97742e9e8a068f98ee
+          fail-on-cache-miss: true
+      - name: Reuse the compiled Experiment 17 executable
+        run: |
+          test -x /tmp/xberg-probe/target/release/examples/experiment17
+          sha256sum /tmp/xberg-probe/target/release/examples/experiment17 | tee "$EXPERIMENT17_EVIDENCE/executable.sha256"
       - name: Construct once and read native Ladybug KPs; publish to OmniGraph if available
         run: |
           set -o pipefail
