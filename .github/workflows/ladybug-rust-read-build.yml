@@ -6,9 +6,12 @@ permissions:
 jobs:
   build:
     runs-on: macos-15
-    timeout-minutes: 30
+    timeout-minutes: 75 # the bundle's parsers compile here; the first run has no cache
     env:
       CARGO_INCREMENTAL: '1'
+      # Optimised build, without link-time optimisation: it only lengthens the build.
+      CARGO_PROFILE_RELEASE_LTO: 'off'
+      CARGO_PROFILE_RELEASE_CODEGEN_UNITS: '16'
       LBUG_VERSION: '0.23.1'
       LBUG_PREBUILT_CACHE_DIR: ${{ github.workspace }}/.lbug-prebuilt
     defaults:
@@ -43,18 +46,15 @@ jobs:
           echo "OPENSSL_ROOT_DIR=$prefix" >> "$GITHUB_ENV"
           echo "OPENSSL_DIR=$prefix" >> "$GITHUB_ENV"
           echo "CMAKE_PREFIX_PATH=$prefix" >> "$GITHUB_ENV"
-      - name: Build existing shared components
-        run: |
-          cargo build --locked -p jitk-extractor --timings
       - name: Compile application
         run: |
           set -o pipefail
-          cargo build --locked --bin jitk-ladybug --timings 2>&1 | tee build.log
+          cargo build --release --locked --bin jitk-ladybug --timings 2>&1 | tee build.log
       - name: Verify executable and warm rebuild
         run: |
-          file target/debug/jitk-ladybug
-          target/debug/jitk-ladybug version
-          time cargo build --locked --bin jitk-ladybug
+          file target/release/jitk-ladybug
+          target/release/jitk-ladybug version
+          time cargo build --release --locked --bin jitk-ladybug
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -65,14 +65,14 @@ jobs:
           if-no-files-found: warn
       - uses: actions/upload-artifact@v4
         with:
-          name: jitk-ladybug-macos-arm64-debug
-          path: knowledge-positions/research/ladybug/runtime/target/debug/jitk-ladybug
+          name: jitk-ladybug-macos-arm64
+          path: knowledge-positions/research/ladybug/runtime/target/release/jitk-ladybug
           if-no-files-found: error
       - name: Package verified macOS installer payload
         run: |
           set -euo pipefail
           mkdir -p install-payload
-          cp target/debug/jitk-ladybug install-payload/jitk-ladybug
+          cp target/release/jitk-ladybug install-payload/jitk-ladybug
           chmod 755 install-payload/jitk-ladybug
           printf '%s\n' "$GITHUB_SHA" > install-payload/revision
           (cd install-payload && shasum -a 256 jitk-ladybug > SHA256SUMS)
@@ -82,4 +82,20 @@ jobs:
         with:
           name: jitk-ladybug-macos-arm64-install
           path: knowledge-positions/research/ladybug/runtime/jitk-ladybug-macos-arm64.tar.gz
+          if-no-files-found: error
+      # The bundle's own program, for storage without the JITK server (JITK_STORAGE=omnigraph).
+      - name: Build the bundle program
+        run: |
+          export CARGO_TARGET_DIR="$PWD/target"
+          cd ../../../languages/rust/universal-extractor
+          cargo build --release --locked
+          mkdir -p bundle-payload
+          cp "$CARGO_TARGET_DIR/release/jitk-universal-extractor" bundle.env xberg.toml bundle-payload/
+          printf '%s\n' "$GITHUB_SHA" > bundle-payload/revision
+          (cd bundle-payload && shasum -a 256 jitk-universal-extractor > SHA256SUMS && otool -L jitk-universal-extractor | tee libraries)
+          tar -czf jitk-universal-extractor-macos-arm64.tar.gz -C bundle-payload .
+      - uses: actions/upload-artifact@v4
+        with:
+          name: jitk-universal-extractor-macos-arm64
+          path: knowledge-positions/languages/rust/universal-extractor/jitk-universal-extractor-macos-arm64.tar.gz
           if-no-files-found: error
