@@ -4,6 +4,8 @@
 # Usage: upgrade-q-jitk-workspace.sh <repo-clone> [branch] [commit]
 # The branch defaults to the clone's, the commit to the branch's latest. Name the accepted commit when
 # later ones (documents, for example) have been pushed on top of it.
+# Before anything is replaced it copies the databases, program, settings and skills to a dated folder beside the
+# program, and prints the one command that puts them back. If the new program does not answer, it runs that itself.
 set -euo pipefail
 REPO="$1"
 BRANCH="${2:-$(git -C "$REPO" rev-parse --abbrev-ref HEAD)}"
@@ -53,21 +55,17 @@ if [[ -f "$STAGE/libraries" ]]; then
     case "$lib" in /usr/lib/*|/System/*|@*) ;; *) [[ -e "$lib" ]] || { echo "Linked library missing on this Mac: $lib; existing installation unchanged." >&2; exit 1; } ;; esac
   done < <(awk 'NR>1 {print $1}' "$STAGE/libraries")
 fi
-# Skills: refresh the existing copies wherever agents already look for them.
-for dir in "$HOME/.agents/skills" "$HOME/.claude/skills" "$HOME/.gemini/config/skills"; do
-  [[ -d "$dir" ]] || continue
-  for name in jitk jitk-ladybug; do
-    path="$(git -C "$REPO" ls-tree -r --name-only "$REV" | grep -E "(^|/)skills/$name/SKILL\.md$" | head -1 || true)"
-    [[ -n "$path" ]] || continue
-    mkdir -p "$dir/$name" "$STAGE/skills"
-    git -C "$REPO" archive "$REV" "$(dirname "$path")" | tar -x -C "$STAGE/skills"
-    cp -R "$STAGE/skills/$(dirname "$path")/." "$dir/$name/"
-    echo "Refreshed skill: $dir/$name"
-  done
+# The skills of this revision; they replace the existing copies once the backup is made.
+for name in jitk jitk-ladybug; do
+  path="$(git -C "$REPO" ls-tree -r --name-only "$REV" | grep -E "(^|/)skills/$name/SKILL\.md$" | head -1 || true)"
+  [[ -n "$path" ]] || continue
+  mkdir -p "$STAGE/tree" "$STAGE/skills/$name"
+  git -C "$REPO" archive "$REV" "$(dirname "$path")" | tar -x -C "$STAGE/tree"
+  cp -R "$STAGE/tree/$(dirname "$path")/." "$STAGE/skills/$name/"
 done
-python3 - "$PLIST" "$BIN" "$NEW" "$GUI" "$LABEL" "$REV" "$PORT" "$BINDING" <<'PY'
-import json, os, pathlib, plistlib, shutil, subprocess, sys, tempfile, time, urllib.request, urllib.error
-plist, binary, new = map(pathlib.Path, sys.argv[1:4]); gui, label, rev, port, binding = sys.argv[4:]
+python3 - "$PLIST" "$BIN" "$NEW" "$GUI" "$LABEL" "$REV" "$PORT" "$BINDING" "$STAGE/skills" <<'PY'
+import fcntl, json, os, pathlib, plistlib, shlex, shutil, subprocess, sys, tempfile, time, urllib.request, urllib.error
+plist, binary, new = map(pathlib.Path, sys.argv[1:4]); gui, label, rev, port, binding, staged = sys.argv[4:]
 service = gui + "/" + label; original = plist.read_bytes(); cfg = plistlib.loads(original); env = cfg["EnvironmentVariables"]
 token = pathlib.Path(env["JITK_READ_MCP_TOKEN_BASE"] + ".mcp-token").read_text().strip()
 assert token and cfg["ProgramArguments"][2] == port
@@ -111,29 +109,86 @@ elif (model / "model.safetensors").is_file():
     env["HF_HUB_OFFLINE"] = "1"      # use that folder only: no download, and no waiting for one without a network
 else: print("No local copy of the embedding model: the first scan downloads it from huggingface.co (about 30 MB).")
 # -- end local model --
-with tempfile.TemporaryDirectory(dir=binary.parent) as tmp:
-    backup = pathlib.Path(tmp) / "previous"; shutil.copy2(binary, backup)
-    run("launchctl", "bootout", service, check=False)
+# -- backup --
+# One dated folder beside the program: the databases this service serves, the program, the service's settings and
+# the skills, with a restore.sh that puts all of it back. This script never deletes the folder.
+def served():
+    """The databases named by the service's own settings: JITK_DB, and those managed under its JITK_HOME."""
+    home = pathlib.Path(env.get("JITK_HOME") or pathlib.Path(env.get("HOME") or pathlib.Path.home()) / "jitk/jit-ladybug")
+    managed = [d / f"{d.name}.lbdb" for d in sorted((home / "databases").glob("*"))]
+    return list(dict.fromkeys(p.resolve() for p in [pathlib.Path(env["JITK_DB"]), *managed] if p.is_file()))
+def parts(db): return [db, *sorted(x for x in db.parent.iterdir() if x.name.startswith(db.name + ".") and x.is_file())]  # with .wal, .lock and the like
+def size(p): return sum(x.stat().st_size for x in p.rglob("*") if x.is_file()) if p.is_dir() else p.stat().st_size
+databases = served(); revision = pathlib.Path(str(binary) + ".git-revision")
+skills = [d / n.name for d in (pathlib.Path.home() / x for x in (".agents/skills", ".claude/skills", ".gemini/config/skills")) if d.is_dir()
+          for n in (sorted(pathlib.Path(staged).iterdir()) if os.path.isdir(staged) else [])]
+single = [binary, plist, revision, *skills]
+def room():
+    need = sum(size(x) for db in databases for x in parts(db)) + sum(size(x) for x in single if x.exists()) + size(new) + 200_000_000
+    free = shutil.disk_usage(binary.parent).free
+    if free < need: raise SystemExit(f"Not enough free disk space for the backup: {need / 1e9:.1f} GB needed at {binary.parent}, {free / 1e9:.1f} GB free; existing installation unchanged.")
+def locked(db):
+    """The lock every JITK process takes on a database: held while it is copied, so no other one is writing."""
+    f = open(f"{db}.lock", "a")
+    for _ in range(30):
+        try: fcntl.flock(f, fcntl.LOCK_EX | fcntl.LOCK_NB); return f
+        except OSError: time.sleep(1)
+    raise RuntimeError(f"Another program has {db} open; close it (an agent's own JITK, for example) and run this again")
+def back_up(folder):
+    q = lambda x: shlex.quote(str(x)); put = []
+    for i, db in enumerate(databases):
+        keep = folder / "databases" / f"{i}-{db.stem}"; keep.mkdir(parents=True)
+        with locked(db):
+            for x in parts(db): shutil.copy2(x, keep)
+        for x in keep.iterdir():
+            if x.stat().st_size != (db.parent / x.name).stat().st_size: raise RuntimeError(f"The copy of {db.parent / x.name} is not complete")
+        put.append(f'rm -f {q(db)} {q(db)}.*; cp -p "$here"/{q(keep.relative_to(folder))}/* {q(db.parent)}/')
+    for i, x in enumerate(single):
+        put.append(f"rm -rf {q(x)}")
+        if x.exists():
+            keep = folder / "program-settings-skills" / f"{i}-{x.name}"; keep.parent.mkdir(exist_ok=True)
+            shutil.copytree(x, keep) if x.is_dir() else shutil.copy2(x, keep)
+            put.append(f'cp -pR "$here"/{q(keep.relative_to(folder))} {q(x)}')
+    lines = "\n".join(put)
+    (folder / "restore.sh").write_text(f"""#!/usr/bin/env bash
+# Puts JITK back as it was when this folder was made: program, service settings, skills and databases.
+# What was written to these databases since then is lost. This folder stays, so it can be run again.
+set -euo pipefail
+here="$(cd "$(dirname "$0")" && pwd)"
+launchctl bootout {q(service)} >/dev/null 2>&1 || true
+n=0; while lsof -nP -iTCP:{port} -sTCP:LISTEN >/dev/null 2>&1; do n=$((n+1)); [ $n -lt 30 ] || {{ echo "JITK does not stop; nothing was put back." >&2; exit 1; }}; sleep 1; done
+{lines}
+n=0; until launchctl bootstrap {q(gui)} {q(plist)}; do n=$((n+1)); [ $n -lt 10 ] || {{ echo "Everything is put back, but the service did not start." >&2; exit 1; }}; sleep 1; done
+echo "JITK is put back as it was: program, service settings, skills and {len(databases)} database(s)."
+""")
+# -- end backup --
+room()
+backup = binary.parent / f"jitk-backup-{time.strftime('%Y-%m-%d-%H%M%S')}"
+run("launchctl", "bootout", service, check=False)
+try:
+    for _ in range(30):
+        if subprocess.run(["lsof", "-nP", f"-iTCP:{port}", "-sTCP:LISTEN"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode != 0: break
+        time.sleep(1)
+    else: raise RuntimeError("Existing listener did not release port")
+    backup.mkdir(mode=0o700); back_up(backup)
+    print(f"Backup made: {backup} ({len(databases)} database(s), program, service settings, skills).")
+    cfg["ProgramArguments"][1] = "shared-service"; env["JITK_MCP_WORKSPACE"] = "1"
+    for x in skills: shutil.copytree(pathlib.Path(staged) / x.name, x, dirs_exist_ok=True)
+    atomic(binary, new.read_bytes(), 0o755); atomic(plist, plistlib.dumps(cfg), 0o600)
+    run("launchctl", "bootstrap", gui, str(plist))
+    capabilities()  # liveness only: the new owner answers; otherwise roll back
+    atomic(revision, (rev + "\n").encode(), 0o600)
+    print(f"Installed and answering. To put everything back as it was before this update:\n  bash {shlex.quote(str(backup / 'restore.sh'))}")
+except BaseException:
+    if (backup / "restore.sh").is_file(): subprocess.run(["bash", str(backup / "restore.sh")], stdout=sys.stderr)
+    else:  # nothing was replaced yet
+        print(f"The backup was not completed; nothing was changed.{f' {backup} is incomplete.' if backup.exists() else ''}", file=sys.stderr)
+        run("launchctl", "bootstrap", gui, str(plist), check=False)
     try:
-        for _ in range(30):
-            if subprocess.run(["lsof", "-nP", f"-iTCP:{port}", "-sTCP:LISTEN"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode != 0: break
-            time.sleep(1)
-        else: raise RuntimeError("Existing listener did not release port")
-        cfg["ProgramArguments"][1] = "shared-service"; env["JITK_MCP_WORKSPACE"] = "1"
-        atomic(binary, new.read_bytes(), 0o755); atomic(plist, plistlib.dumps(cfg), 0o600)
-        run("launchctl", "bootstrap", gui, str(plist))
-        capabilities()  # liveness only: the new owner answers; otherwise roll back
-        print("Installed and answering.")
-    except BaseException:
-        run("launchctl", "bootout", service, check=False)
-        atomic(binary, backup.read_bytes(), 0o755); atomic(plist, original, 0o600)
-        run("launchctl", "bootstrap", gui, str(plist))
-        try:
-            capabilities()
-            print("Previous LaunchAgent and binary restored and answering.", file=sys.stderr)
-        except Exception as exc:
-            print(f"ROLLBACK NOT CONFIRMED: previous owner restored but not answering: {exc}", file=sys.stderr)
-        raise
-    atomic(pathlib.Path(str(binary) + ".git-revision"), (rev + "\n").encode(), 0o600)
+        capabilities()
+        print("Previous installation restored and answering.", file=sys.stderr)
+    except Exception as exc:
+        print(f"ROLLBACK NOT CONFIRMED: previous owner restored but not answering: {exc}", file=sys.stderr)
+    raise
 PY
 printf "\nInstalled existing Q JITK native workspace at %s. Refresh the existing gateway tool catalog; no route or credential changed.\nNext (AGENTS.md): use the actual Q JITK MCP to retrieve and resolve original evidence from the intended database; this script does not.\n" "$REV"

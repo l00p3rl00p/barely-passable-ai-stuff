@@ -297,7 +297,7 @@ fn coverage(db: &Db) -> Result<J, Fault> {
     }
     let earlier = uncarried(db, None, true).map_err(native)?;
     Ok(json!({"discoveries_on_earlier_versions": {"count": earlier.len(), "sample_ids": earlier.iter().take(SAMPLE as usize).map(|r| r[0].clone()).collect::<Vec<_>>(),
-            "meaning": "accepted for text its source no longer has; kept as history, readable by id. Submit one again with enrich if it still holds"},
+            "meaning": "accepted for text its source no longer has, has in more places than one, or that was never recorded; kept as history, readable by id. Submit one again with enrich if it still holds"},
         "active_positions": one("MATCH (n:JItem) WHERE n.active=true RETURN count(*)")?,
         "relations": one("MATCH ()-[e:JEdge]->() RETURN count(e)")?,
         "admitted_sources": one("MATCH (r:JReceipt) RETURN count(r)")?,
@@ -731,20 +731,29 @@ fn rebind_one(tx: &Tx, old_id: &str, new_id: &str, moved: &HashMap<String, Strin
     if findings.is_empty() { return Ok(None) }
 
     let (mut accepted, mut replaced, mut rewritten) = (vec![], std::collections::BTreeSet::new(), 0usize);
-    for f in &mut findings {
+    let mut held_back = HashSet::new();
+    'each: for (at, f) in findings.iter_mut().enumerate() {
         let refs = f["evidence_refs"].as_array().cloned().unwrap_or_else(|| vec![json!({"id": f["evidence_id"], "qualification": f["qualification"], "quote": f["evidence_quote"]})]);
         let cited_moved: Vec<String> = refs.iter().filter_map(|r| r["id"].as_str()).filter(|id| moved.contains_key(*id)).map(str::to_string).collect();
         if in_place && cited_moved.is_empty() { continue }
         replaced.insert(f["operation_id"].to_string());
         rewritten += 1;
-        // Every cited position must be current: moved with its source, or untouched in another.
+        // Every cited position must be current: moved with its source, or untouched in another. Carried within one
+        // unchanged source it always is; when that source changed, evidence that cannot be placed holds back the
+        // finding that rests on it, and no other.
         let mut bound = HashMap::new();
         for r in &refs {
             let cited = r["id"].as_str().unwrap_or("");
             let found = if carry.is_some() && !moved.contains_key(cited) { counterpart(tx, cited)?.map(|(to, _)| to) } else { None };
             let now = moved.get(cited).or(found.as_ref()).map(String::as_str).unwrap_or(cited);
             let row = tx.q("MATCH (n:JItem {id:$id}) RETURN n.version,n.active", vec![("id", s(now))])?;
-            let Some(v) = row.first().filter(|r| r[1] == true || carry.is_some()).and_then(|r| r[0].as_str()) else { return Ok(None) };
+            let stays = carry.is_some() && (in_place || old[2] == new[2] || row.first().is_some_and(|r| r[0] != old[2]));
+            let Some(v) = row.first().filter(|r| r[1] == true || stays).and_then(|r| r[0].as_str()) else {
+                if carry.is_none() { return Ok(None) }
+                held_back.insert(at);
+                rewritten -= 1;
+                continue 'each;
+            };
             bound.insert(cited.to_string(), (now.to_string(), v.to_string()));
         }
         let new_refs: Vec<J> = refs.iter().map(|r| { let mut r = r.clone(); r["id"] = json!(bound[r["id"].as_str().unwrap_or("")].0); r }).collect();
@@ -770,6 +779,8 @@ fn rebind_one(tx: &Tx, old_id: &str, new_id: &str, moved: &HashMap<String, Strin
             "qualification": r["qualification"], "evidence": {"source_version": version, "reference_version": versions[r["target"].as_str().unwrap_or("")], "operation_id": op, "references": new_refs}})));
     }
     if rewritten == 0 { return Ok(None) }
+    let mut at = 0;
+    findings.retain(|_| { at += 1; !held_back.contains(&(at - 1)) });
     let mut keys: Vec<J> = target_record.as_ref().and_then(|r| r["relation_keys"].as_array().cloned()).unwrap_or_default();
     if in_place {
         // Every edge of a rewritten finding is replaced, including those to evidence that did not
@@ -821,29 +832,61 @@ fn held_findings(tx: &impl Reader, key: &str) -> Result<HashSet<String>, String>
 /// Where a position now is that another reading of the same bytes retired, and how the two compare.
 /// One answer for one database: the position of the same span, else the smallest that contains it; without
 /// a span, the only one with this text, else the only one containing it; else the source itself.
-/// `None`: the position is current, or its source has other bytes now.
+/// A source that has other bytes now as well: the same choice, from where `unchanged_text` finds the position's
+/// own text. `None`: the position is current, or that text cannot be placed.
 fn counterpart(tx: &Tx, id: &str) -> Result<Option<(String, J)>, String> {
-    let rows = tx.q("MATCH (o:JItem {id:$id}),(r:JReceipt) WHERE r.sourceKey=o.sourceKey AND r.version=o.version AND o.active=false
-        RETURN o.sourceKey,o.version,o.kind,o.unitKey,o.startByte,o.endByte,o.lexical,o.name,o.locationUnit", vec![("id", s(id))])?;
+    let rows = tx.q("MATCH (o:JItem {id:$id}),(r:JReceipt) WHERE r.sourceKey=o.sourceKey AND o.active=false
+        RETURN o.sourceKey,r.version,o.kind,o.unitKey,o.startByte,o.endByte,o.lexical,o.name,o.locationUnit,o.version,o.spanHash", vec![("id", s(id))])?;
     let Some(o) = rows.first() else { return Ok(None) };
     let span = o[4].as_i64().zip(o[5].as_i64()).filter(|(a, b)| a < b);
+    let changed = o[1] != o[9];
+    if changed && o[2] == "source" { return Ok(None) } // the whole source is other text now
+    let texts = if changed { let Some(x) = other_reading(tx, o)? else { return Ok(None) }; Some(x) } else { None };
     // `group` is a stretch of text for vectors; the position proper is the document's own node.
     let new = tx.q("MATCH (n:JItem) WHERE n.sourceKey=$k AND n.version=$v AND n.active=true AND n.kind<>'group' RETURN n.id,n.kind,n.unitKey,n.startByte,n.endByte,n.lexical",
         vec![("k", s(o[0].as_str().unwrap_or(""))), ("v", s(o[1].as_str().unwrap_or("")))])?;
     let Some(source) = new.iter().find(|n| n[1] == "source") else { return Ok(None) };
     let units = || new.iter().filter(|n| n[1] != "source");
-    let mut place = json!({"kind": o[2], "unit": o[3], "span": span.map(|(a, b)| json!([a, b])), "span_unit": o[8], "text": o[6], "name": o[7]});
+    let own = texts.as_ref().and_then(|t| t.0.as_ref()).zip(span).and_then(|(t, (a, b))| t.get(a as usize..b as usize)).filter(|t| t.len() <= 400);
+    let mut place = json!({"kind": o[2], "unit": o[3], "span": span.map(|(a, b)| json!([a, b])), "span_unit": o[8], "text": o[6].as_str().or(own), "name": o[7]});
     let mut to = |n: &Vec<J>, same: bool| {
         place["now"] = json!(if same { "the same text" } else if n[1] == "source" { "the whole source: wider than what the finding was accepted for" }
             else { "a wider passage that contains what the finding was accepted for" });
         Ok(Some((n[0].as_str().unwrap_or("").to_string(), place.clone())))
     };
-    if let Some((a, b)) = span {
+    let found = match &texts {
+        // Spans count in the text only where it is the source's own bytes.
+        Some((Some(old), Some(new))) if source[4] == json!(new.len()) && span.is_none_or(|(a, b)| old.get(a as usize..b as usize).is_some_and(|t| o[10] == lifecycle_sha(t))) => {
+            let x = unchanged_text(old, new, span, o[6].as_str());
+            if x.is_none() && span.is_some() { return Ok(None) }
+            x.map(|x| (x, new))
+        }
+        _ => None,
+    };
+    if let Some((a, b)) = if changed { found.as_ref().map(|f| (f.0.now.0 as i64, f.0.now.1 as i64)) } else { span } {
         // Of equal spans, the same kind, then the innermost: document nodes are numbered from the outside in.
         let order = |n: &&Vec<J>| (n[4].as_i64().unwrap_or(0) - n[3].as_i64().unwrap_or(0), n[1] != o[2],
             std::cmp::Reverse(n[2].as_str().unwrap_or("").split('/').map(|x| x.parse::<u64>().unwrap_or(0)).collect::<Vec<_>>()));
         let around = units().filter(|n| n[3].as_i64().is_some_and(|x| x <= a) && n[4].as_i64().is_some_and(|x| x >= b)).min_by_key(order);
-        return match around { Some(n) => to(n, n[3] == o[4] && n[4] == o[5]), None => to(source, o[2] == "source") };
+        // The parser gives some positions no span, only their text: the one with exactly this text comes before a wider one.
+        if !around.is_some_and(|n| n[3] == a && n[4] == b) {
+            if let Some(text) = found.as_ref().and_then(|(_, new)| new.get(a as usize..b as usize)).or(o[6].as_str()).map(str::trim).filter(|t| !t.is_empty()) {
+                let mut same = units().filter(|n| n[3].is_null() && n[5].as_str().is_some_and(|t| t.trim() == text));
+                if let (Some(n), None) = (same.next(), same.next()) { return to(n, true) }
+            }
+        }
+        let Some(n) = around else { return if found.is_some_and(|(x, new)| !x.stands(new, 0, new.len())) { Ok(None) } else { to(source, o[2] == "source") } };
+        let (from, till) = (n[3].as_i64().unwrap_or(0), n[4].as_i64().unwrap_or(0));
+        if found.is_some_and(|(x, new)| !x.stands(new, from as usize, till as usize)) { return Ok(None) }
+        return to(n, (from, till) == (a, b));
+    }
+    if changed {
+        // Not in such a text as recorded (a PDF, or words with formatting between them): the position's recorded text, one time before and one time now.
+        let Some(text) = o[6].as_str().map(str::trim).filter(|t| !t.is_empty()) else { return Ok(None) };
+        let before = tx.q("MATCH (n:JItem) WHERE n.sourceKey=$k AND n.version=$v RETURN n.lexical", vec![("k", s(o[0].as_str().unwrap_or(""))), ("v", s(o[9].as_str().unwrap_or("")))])?;
+        if before.iter().filter(|n| n[0].as_str().is_some_and(|t| t.trim() == text)).count() != 1 { return Ok(None) }
+        let mut same = units().filter(|n| n[5].as_str().is_some_and(|t| t.trim() == text));
+        return match (same.next(), same.next()) { (Some(n), None) => to(n, true), _ => Ok(None) };
     }
     if let Some(text) = o[6].as_str().map(str::trim).filter(|t| !t.is_empty()) {
         let only = |ok: &dyn Fn(&str) -> bool| { let mut x = units().filter(|n| n[5].as_str().is_some_and(ok)); x.next().filter(|_| x.next().is_none()) };
@@ -853,10 +896,55 @@ fn counterpart(tx: &Tx, id: &str) -> Result<Option<(String, J)>, String> {
     to(source, false)
 }
 
+/// The source's text as the position's version had it and as it is now, where the parser recorded one. `None`:
+/// the same parser read both under the same settings, so `rebind_findings` has already judged its positions.
+fn other_reading(tx: &Tx, o: &[J]) -> Result<Option<(Option<String>, Option<String>)>, String> {
+    let read = |v: &J| -> Result<Option<(J, Option<String>)>, String> {
+        let rows = tx.q("MATCH (n:JNative) WHERE n.sourceKey=$k AND n.version=$v RETURN n.payload,n.sourceText", vec![("k", s(o[0].as_str().unwrap_or(""))), ("v", s(v.as_str().unwrap_or("")))])?;
+        let Some(r) = rows.first() else { return Ok(None) };
+        Ok(Some((crate::values::decode(&r[0], None)?["extractor"].clone(), r[1].as_str().map(str::to_string))))
+    };
+    Ok(match (read(&o[9])?, read(&o[1])?) { (Some(old), Some(new)) if old.0 != new.0 => Some((old.1, new.1)), _ => None })
+}
+
+/// Where an earlier version's text stands now, and what stood directly before and after it then.
+struct Place { now: (usize, usize), sides: [(char, bool); 2] }
+
+/// The character next to a text and, for a line end, whether an empty line follows: text that goes on is not
+/// the same text, although its beginning is ("5" and "50", or a paragraph with a line added).
+fn sides(text: &str, a: usize, b: usize) -> [(char, bool); 2] {
+    fn side(mut c: impl Iterator<Item = char>) -> (char, bool) { let x = c.next().unwrap_or('\n'); (x, x == '\n' && c.next().unwrap_or('\n') == '\n') }
+    [side(text[..a].chars().rev().filter(|c| *c != '\r')), side(text[b..].chars().filter(|c| *c != '\r'))]
+}
+
+impl Place {
+    /// The passage `from..till` holds the text as it stood: where the passage goes on, so did it before.
+    fn stands(&self, new: &str, from: usize, till: usize) -> bool {
+        let now = sides(new, self.now.0, self.now.1);
+        (from == self.now.0 || now[0] == self.sides[0]) && (till == self.now.1 || now[1] == self.sides[1])
+    }
+}
+
+/// The place of an earlier version's text in the current one: known when it lies before or after everything that
+/// changed, or when the text occurs once in both. Otherwise `None`: gone, or more than one place it could be.
+fn unchanged_text(old: &str, new: &str, span: Option<(i64, i64)>, lexical: Option<&str>) -> Option<Place> {
+    let once = |all: &str, text: &str| { let mut x = all.match_indices(text); x.next().filter(|_| x.next().is_none()).map(|x| x.0) };
+    let (a, b) = match span {
+        Some((a, b)) => (a as usize, b as usize),
+        None => { let text = lexical?.trim(); let a = once(old, text).filter(|_| !text.is_empty())?; (a, a + text.len()) }
+    };
+    let text = old.get(a..b).filter(|t| !t.trim().is_empty())?;
+    let least = old.len().min(new.len());
+    let head = old.bytes().zip(new.bytes()).take_while(|(x, y)| x == y).count();
+    let tail = old.bytes().rev().zip(new.bytes().rev()).take(least - head).take_while(|(x, y)| x == y).count();
+    let at = if b <= head { a } else if old.len() - a <= tail { new.len() - (old.len() - a) } else { once(old, text)?; once(new, text)? };
+    Some(Place { now: (at, at + text.len()), sides: sides(old, a, b) })
+}
+
 /// Accepted discoveries of unchanged sources that no current position holds: another parser or other
 /// settings divided the source differently. With `changed`, those of sources that have other bytes now, whose
 /// text no current position repeats exactly once. (id, source key)
-fn uncarried(tx: &impl Reader, only: Option<&[String]>, changed: bool) -> Result<Vec<Vec<J>>, String> {
+pub(crate) fn uncarried(tx: &impl Reader, only: Option<&[String]>, changed: bool) -> Result<Vec<Vec<J>>, String> {
     let (sel, p) = match only { Some(k) => (" AND n.sourceKey IN $sources", vec![("sources", source_list(k))]), None => ("", vec![]) };
     let mut held: HashMap<String, HashSet<String>> = HashMap::new();
     let mut left = vec![];
@@ -871,19 +959,21 @@ fn uncarried(tx: &impl Reader, only: Option<&[String]>, changed: bool) -> Result
     Ok(left)
 }
 
-/// Current findings that cite a retired position of an unchanged source. (holder, cited)
-fn citing_retired(tx: &impl Reader, only: Option<&[String]>) -> Result<Vec<Vec<J>>, String> {
+/// Current findings that cite a retired position of an unchanged source; with `changed`, of one that has other bytes now. (holder, cited)
+fn citing_retired(tx: &impl Reader, only: Option<&[String]>, changed: bool) -> Result<Vec<Vec<J>>, String> {
     let (sel, p) = match only { Some(k) => (" AND b.sourceKey IN $sources", vec![("sources", source_list(k))]), None => ("", vec![]) };
+    let version = if changed { "<>" } else { "=" };
     tx.rq(&format!("MATCH (a:JItem)-[e:JEdge]->(b:JItem),(r:JReceipt) WHERE e.origin='accepted-discovery' AND a.active=true AND b.active=false
-        AND r.sourceKey=b.sourceKey AND r.version=b.version{sel} RETURN DISTINCT a.id,b.id"), p)
+        AND r.sourceKey=b.sourceKey AND r.version{version}b.version{sel} RETURN DISTINCT a.id,b.id"), p)
 }
 
 /// Keeps accepted discoveries findable when a source did not change and its reading did (lifecycle.md: a
 /// projection is disposable, an accepted discovery is not). Each joins its `counterpart`; findings that cite
-/// a retired position cite its counterpart. Repeating it writes nothing.
-pub(crate) fn carry(tx: &Tx, only: Option<&[String]>) -> Result<Vec<J>, String> {
+/// a retired position cite its counterpart. Repeating it writes nothing. With `changed`, for a source whose bytes
+/// and reading both changed: what cannot be placed stays where it was accepted, and maintenance names it.
+pub(crate) fn carry(tx: &Tx, only: Option<&[String]>, changed: bool) -> Result<Vec<J>, String> {
     let mut done = vec![];
-    for r in uncarried(tx, only, false)? {
+    for r in uncarried(tx, only, changed)? {
         let (id, key) = (r[0].as_str().unwrap_or(""), r[1].as_str().unwrap_or(""));
         let Some((to, place)) = counterpart(tx, id)? else { continue };
         let moved = HashMap::from([(id.to_string(), to.clone())]);
@@ -893,7 +983,7 @@ pub(crate) fn carry(tx: &Tx, only: Option<&[String]>) -> Result<Vec<J>, String> 
         row["now"] = place["now"].clone();
         done.push(row);
     }
-    let citing = citing_retired(tx, only)?;
+    let citing = citing_retired(tx, only, changed)?;
     let mut holders: std::collections::BTreeMap<&str, HashMap<String, String>> = Default::default();
     for r in &citing {
         let (Some(a), Some(b)) = (r[0].as_str(), r[1].as_str()) else { continue };
@@ -905,9 +995,9 @@ pub(crate) fn carry(tx: &Tx, only: Option<&[String]>) -> Result<Vec<J>, String> 
 
 /// `carry` in its own transaction, opened only when there is something to do.
 pub(crate) fn carry_all(db: &Db, only: Option<&[String]>) -> Result<Vec<J>, String> {
-    if uncarried(db, only, false)?.is_empty() && citing_retired(db, only)?.is_empty() { return Ok(vec![]) }
+    if uncarried(db, only, false)?.is_empty() && citing_retired(db, only, false)?.is_empty() { return Ok(vec![]) }
     let tx = db.begin()?;
-    let done = carry(&tx, only)?;
+    let done = carry(&tx, only, false)?;
     if !done.is_empty() { tx.commit()? }
     Ok(done)
 }
