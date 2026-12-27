@@ -1,6 +1,10 @@
 //! The store schema, in one place. Used by create_database (and by admission tests) so a
 //! newly created database has exactly the tables, columns, types and primary keys of the
 //! established store. `tests::matches_reference_store` proves that against a real store copy.
+//! Architectural decision (2026-12-27): Native is the JITK-designated stored retrieval location
+//! for ingested information; reference reads the original or referenced location. KPs retain
+//! identical original identity, provenance and coordinates in either mode. JNative/JNativeChunk
+//! implement this custody role here, not a mandatory duplicate dataset or storage medium.
 use lbug::{Connection, Value};
 use serde_json::json;
 
