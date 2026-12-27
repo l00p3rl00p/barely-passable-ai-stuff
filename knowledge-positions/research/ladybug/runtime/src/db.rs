@@ -36,7 +36,7 @@ impl Db {
     /// Open an existing database. `owner` takes the established exclusive flock on `<db>.lock`
     /// (the same lock the Python owner used), so two owners can never write one file.
     pub fn open(path: &Path, owner: bool, read_only: bool) -> Result<Db, String> {
-        if !path.is_file() { return Err("Database does not exist; create it explicitly before connecting".into()) }
+        if !path.is_file() { return Err("Database does not exist; create it explicitly with: jitk-ladybug create-database NAME".into()) }
         let lock = if owner {
             let lp = PathBuf::from(format!("{}.lock", path.display()));
             let f = std::fs::OpenOptions::new().create(true).append(true).open(&lp).map_err(|e| e.to_string())?;

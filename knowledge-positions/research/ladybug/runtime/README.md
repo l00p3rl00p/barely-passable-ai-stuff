@@ -59,6 +59,8 @@ OPENSSL_ROOT_DIR=$(brew --prefix openssl@3) CARGO_TARGET_DIR=/path/to/target car
 
 Keep `CARGO_TARGET_DIR` on a persistent path so rebuilds reuse compiled dependencies.
 
+On a fresh install, create the first database with `jitk-ladybug create-database NAME`; it prints the path to put in `JITK_DB`, and refuses a name that already exists.
+
 Semantic parity needs the pinned local model. It fails rather than skips when the model is absent:
 
 ```bash

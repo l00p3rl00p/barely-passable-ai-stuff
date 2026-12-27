@@ -28,7 +28,7 @@ The output starts with `admitted` or `unchanged`. `vectors=` counts the vectors 
 
 **With Ladybug** (switch the block in `bundle.env`):
 
-- **The bundle does not create the database. The JITK Ladybug MCP server does** ([runtime](../../../research/ladybug/runtime/README.md)). Start it with `JITK_MCP_WORKSPACE=1` and call `native_create_database_ladybug` with `{"name": "my-authority", "confirm": true}`.
+- **The bundle does not create the database. The JITK Ladybug MCP server does** ([runtime](../../../research/ladybug/runtime/README.md)). Run `jitk-ladybug create-database my-authority`, or start the server with `JITK_MCP_WORKSPACE=1` and call `native_create_database_ladybug` with `{"name": "my-authority", "confirm": true}`.
 - The database name is its authority, so it must equal `JITK_AUTHORITY`.
 - Point `JITK_LADYBUG_DATABASE` at the file, by default `~/jitk/jit-ladybug/databases/my-authority/my-authority.lbdb`.
 - Stop the server while writing. Ladybug allows one owner at a time; the bundle takes the same lock as the server and refuses while it is held.

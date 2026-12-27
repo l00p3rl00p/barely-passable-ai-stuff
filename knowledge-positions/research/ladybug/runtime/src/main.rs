@@ -3,6 +3,7 @@
 //!   jitk-ladybug [mcp]                 MCP over stdio, owning JITK_DB
 //!   jitk-ladybug shared-service PORT   loopback HTTP owner (bounded drain on SIGTERM)
 //!   jitk-ladybug shared-proxy PORT     stateless stdio proxy to the owner
+//!   jitk-ladybug create-database NAME  a new, empty managed database; refuses an existing one
 //!   jitk-ladybug version | --help     version / usage; any other command prints usage and exits 2
 mod admit;
 mod db;
@@ -41,7 +42,7 @@ use std::path::PathBuf;
 fn database() -> Result<PathBuf, String> {
     if let Ok(p) = std::env::var("JITK_DB") { return Ok(PathBuf::from(p)) }
     let d = workspace::home().join("default-database");
-    std::fs::read_link(&d).or_else(|_| std::fs::read_to_string(&d).map(|s| PathBuf::from(s.trim()))).map_err(|_| "No database selected: set JITK_DB".to_string())
+    std::fs::read_link(&d).or_else(|_| std::fs::read_to_string(&d).map(|s| PathBuf::from(s.trim()))).map_err(|_| "No database selected: set JITK_DB, or create one with: jitk-ladybug create-database NAME".to_string())
 }
 
 fn port(v: Option<&String>) -> Result<u16, String> {
@@ -54,6 +55,8 @@ commands:
   mcp                     MCP over stdio, owning the database (default when no command is given)
   shared-service PORT     loopback HTTP MCP owner on 127.0.0.1:PORT (bounded drain on SIGTERM)
   shared-proxy PORT       stateless stdio proxy to the owner on PORT
+  create-database NAME    create one new, empty database under $JITK_HOME/databases; an existing
+                          one is refused and unchanged
   version                 print the server name and version
   --help                  print this help
 
@@ -92,6 +95,15 @@ fn run() -> Result<(), String> {
             let p = port(args.get(1))?;
             let path = database()?;
             service::proxy(p, &path, db::database_binding(&path)).map_err(|e| e.to_string())
+        }
+        // The same creation the MCP tool runs; typing the command is the confirmation it asks for.
+        "create-database" => {
+            let name = args.get(1).filter(|_| args.len() == 2).ok_or("Usage: jitk-ladybug create-database NAME")?;
+            let ws = workspace::Workspace::unopened();
+            ws.create(&serde_json::json!({"confirm": true, "name": name})).map_err(|e| format!("{}: {}", e.code, e.message))?;
+            let path = ws.managed_path(name).unwrap_or_default();
+            println!("Created {}\nSelect it with: JITK_DB={}", path.display(), path.display());
+            Ok(())
         }
         "--version" | "version" => { println!("{} {}", mcp::SERVER_NAME, mcp::VERSION); Ok(()) }
         "--help" | "-h" | "help" => { println!("{USAGE}"); Ok(()) }
