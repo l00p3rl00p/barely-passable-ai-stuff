@@ -33,6 +33,10 @@ For authorized physical database reconstruction without a software reinstall: `J
 
 The default database starts as `jitk-knowledge.lbdb`; the operator can choose another existing domain using `jitk-ladybug set-default NAME`. The installer never silently switches or renames an existing domain. The local command runs the installed CLI; in a shared deployment use the registered MCP connection for normal work. Use exact scoped calls for independently authorized databases and combine the evidence in the investigation.
 
+### Domain and maintenance choices
+
+Create a new named Ladybug domain/database file beside existing databases, rather than changing their schema or data. A single installation can serve many domains; review active owners, memory and file descriptors as the number grows (for example, 10–20 is not a fixed limit). For a full authorized reset, recreate only the selected domain's database file, not the installation or other databases. Keep KP-only reset/re-admission and enrichment-only reset/reconstruction distinct from this full reset; preserve original sources and durable accepted discoveries. Start/stop the selected native owner rather than unrelated owners. The [runbook](RUNBOOK.md) documents available commands; any missing selective reset or owner behavior is an implementation gap, not an instruction to invent another service.
+
 ## Current capabilities
 
 - **Native persistence and intake:** universal extractor, native Arrow emitter, deterministic KP writer, graph relationships and native proximity access. Source versions and original evidence are verified; reference and ingest modes preserve their distinct behavior. Explicit rescan of a changed mutable HTTPS source verifies the new version and reconciles evidence; ordinary scan and immutable locators still reject changed content.
