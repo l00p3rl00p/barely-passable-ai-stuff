@@ -137,6 +137,10 @@ Touch 1: 277 of 277 without a failure (257 changed, 20 with nothing to add); a s
 | `resonance` | Empty until there is recorded use |
 | `semble` | Not in the Rust reader |
 
+## In the JITK server
+
+`scan`, `rescan` and `reset_knowledge` of the Ladybug MCP server use this bundle, with the same settings; `bundle.env` says what the server sets itself. The parser settings are `$JITK_HOME/xberg.toml` there, made at the first start and never overwritten. A change applies at the next scan, without a rebuild, and each source is read again once.
+
 ## Build
 
-Needs libheif 1.19 or newer. Build with `--locked`: Xberg 1.1.0 needs ZIP 8.6.0 and the older extractor ZIP 9.x, and `Cargo.lock` holds that pairing. In the workflow, keep the four cache paths as they are: another list is another cache.
+No system library is needed: HEIC photos, which need libheif, are left out. Build with `--locked`: Xberg 1.1.0 needs ZIP 8.6.0 although it also accepts 9.x, and `Cargo.lock` holds it. The same holds for the JITK runtime, which includes this bundle. In the workflow, keep the four cache paths as they are: another list is another cache.

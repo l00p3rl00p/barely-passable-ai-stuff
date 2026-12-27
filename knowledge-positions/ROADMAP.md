@@ -8,6 +8,22 @@ title: "Roadmap"
 
 The technical means by which Knowledge Positions intends to achieve its [mission](MISSION.md). The [architecture](ARCHITECTURE.md) defines the high-level design; the [environment](ENVIRONMENT.md) describes the actual implementation; the [runbook](RUNBOOK.md) explains how humans use it today. This roadmap describes planned engineering work and its validation.
 
+## What the earlier extractor did and the Universal Bundle does not — 2026-12-27
+
+Scan uses the [Universal Bundle](languages/rust/universal-extractor/README.md) alone. The earlier extractor, reader and row writer left the runtime; `ad0d671` is the last commit that has them (`git show ad0d671:<file>`). "Setting" says whether the bundle can give it back by configuration.
+
+| Lost | Why it was useful | Where it is at `ad0d671` | Setting |
+|---|---|---|---|
+| A position for every syntax node (call, argument, literal) | Exact code questions below function level; base for a native tree query | `languages/rust/extractor`, `units` in `research/ladybug/runtime/src/admit.rs` | No. The bundle gives functions, classes, modules and code groups with their full span |
+| Pictures and unknown binary files as a source with its checksum only | A folder scan reported them as held; now each is an honest failure and the scan ends `partial` | `OPAQUE` in `admit.rs` | Not checked: Xberg can read pictures with OCR, which this build leaves out |
+| Damage check on every repeat scan: hashes, spans, chunks and edges, missing edges restored | Damage showed at once | `verify_unchanged`, `replay` in `admit.rs` | No. Focus Scan, `verify` and `maintain` find damage; a missing containment edge is reported, not restored |
+| A discovery inside a changed block stays behind for review | A function can mean something else when its neighbours change; now it follows the unchanged function | `identities` in `maintain.rs` counts one parser level more than the bundle has | No, a small change |
+| A position for every XML part of an Office file, grouped by block | Evidence from styles, headers and single cells; the bundle gives the text and tables of the document | `languages/rust/extractor/extract.rs`, `office_groups` in `native_text.rs` | Not checked |
+| Bound on one very deeply nested file (`JITK_LADYBUG_MAX_POSITIONED_BYTES`) | Memory stayed bounded | `positioned_bytes` in `admit.rs` | Not checked: Xberg has its own limits |
+| Reading again what the reference mode before 0.6 stored | Such a source had no stored parser output | `reparse` in `tools.rs` | Not needed: scan the source again |
+
+Also open with the bundle: the first scan downloads Xberg's embedding model from Hugging Face. Without that access a scan of one small file failed after 230 s; with `HF_HUB_OFFLINE=1` at once. Whether a setting can point it to the Model2Vec copy JITK already has was not checked.
+
 ## Priority defect — public source retrieval (2026-12-06)
 
 **JITK-PUB-001 — mission-blocking; portfolio owner approved immediate correction.** Remove the mandatory per-public-host provisioning gate from ordinary public HTTPS acquisition. It has prevented admission of 185 Atlassian reference URLs and 20 primary references. Fix the acquisition boundary, not the source list. Existing protected provider integrations remain separately authorized. Do not weaken existing operational protections while replacing the gate.
