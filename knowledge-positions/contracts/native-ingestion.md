@@ -14,7 +14,7 @@ For the full newcomer explanation, architecture and runtime diagrams, Knowledge 
 
 ## Purpose and scope
 
-JITK makes existing information available for discovery, retrieval and intelligent use. Original sources are authoritative; database representations are reconstructable projections. This contract describes native ingestion when an application uses a Scanner and a destination-specific Neuron Connector. It does not make ingestion infrastructure a requirement of the standalone Knowledge Positions SDK.
+JITK makes existing information available for discovery, retrieval and intelligent use. Original sources are authoritative; database representations are reconstructable projections. This contract describes native ingestion when an application uses a Scanner and a Neuron Connector. It does not make ingestion infrastructure a requirement of the standalone Knowledge Positions SDK.
 
 ## Architecture
 
@@ -24,11 +24,11 @@ Scanner ────────> Neuron Connector ────────> KP 
 ```
 
 - **Scanner:** universal, destination-independent. Scans sources, parses using established native parsers and supplies everything the parser produces.
-- **Neuron Connector:** destination-specific. The emitter itself, not a container for a separate mapper, writer or receiver. Emits every supplied observation losslessly in an interoperable representation; emission is a logical information boundary, not an obligatory persistence operation.
+- **Neuron Connector:** shared lossless emission boundary. The emitter itself, not a container for a separate mapper, writer or receiver. Emits every supplied observation losslessly in an interoperable representation; emission is a logical information boundary, not an obligatory persistence operation.
 - **KP Writer:** constructs the common OKF-compatible Knowledge Positions from all emitted results and persists them through native storage operations.
 - **Storage:** stores information using its native capabilities and acknowledges its own writes.
 
-Different destinations can use different Neuron Connectors with the same Scanner. The calling host may supply a file, collection of sources, directory, repository or configured full-source scope through the same scan entry point; native watchdogs or host write events can aggregate/deduplicate requests without an LLM. The scanner accepts the requested source scope and faithfully parses it, rather than investigating which knowledge positions a consumer changed. Batch/scope selection belongs to the application; it is not a new ingestion stage.
+The JITK bundle shares Access, Parse, Emit and KP construction before the destination-specific native write at Touch 0. Where a native serialization interface differs, adapt only the persistence boundary; do not change the supplied observations or canonical KP construction. The calling host may supply a file, collection of sources, directory, repository or configured full-source scope through the same scan entry point; native watchdogs or host write events can aggregate/deduplicate requests without an LLM. The scanner accepts the requested source scope and faithfully parses it, rather than investigating which knowledge positions a consumer changed. Batch/scope selection belongs to the application; it is not a new ingestion stage.
 
 ## Universal Access — source-facing boundary
 
@@ -83,6 +83,8 @@ Use the destination's established efficient native write mechanisms. Do not intr
 ## Knowledge Positions boundary
 
 **Emit is not persistence.** The KP Writer MUST construct OKF-compatible Knowledge Positions from the collective results of all applicable emitters for the source or independently complete unit. Construction may take place in memory or through lossless streaming/batching. Collectively the resulting KPs MUST preserve every supplied value, type, structure, order, relation, coordinate, diagnostic and metadata item; retain unmapped information in `Other`, an equivalent native representation or a verified lossless reference. Persist the constructed KPs using the destination's native operations; a second native write, intermediate persisted parser output, parallel write of the same information, or duplicate dataset is NOT required. If native storage requires fragments, these belong to the same logical representation and must not duplicate its payload. An independently requested native-only retention outcome is a separate use case, not a prerequisite to KP admission. The KP Enricher and Maintainer operate independently after acknowledged Touch 0.
+
+The intended result is the same canonical KPs for the same original source/version and coordinates whether referenced or ingested, and across destinations. Custody selection changes only where original evidence is retrieved. For a destination that cannot represent or retrieve part of the shared result, explicitly report the unsupported capability and affected information; do not claim full preservation or silently change the common record. JITK's own implementation aims to realize all applicable benefits; partial implementations of the framework are possible but must identify their limitations. A storage configuration or safely isolated schema is preferred to an additional code path.
 
 ### Concurrent source processing
 
