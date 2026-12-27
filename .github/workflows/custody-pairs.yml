@@ -19,6 +19,7 @@ jobs:
       JITK_LADYBUG_DATABASE: /tmp/experiment16.lbdb
       JITK_VECTOR_SPACE: experiment17-potion-base-8m
       JITK_STORAGE: ladybug
+      RUST_LOG: 'custody_pairs=trace,jitk_ladybug_writer=trace,jitk_knowledge_writer=trace'
       OLLAMA_API_KEY: ollama-placeholder
     steps:
       - uses: actions/checkout@v4
@@ -51,7 +52,7 @@ jobs:
               mkdir -p "$EXPERIMENT17_EVIDENCE"
               rm -f "$JITK_LADYBUG_DATABASE" "$JITK_LADYBUG_DATABASE.wal"
               xz -dc "$fixture" > "$JITK_LADYBUG_DATABASE"
-              /tmp/xberg-probe/target/release/examples/custody_pairs "$source" "$mode" | tee "$EXPERIMENT17_EVIDENCE/measurements.txt"
+              /tmp/xberg-probe/target/release/examples/custody_pairs "$source" "$mode" 2> >(tee "$EXPERIMENT17_EVIDENCE/trace.log" >&2) | tee "$EXPERIMENT17_EVIDENCE/measurements.txt"
               cp "$JITK_LADYBUG_DATABASE" "$EXPERIMENT17_EVIDENCE/database.lbdb"
             done
             for file in constructed-ids.json constructed-kps.txt ladybug-readback.txt native-readback.txt; do
