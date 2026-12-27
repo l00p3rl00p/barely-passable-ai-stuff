@@ -1,5 +1,7 @@
 # Quick Start
 
+**Contributing to JITK? Read the [contribution guide](CONTRIBUTING.md) first.**
+
 ## Looking for Knowledge Positions or JITK?
 
 **JITK Release 1 — Ladybug 0.6.32.** The standard installer now selects the released package from main. On macOS/Linux, install Git, Rust (cargo), and the platform C/C++ build tools first. Run the one normal command below; choose **1 (Upgrade — preserve existing databases and configuration)**. No release key, branch or commit selection is required. On an existing 0.6.32 installation, this is a same-version reinstall. See the [Release 1 record](https://github.com/l00p3rl00p/barely-passable-ai-stuff/blob/main/knowledge-positions/RELEASE-1.md).
