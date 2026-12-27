@@ -1,0 +1,65 @@
+name: Xberg paired custody experiment
+on:
+  push:
+    branches: [codex/experiment-custody-pairs]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  experiment:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      CARGO_TARGET_DIR: /tmp/xberg-probe/target
+      CARGO_PROFILE_RELEASE_LTO: 'off'
+      CARGO_PROFILE_RELEASE_CODEGEN_UNITS: '16'
+      JITK_AUTHORITY: experiment16
+      JITK_PARSER: xberg-1.1.0
+      JITK_OKF_FRONTMATTER: 'type: Document'
+      JITK_LADYBUG_DATABASE: /tmp/experiment16.lbdb
+      JITK_VECTOR_SPACE: experiment17-potion-base-8m
+      JITK_STORAGE: ladybug
+      OLLAMA_API_KEY: ollama-placeholder
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache/restore@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            /tmp/xberg-probe/target
+            /tmp/xberg-probe/Cargo.lock
+          key: universal-bundle-v2-Linux-d551a17b095c21818eae1f97742e9e8a068f98ee
+      - name: Build actual Xberg bundle experiment
+        run: |
+          time cargo build --release --manifest-path knowledge-positions/languages/rust/universal-extractor/Cargo.toml --example custody_pairs
+      - name: Run paired writes and inspect native files
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/experiment16 "$RUNNER_TEMP/custody"
+          cp knowledge-positions/research/paper-2.md /tmp/experiment16/paper-2.md
+          pdf=$(find knowledge-positions -type f -iname '*.pdf' -size -2M -print -quit)
+          test -n "$pdf"
+          cp "$pdf" /tmp/experiment16/sample.pdf
+          export JITK_PARSER_CONFIG="$GITHUB_WORKSPACE/knowledge-positions/languages/rust/universal-extractor/xberg.toml"
+          fixture="$GITHUB_WORKSPACE/knowledge-positions/languages/rust/universal-extractor/tests/experiment16.lbdb.xz"
+          cd /tmp/experiment16
+          for source in paper-2.md sample.pdf; do
+            sha256sum "$source"
+            for mode in ingest reference; do
+              export EXPERIMENT17_EVIDENCE="$RUNNER_TEMP/custody/$source-$mode"
+              mkdir -p "$EXPERIMENT17_EVIDENCE"
+              rm -f "$JITK_LADYBUG_DATABASE" "$JITK_LADYBUG_DATABASE.wal"
+              xz -dc "$fixture" > "$JITK_LADYBUG_DATABASE"
+              /tmp/xberg-probe/target/release/examples/custody_pairs "$source" "$mode" | tee "$EXPERIMENT17_EVIDENCE/measurements.txt"
+              cp "$JITK_LADYBUG_DATABASE" "$EXPERIMENT17_EVIDENCE/database.lbdb"
+            done
+            for file in constructed-ids.json constructed-kps.txt ladybug-readback.txt native-readback.txt; do
+              if cmp -s "$RUNNER_TEMP/custody/$source-ingest/$file" "$RUNNER_TEMP/custody/$source-reference/$file"; then echo "$source $file IDENTICAL"; else echo "$source $file DIFFERENT"; fi
+            done
+          done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: custody-pair-evidence
+          path: ${{ runner.temp }}/custody
