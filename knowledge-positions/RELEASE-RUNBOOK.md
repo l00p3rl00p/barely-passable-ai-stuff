@@ -10,13 +10,13 @@
 
 ## Installation choices
 
-Adjust only the repository/clone location and selected Git revision or package version to match your setup. Use the same MCP service, configuration and storage locations.
+Adjust only the repository/clone location and selected Git revision or package version to match your setup. Replace `<YOUR_REPOSITORY_PATH>` with the absolute path to your existing local Git clone (not your home directory). If already inside the clone, use `git rev-parse --show-toplevel` to find it. Verify `git remote get-url origin` identifies the intended repository. Do not paste terminal prompts or output. Do not record personal filesystem paths, credentials or tokens in the runbook. Use the same MCP service, configuration and storage locations.
 
 ### Option 1 — Build locally and install
 
 ```bash
-cd ~/Developer/GitHub/barely-passable-ai-stuff
-git fetch origin fix/rust-kp-read-mcp
+cd "<YOUR_REPOSITORY_PATH>" || exit 1
+git fetch origin fix/rust-kp-read-mcp:refs/remotes/origin/fix/rust-kp-read-mcp && \
 git show origin/fix/rust-kp-read-mcp:knowledge-positions/research/ladybug/runtime/connect-chatgpt.sh | bash -s -- "$PWD"
 ```
 
@@ -25,8 +25,8 @@ Use the established local compilation and installation command above. Select the
 ### Option 2 — Install the prebuilt GitHub package
 
 ```bash
-cd ~/Developer/GitHub/barely-passable-ai-stuff
-git fetch origin release
+cd "<YOUR_REPOSITORY_PATH>" || exit 1
+git fetch origin release:refs/remotes/origin/release && \
 WORKFLOW=jitk-release.yml bash <(git show origin/release:knowledge-positions/research/ladybug/runtime/upgrade-q-jitk-workspace.sh) "$PWD" release 4f20974a9f927ea7fc6140784813e8bd6df2ecc2
 ```
 
