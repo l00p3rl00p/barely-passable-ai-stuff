@@ -336,6 +336,7 @@ pub fn search(db: &Db, a: &J) -> Done {
         let view = crate::graph::traverse(db, query, &J::Object(f))?;
         for i in view["ids"].as_array().into_iter().flatten() { fuse.accept(i.as_str().unwrap_or(""), 1.0, "graph", None, None) }
         for l in view["coverage"]["limitations"].as_array().into_iter().flatten() { limitations.push(l.as_str().unwrap_or("").into()) }
+        graph_view = view;
     } else {
         for m in &methods {
             if matches!(m.as_str(), "lexical" | "fuzzy" | "token_overlap") {
