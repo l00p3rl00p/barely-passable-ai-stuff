@@ -394,17 +394,14 @@ trait Reader { fn rq(&self, query: &str, params: Vec<(&str, Value)>) -> Result<V
 impl Reader for Db { fn rq(&self, query: &str, params: Vec<(&str, Value)>) -> Result<Vec<Vec<J>>, String> { self.q(query, params) } }
 impl Reader for Tx<'_> { fn rq(&self, query: &str, params: Vec<(&str, Value)>) -> Result<Vec<Vec<J>>, String> { self.q(query, params) } }
 
-/// Kit.store_observations for one source. Both storage modes store the complete native parser
-/// observation once, as typed chunks (native-typed-v1): contracts/native-ingestion.md:32 "If the
-/// scanner supplies ten properties, all ten must reach storage" and "Do not substitute ... original
-/// source copies for information lost". Reference mode differs only in what it records about the
-/// original: its locator (`url`) and the stable observation digest, so resolve still reads and
-/// verifies the original. Rows written before this change (external-reference-v1, no stored
-/// observation) keep their reader branch.
+/// Ingestion retains native observation and text; reference retains locator and stable digest.
+/// Both modes write the same KP coordinates and values.
 fn store_observation(tx: &Tx, id: &str, key: &str, version: &str, raw: &[u8], obs: &Observation, reference: Option<&str>) -> Result<(), String> {
     tx.q("MATCH (c:JNativeChunk) WHERE c.observationId=$id DELETE c", vec![("id", s(id))])?;
     tx.q("MATCH (n:JNative) WHERE n.id=$id DELETE n", vec![("id", s(id))])?;
-    let (meta, text) = {
+    let (meta, text) = if let Some(url) = reference {
+        (json!({"storage": "external-reference-v1", "url": url, "parser": obs.parser, "extractor": PARSER, "stable_sha256": obs.stable_digest()}), None)
+    } else {
         let text = if obs.has_text() { Some(obs.text(raw)) } else { None };
         let mut supplied = obs.supplied();
         let digest = sha(&dump(&supplied));
@@ -447,11 +444,7 @@ fn store_observation(tx: &Tx, id: &str, key: &str, version: &str, raw: &[u8], ob
         // parser: this observation's parser identity (PARSER, or opaque when the extractor has no
         // parser for the format); extractor: the pinned extractor that produced it. A later
         // extractor pin re-admits the source (admit_one's unchanged check).
-        let mut meta = json!({"storage": "native-typed-v1", "sha256": digest, "count": n, "parser": obs.parser, "extractor": PARSER});
-        // Reference mode: the external locator and stable digest are recorded beside the stored
-        // observation (metadata about the original, not a replacement for any supplied value).
-        if let Some(url) = reference { meta["url"] = json!(url); meta["stable_sha256"] = json!(obs.stable_digest()); }
-        (meta, text)
+        (json!({"storage": "native-typed-v1", "sha256": digest, "count": n, "parser": obs.parser, "extractor": PARSER}), text)
     };
     tx.q("CREATE (n:JNative {id:$id, sourceKey:$k, version:$v, payload:$p, sourceText:$t})",
         vec![("id", s(id)), ("k", s(key)), ("v", s(version)), ("p", value_list(encode(&meta, None))), ("t", opt_s(text.as_deref()))])?;
