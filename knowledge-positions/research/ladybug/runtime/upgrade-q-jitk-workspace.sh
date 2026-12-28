@@ -151,11 +151,28 @@ try:
     stop_mcp()
     cfg["ProgramArguments"][1] = "shared-service"
     env["JITK_MCP_WORKSPACE"] = "1"
+    # Bind universal Read to the already authorized native MCP, not a database handle.
+    # Leave explicitly installed alternate provider settings untouched; reuse the
+    # existing owner credential file rather than copying its secret into the plist.
+    local_mcp = f"http://127.0.0.1:{port}/mcp"
+    env.setdefault("LADYBUG_MCP_URL", local_mcp)
+    if env["LADYBUG_MCP_URL"] == local_mcp:
+        env.setdefault("LADYBUG_MCP_TOKEN_FILE", env["JITK_READ_MCP_TOKEN_BASE"] + ".mcp-token")
+        env.setdefault("LADYBUG_MCP_HEADERS_JSON", json.dumps({"X-JITK-Database-Binding": binding}))
     replaced = True
     atomic(binary, new.read_bytes(), 0o755)
     atomic(plist, plistlib.dumps(cfg), 0o600)
     run("launchctl", "bootstrap", gui, str(plist))
     capabilities()
+    # Verify the universal command is installed and its actual selected native MCP
+    # answers a read. This requires no database mutation or retrieval fixture data.
+    discovered = call(2, "tools/call", {"name": "read_capabilities", "arguments": {"storage": "ladybug"}})
+    assert not discovered.get("isError"), "Universal Read capability discovery failed"
+    native_tools = discovered.get("structuredContent", {}).get("tools", [])
+    assert any(t.get("name") == "search_ladybug" for t in native_tools), "Native search is not discoverable"
+    routed = call(3, "tools/call", {"name": "read", "arguments": {"storage": "ladybug", "tool": "capabilities_ladybug", "arguments": {}}})
+    assert not routed.get("isError"), "Universal Read could not invoke the native MCP"
+    assert routed.get("structuredContent", {}).get("outcome") == "completed", "Native MCP capability receipt missing"
     atomic(revision, (rev + "\n").encode(), 0o600)
     for x in skills: shutil.copytree(pathlib.Path(staged) / x.name, x, dirs_exist_ok=True)
     print("Installed existing MCP; database files and independent processes untouched.")

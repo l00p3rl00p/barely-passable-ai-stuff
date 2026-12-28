@@ -17,15 +17,17 @@ Both tools are exposed on the existing MCP. They are dispatched before any nativ
 Set the existing `JITK_STORAGE` name and configure each provider's MCP endpoint using environment settings on the owner, not tool arguments. For a storage named `example`, use:
 
 - `EXAMPLE_MCP_URL`: its actual stateless Streamable HTTP MCP URL.
-- `EXAMPLE_MCP_TOKEN` (or the existing `EXAMPLE_TOKEN`): optional bearer token.
+- `EXAMPLE_MCP_TOKEN` (or the existing `EXAMPLE_TOKEN`): optional bearer token. Alternatively use `EXAMPLE_MCP_TOKEN_FILE` to read the existing owner-only credential file without copying the token into configuration.
 - `EXAMPLE_MCP_HEADERS_JSON`: optional owner-configured string headers required by that MCP's own authorization/binding protocol.
 - `EXAMPLE_MCP_READ_TOOLS`: optional comma-separated native read tool names explicitly approved by the host when the MCP does not declare a read-only annotation. Explicitly non-read-only or destructive tools are refused.
 
-The existing OmniGraph writer connection already uses `OMNIGRAPH_MCP_URL` and `OMNIGRAPH_TOKEN`. The Ladybug MCP must likewise be addressed through its actual MCP endpoint and authorization/binding headers, never through a database handle. Keep credentials outside this document and out of caller payloads. Configure an existing authorized provider; do not create another storage instance.
+The existing OmniGraph writer connection already uses `OMNIGRAPH_MCP_URL` and `OMNIGRAPH_TOKEN`. The Ladybug MCP must likewise be addressed through its actual MCP endpoint and authorization/binding headers, never through a database handle. Keep credentials outside this document and out of caller payloads. Configure an existing authorized provider; do not create another storage instance. The existing Q upgrade hook configures the Ladybug endpoint from its installed LaunchAgent port and reuses its existing token file and binding header, adds no service, and verifies a native MCP receipt through universal Read before accepting the upgrade.
 
 ## Acceptance
 
-- Discover the actual native tool inventory for Ladybug and OmniGraph separately.
+The handoff at commit `0059b6fce53c040a53b4b1eb2f009a014375580e` is preserved as executable MCP requests in [tests/fixtures/universal-read-handoff-calls.json](tests/fixtures/universal-read-handoff-calls.json): twelve reconstructed search calls and one direct Resonance activation. The three vector requests use the actual advertised `vector_metric` input rather than the reconstructed `metric` spelling. The earlier elapsed times, KPs and outcomes are baseline evidence, not a new runtime acceptance. The native graph algorithm discovery is on the provider's neighbors schema; the old hybrid is not Combinatrix.
+
+- Discover the actual native tool inventory for Ladybug and OmniGraph separately. `read_capabilities` returns authorized read tools and the complete native tool inventory; discovery alone does not make an unapproved command callable.
 - Invoke each already-proven retrieval call using its exact native MCP tool name and arguments through universal Read.
 - Switch the storage selector and use that provider's actual native tool schemas. Do not translate one provider's command or substitute another algorithm.
 - Compare direct native MCP results with the universal Read results on the same scope and inputs, including native errors.

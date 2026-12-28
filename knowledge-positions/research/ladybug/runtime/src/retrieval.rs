@@ -59,7 +59,10 @@ impl Provider {
         if !matches!(uri.scheme(),"http"|"https") || uri.host_str().is_none() || !uri.username().is_empty() || uri.password().is_some() || uri.fragment().is_some() {
             return Err(format!("{prefix}_MCP_URL must be an HTTP(S) MCP endpoint without embedded credentials or fragment"));
         }
-        let token = get("MCP_TOKEN").or_else(||get("TOKEN")).map(|v|v.trim().to_owned());
+        let token = match get("MCP_TOKEN").or_else(||get("TOKEN")) {
+            Some(v) => Some(v.trim().to_owned()),
+            None => get("MCP_TOKEN_FILE").map(|path| owner_token(&path)).transpose()?,
+        };
         let mut headers = Vec::new();
         if let Some(raw)=get("MCP_HEADERS_JSON") {
             let map: std::collections::BTreeMap<String,String> = serde_json::from_str(&raw).map_err(|_|format!("{prefix}_MCP_HEADERS_JSON must be a JSON object of string headers"))?;
@@ -117,7 +120,7 @@ impl Provider {
     /// whose provider does not advertise readOnlyHint. No caller can grant itself
     /// arbitrary mutation tools, and universal router tools cannot recursively call themselves.
     fn is_read(&self, t: &J) -> bool {
-        t["name"].as_str().is_some_and(|name|!NAMES.contains(&name)
+        t["name"].as_str().is_some_and(|name|!is_router_tool(t)
             && t["annotations"]["readOnlyHint"] != false
             && t["annotations"]["destructiveHint"] != true
             && (self.allowed.contains(name) || t["annotations"]["readOnlyHint"] == true))
@@ -126,7 +129,8 @@ impl Provider {
     fn discover(&mut self) -> Result<J,String> {
         let tools=self.advertised()?;
         let reads=tools.iter().filter(|t|self.is_read(t)).cloned().collect::<Vec<_>>();
-        Ok(json!({"storage":self.name,"tools":reads,"management":"Native tool names and inputSchema are returned unchanged. A missing read-only annotation may require host authorization via the provider MCP_READ_TOOLS setting."}))
+        Ok(json!({"storage":self.name,"tools":reads,"native_tools":tools,
+            "management":"Native tool names and inputSchema are returned unchanged. tools lists authorized read tools; native_tools lists the actual provider inventory, not a grant to invoke it. A missing read-only annotation may require host authorization via the provider MCP_READ_TOOLS setting."}))
     }
 
     fn read(&mut self, name: &str, args: J) -> Result<J,String> {
@@ -138,6 +142,29 @@ impl Provider {
         // provider's exact advertised MCP command with the caller's exact JSON object.
         self.rpc("tools/call",call_params(name,args))
     }
+}
+
+/// Read an existing owner-managed credential; never copy it into a plist, logs
+/// or tool arguments. No storage file is opened by universal Read.
+fn owner_token(path: &str) -> Result<String,String> {
+    use std::{io::Read, os::unix::fs::{OpenOptionsExt, MetadataExt, PermissionsExt}};
+    let file=std::fs::OpenOptions::new().read(true).custom_flags(libc::O_NOFOLLOW).open(path)
+        .map_err(|_|"Cannot open configured owner MCP token file")?;
+    let md=file.metadata().map_err(|_|"Cannot examine configured owner MCP token file")?;
+    if !md.is_file() || md.uid()!=unsafe{libc::getuid()} || md.permissions().mode() & 0o077 != 0 || md.len()>4096 {
+        return Err("Configured MCP token file must be an owner-only regular file".into());
+    }
+    let mut token=String::new();
+    file.take(4096).read_to_string(&mut token).map_err(|_|"Cannot read configured owner MCP token file")?;
+    let token=token.trim();
+    if token.is_empty() || token.chars().any(|c| matches!(c,'\r'|'\n')) {return Err("Invalid configured MCP token file".into());}
+    Ok(token.to_owned())
+}
+
+/// Refuse our own router schemas, rather than reserving arbitrary native tool
+/// names. A selected provider may legitimately expose a tool called "read".
+fn is_router_tool(t: &J) -> bool {
+    tools().iter().any(|ours| t["name"]==ours["name"] && t["inputSchema"]["properties"]==ours["inputSchema"]["properties"])
 }
 
 fn call_params(name: &str, args: J) -> J { json!({"name":name,"arguments":args}) }
@@ -212,6 +239,25 @@ mod tests {
     fn exact_provider_payload_is_not_interpreted() {
         let args=json!({"query":"literal","options":{"threshold":0.7},"scope":{"project":"p"}});
         assert_eq!(call_params("any_provider_tool",args.clone()),json!({"name":"any_provider_tool","arguments":args}));
+    }
+    #[test]
+    fn handoff_calls_are_forwarded_without_provider_specific_translation() {
+        let fixture:J=serde_json::from_str(include_str!("../tests/fixtures/universal-read-handoff-calls.json")).unwrap();
+        let calls=fixture["calls"].as_array().unwrap();
+        assert_eq!(calls.len(),13);
+        for call in calls {
+            let args=&call["arguments"];
+            let name=args["tool"].as_str().unwrap();
+            let body=call_params(name,args["arguments"].clone());
+            assert_eq!(body["name"],args["tool"]);
+            assert_eq!(body["arguments"],args["arguments"]);
+            assert!(body.get("storage").is_none());
+        }
+    }
+    #[test]
+    fn native_read_name_is_not_reserved() {
+        assert!(is_router_tool(&tools()[1]));
+        assert!(!is_router_tool(&json!({"name":"read","inputSchema":{"properties":{"id":{"type":"string"}}}})));
     }
     #[test]
     fn native_result_and_error_are_not_rewritten() {
