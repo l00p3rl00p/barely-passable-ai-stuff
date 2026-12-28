@@ -2,7 +2,11 @@
 
 ## Operating rules
 
-Build once. Reuse successful results. Automate the process. Resume at the failed step. Don't duplicate work.
+- Build once.
+- Reuse successful results.
+- Automate the process.
+- Resume at the failed step.
+- Avoid duplicate work.
 
 ## Release steps
 
@@ -24,7 +28,7 @@ If a step fails, resume at that step. Do not rebuild unchanged binaries or trans
 - Keep application fixes in development.
 - Set the same version in `research/ladybug/runtime/Cargo.toml`, `implementation.json`, Cargo.lock and package/formula metadata.
 - Reconcile and commit lockfiles; build with `--locked`.
-- The runtime build.rs checks version consistency.
+- Use the runtime build.rs version consistency check.
 - Retain earlier candidates; use the next RC number for changed application code and stable tags only after functional acceptance.
 
 ### 2. Build and test
@@ -44,19 +48,20 @@ If a step fails, resume at that step. Do not rebuild unchanged binaries or trans
 - Reuse the existing in-place installer configuration, service and model artifacts; adapt package consumption in development if needed, not on the user's machine.
 
 ### 4. Install and use
-- On the matching macOS runner, configure the existing repository as the tap tracking the release branch and execute the exact intended human Homebrew command through the normal authenticated asset path.
+- Configure the existing repository on the matching macOS runner as the tap tracking the release branch and execute the exact intended human Homebrew command through the normal authenticated asset path.
 - Do not preload a cache to bypass that path.
 - Verify installed version, linked dependencies, MCP startup and a minimal native scan/read using the existing acceptance harness and pinned model.
 - Enable native tracing at startup and verify the intended endpoint and trace controls.
-- For upgrades preserve existing databases, credentials, registrations, service and configuration; verify version selection and storage compatibility for rollback.
-- No duplicate service or silent storage reset.
+- Preserve existing databases, credentials, registrations, service and configuration during upgrades; verify version selection and storage compatibility for rollback.
+- Avoid duplicate services and silent storage resets.
 - Reuse previous acceptance evidence where the tested boundary is unchanged.
 - Measure installation and native operation time separately from build, queue and infrastructure overhead.
 
 ### 5. Deliver
 - Record the exact tested tap setup (if required) and Homebrew command, version, source commit, release asset/checksum, workflow evidence, measured installation time and disposition in the release record.
 - Only declare READY TO INSTALL after the actual installation path and operational check pass.
-- Installation agents execute the tested command and configure only; no application code, compilation or new services. A failed candidate remains an attempt; fix the failing step and reuse valid work.
+- Restrict installation agents to executing the tested command and configuring the installation; prohibit application code changes, compilation and new services.
+- Retain failed candidates as attempts; fix the failing step and reuse valid work.
 
 ### Repository migration
 - Move the release runbook, candidate records, version metadata, lockfiles, existing installer and acceptance harness, formulas and release workflow logic with JITK.
@@ -66,7 +71,7 @@ If a step fails, resume at that step. Do not rebuild unchanged binaries or trans
 - Consolidate the build, package and install acceptance into one release entrypoint (reusable workflows are fine); remove superseded duplicate release triggers only after the replacement is verified.
 - Do not remove ordinary CI or historical evidence.
 - Run the same Homebrew acceptance against the new repository location; reuse the existing binary if unchanged.
-- No new tap repository is required.
+- Reuse the existing repository as the tap.
 
 ## Existing implementation
 
