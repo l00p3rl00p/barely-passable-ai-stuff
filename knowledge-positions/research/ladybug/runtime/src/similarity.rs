@@ -41,7 +41,7 @@ pub fn similarity(query: &str, candidate: &str, method: &str) -> f64 {
     let (q, c) = (terms(query), terms(candidate));
     if q.is_empty() || c.is_empty() { return 0.0 }
     if method == "token_overlap" {
-        return q.intersection(&c).count() as f64 / q.union(&c).count() as f64;
+        return jitk_universal_extractor::resonance_capabilities::jaccard(&q,&c);
     }
     let cs: Vec<Vec<char>> = c.iter().map(|x| x.chars().collect()).collect();
     let sum = pysum(q.iter().map(|a| {
@@ -101,73 +101,11 @@ pub fn similarity_hits(db: &Db, query: &str, method: &str, options: &J, limit: u
 
 // ---------------------------------------------------------------- resonance
 
-/// Days since 1970-01-01 for an ISO date "YYYY-MM-DD" (proleptic Gregorian).
-fn days(iso: &str) -> Option<i64> {
-    let mut p = iso.splitn(3, '-');
-    let (y, m, d): (i64, i64, i64) = (p.next()?.parse().ok()?, p.next()?.parse().ok()?, p.next()?.parse().ok()?);
-    if !(1..=12).contains(&m) || !(1..=31).contains(&d) { return None }
-    let y2 = if m <= 2 { y - 1 } else { y };
-    let era = y2.div_euclid(400);
-    let yoe = y2 - era * 400;
-    let doy = (153 * (if m > 2 { m - 3 } else { m + 9 }) + 2) / 5 + d - 1;
-    let doe = yoe * 365 + yoe / 4 - yoe / 100 + doy;
-    Some(era * 146097 + doe - 719468)
-}
-
-/// Resonance activation (Kit.activation with verify=False): recorded learned use only.
-/// Score = max over matching cues of log(sum n/sqrt(1+elapsed_days)) + log(cosine(cue, query)).
 pub fn resonance_hits(db: &Db, query: &str, limit: usize) -> Result<(Vec<(String, f64)>, Vec<String>), Fault> {
-    if query.trim().is_empty() { return Err(fault("invalid_input", "invalid activation")) }
-    let mut limitations = vec![];
-    if limit > 100 { limitations.push("resonance candidate retrieval limited to 100 observations".to_string()) }
-    let limit = limit.clamp(1, 100);
-    let today = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs() as i64 / 86400).unwrap_or(0);
-    let native = |e: String| fault("native_error", e);
-    let count = |s: &str| { let mut m: HashMap<String, i64> = HashMap::new(); for w in words(s) { *m.entry(w).or_insert(0) += 1 } m };
-    let q = count(query);
-    let qn: i64 = q.values().map(|n| n * n).sum();
-    // Python dict preserves first-seen order of ids and cues; mass sums follow row order.
-    let mut order: Vec<String> = vec![];
-    let mut scores: HashMap<String, (Vec<String>, HashMap<String, Vec<(i64, i64)>>)> = HashMap::new();
-    for r in db.q("MATCH (u:JUse),(i:JItem) WHERE u.item=i.id AND i.active=true RETURN u.item,u.cue,u.day,count(u)", vec![]).map_err(native)? {
-        let (id, c, d, n) = (r[0].as_str().unwrap_or("").to_string(), r[1].as_str().unwrap_or("").to_string(), r[2].as_str().unwrap_or(""), r[3].as_i64().unwrap_or(0));
-        let elapsed = today - days(d).ok_or_else(|| fault("corrupt_record", "invalid observation day"))?;
-        if elapsed < 0 { return Err(fault("corrupt_record", "future observation")) }
-        let e = scores.entry(id.clone()).or_insert_with(|| { order.push(id.clone()); (vec![], HashMap::new()) });
-        if !e.1.contains_key(&c) { e.0.push(c.clone()) }
-        e.1.entry(c).or_default().push((elapsed, n));
-    }
-    let mut out: Vec<(f64, String)> = vec![];
-    for id in &order {
-        let (cue_order, cues) = &scores[id];
-        let mut best: Option<(f64, &String, i64)> = None;
-        for c in cue_order {
-            let cv = count(c);
-            let dot: i64 = q.iter().map(|(t, n)| n * cv.get(t).copied().unwrap_or(0)).sum();
-            if dot == 0 { continue }
-            let cn: i64 = cv.values().map(|n| n * n).sum();
-            let sim = dot as f64 / ((qn * cn) as f64).sqrt();
-            let obs = &cues[c];
-            let mass = pysum(obs.iter().map(|(d, n)| *n as f64 / ((1 + d) as f64).sqrt()));
-            let cand = (mass.ln() + sim.ln(), c, obs.iter().map(|(_, n)| n).sum::<i64>());
-            // Python max() over tuples (score, cue, count).
-            let better = match &best { None => true, Some(b) => cand.0 > b.0 || (cand.0 == b.0 && (cand.1 > b.1 || (cand.1 == b.1 && cand.2 > b.2))) };
-            if better { best = Some(cand) }
-        }
-        if let Some((score, _, _)) = best {
-            // source_position: recorded position with identity check, never get().
-            let pos = db.q("MATCH (n:JItem {id:$id}) WHERE n.touch IS NOT NULL RETURN n.sourceKey,n.version,n.kind,n.unitKey", vec![("id", Value::String(id.clone()))]).map_err(native)?;
-            if let Some(p) = pos.first() {
-                let s = |i: usize| p[i].as_str().unwrap_or("").to_string();
-                if identity(&db.authority, &s(0), &s(1), &s(2), &s(3)) != *id { return Err(fault("corrupt_record", "identity mismatch")) }
-                out.push((score, id.clone()));
-            }
-        }
-    }
-    out.sort_by(|a, b| b.0.partial_cmp(&a.0).unwrap().then_with(|| a.1.cmp(&b.1)));
-    out.truncate(limit);
-    if out.is_empty() { limitations.push("No matching learned-use observations; resonance cannot corroborate".into()) }
-    Ok((out.into_iter().map(|(s, i)| (i, s)).collect(), limitations))
+    let (_,data)=crate::resonance::capability(db,"resonance_lucid_core",&serde_json::json!({"capability":"jitk.resonance.lucid_core","question":query,"limit":limit}))?;
+    let hits=data["results"].as_array().into_iter().flatten().filter_map(|r|Some((r["id"].as_str()?.into(),r["score"].as_f64()?))).collect();
+    let limitations=data["coverage"]["limitations"].as_array().into_iter().flatten().filter_map(J::as_str).map(str::to_owned).collect();
+    Ok((hits,limitations))
 }
 
 // ---------------------------------------------------------------- semantic

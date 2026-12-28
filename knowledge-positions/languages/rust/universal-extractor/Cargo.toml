@@ -19,6 +19,8 @@ lucid-core = "0.6"
 # Historical sequence matching and token-set similarity alongside RapidFuzz.
 difflib = "0.4"
 strsim = "0.11"
+# Established token-set comparisons for Resonance.
+textdistance = "1.1"
 # Parallel execution of independent retrieval capabilities.
 rayon = "1"
 # Ranked lexical retrieval using transient computation, never a shadow persistent index.

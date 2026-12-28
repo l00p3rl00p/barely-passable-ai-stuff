@@ -1,8 +1,8 @@
-name: Resolve JITK Cargo lockfiles (no build)
+name: Verify Resonance libraries and resolve JITK Cargo lockfiles
 on:
   push:
     branches: [release]
-    paths: ['.github/workflows/jitk-resolve-lockfiles.yml']
+    paths: ['.github/workflows/jitk-resolve-lockfiles.yml', 'knowledge-positions/languages/rust/universal-extractor/Cargo.toml', 'knowledge-positions/languages/rust/universal-extractor/src/resonance_capabilities.rs']
   workflow_dispatch:
 permissions:
   contents: write
@@ -33,6 +33,24 @@ jobs:
           git diff --check
           git diff --stat
           git diff --exit-code -- '**/Cargo.toml'
+      - name: Execute actual Resonance library bindings (isolated, no native runtime build)
+        shell: bash
+        run: |
+          set -euo pipefail
+          work="$(mktemp -d)"
+          export WORK="$work"
+          python - <<'PY'
+          import os, pathlib, tomllib
+          root=pathlib.Path.cwd()
+          source=root/'knowledge-positions/languages/rust/universal-extractor/src/resonance_capabilities.rs'
+          lock=tomllib.loads((source.parent.parent/'Cargo.lock').read_text())
+          versions={p['name']:p['version'] for p in lock['package'] if p['name'] in ('textdistance','lucid-core')}
+          manifest='[package]\nname = "jitk-resonance-capability-check"\nversion = "0.1.0"\nedition = "2021"\n[lib]\npath = '+repr(str(source))+'\n[dependencies]\n'
+          for name, version in versions.items():
+              manifest+=name+' = "='+version+'"\n'
+          (pathlib.Path(os.environ['WORK'])/'Cargo.toml').write_text(manifest)
+          PY
+          time cargo test --manifest-path "$work/Cargo.toml" -- --nocapture
       - name: Preserve exact resolved lockfiles
         uses: actions/upload-artifact@v4
         with:

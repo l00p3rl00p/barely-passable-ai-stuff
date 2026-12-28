@@ -18,7 +18,25 @@ pub const VERSION: &str = env!("JITK_RELEASE");
 
 fn surface() -> &'static J {
     static S: OnceLock<J> = OnceLock::new();
-    S.get_or_init(|| serde_json::from_str(include_str!("../contract/surface.json")).expect("surface contract"))
+    S.get_or_init(|| {
+        let mut surface: J = serde_json::from_str(include_str!("../contract/surface.json")).expect("surface contract");
+        let scope = surface["tools"]["resonance_activate_ladybug"]["input_schema"]["properties"]["scope"].clone();
+        for (method, operation) in crate::resonance::CAPABILITIES {
+            let name = format!("{operation}_ladybug");
+            let mut properties = json!({"capability":{"const":format!("jitk.resonance.{method}")},
+                "scope":scope.clone(),"question":{"type":"string","minLength":1},
+                "ids":{"type":"array","items":{"type":"string","minLength":1},"uniqueItems":true},
+                "limit":{"type":"integer","minimum":1,"maximum":200}});
+            if *method == "tversky" {
+                for key in ["alpha","beta","bias"] { properties[key]=json!({"type":"number","minimum":0,"maximum":1}); }
+            }
+            surface["tools"][&name]=json!({"description":format!("Execute the actual {method} library capability against scoped knowledge and recorded experience. Read only."),
+                "input_schema":{"type":"object","properties":properties,"required":["scope","question","capability"],"additionalProperties":false},
+                "annotations":{"read_only_hint":true,"destructive_hint":false,"idempotent_hint":true,"open_world_hint":false}});
+            for list in ["plain_tools","workspace_tools"] { surface[list].as_array_mut().expect("tool list").push(json!(name)); }
+        }
+        surface
+    })
 }
 
 /// Operations implemented in this runtime. Anything else in the surface answers
@@ -26,6 +44,7 @@ fn surface() -> &'static J {
 pub const IMPLEMENTED: &[&str] = &["capabilities", "list_projects", "native_list_sources", "status", "get", "neighbors", "search", "answer", "native_working_set", "resolve",
     "verify", "maintain", "scan", "enrich_deterministic", "native_list_databases", "native_create_database", "export_sources",
     "native_guide", "native_skill", "native_observation", "native_retrieval_feedback", "resonance_activate", "resonance_reinforce",
+    "resonance_overlap", "resonance_tversky", "resonance_jaccard", "resonance_lucid_core",
     "rescan", "enrich", "native_register_database", "reset_knowledge", "reset_enrichment", "reset_all", "resonance_reset", "native_delete_database"];
 /// Search methods implemented over admitted values.
 pub const METHODS: &[&str] = crate::search::METHODS;
@@ -634,6 +653,7 @@ Choose \"export first\" to delete nothing now and save the source list first. Ch
                 "native_observation" => crate::tools::native_observation(db, a),
                 "native_retrieval_feedback" => crate::tools::feedback(db, a),
                 "resonance_activate" => crate::resonance::activate(db, a),
+                "resonance_overlap" | "resonance_tversky" | "resonance_jaccard" | "resonance_lucid_core" => crate::resonance::capability(db, op, a),
                 "resonance_reinforce" => crate::resonance::reinforce(db, a),
                 "rescan" => crate::tools::rescan(db, a),
                 // Destructive resets (mcp-operations.md:29-31, :49): confirm:true never replaces

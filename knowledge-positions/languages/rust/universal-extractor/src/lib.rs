@@ -191,3 +191,9 @@ pub fn publish(store: &mut impl Store, source: &Source) -> Result<&'static str> 
     store.publish(std::slice::from_ref(source)).map_err(|e| anyhow!("{e:?}"))?;
     Ok("admitted")
 }
+
+
+// Expose established retrieval capabilities to native provider adapters.
+pub mod resonance_capabilities;
+pub use lucid_core;
+pub use textdistance;

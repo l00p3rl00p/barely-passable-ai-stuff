@@ -1,4 +1,4 @@
-//! Optional resonance profile (SDF docs/resonance.md, daily-bucket-v1): learned use recorded as
+//! Resonance capability adapter: learned use recorded as
 //! independent observations keyed by canonical ID, activity cue and UTC day.
 //!
 //! * `activate` (resonance_activate_ladybug) reads recorded observations and ranks shared IDs by
@@ -15,7 +15,7 @@ use hmac::{Hmac, KeyInit, Mac};
 use lbug::Value;
 use serde_json::{json, Value as J};
 use sha2::Sha256;
-use std::collections::{BTreeMap, HashMap};
+use std::collections::HashMap;
 
 use crate::db::Db;
 use crate::ops::{fault, Done, Fault};
@@ -56,100 +56,130 @@ pub fn iso_date(z: i64) -> String {
 /// Current UTC day number.
 pub fn today() -> i64 { std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs() as i64 / 86400).unwrap_or(0) }
 
-// ---------------------------------------------------------------- daily-bucket-v1 scoring
+// ---------------------------------------------------------------- established library capabilities
+pub const CAPABILITIES: &[(&str,&str)] = &[
+    ("overlap","resonance_overlap"), ("tversky","resonance_tversky"),
+    ("jaccard","resonance_jaccard"), ("lucid_core","resonance_lucid_core")
+];
 
-/// One recorded observation aggregate: (item id, cue, day number, count).
-pub type Obs = (String, String, i64, i64);
-
-/// A ranked activation: (id, score, winning cue, winning cue's unweighted total count).
-pub type Ranked = (String, f64, String, i64);
-
-/// Unicode word-run counts after case folding (the profile's tokenizer; crate::text::words is the
-/// Python `re.findall(r'\w+', s.casefold())` port, declared in the capability limitation text).
-fn counts(s: &str) -> HashMap<String, i64> {
-    let mut m = HashMap::new();
-    for w in crate::text::words(s) { *m.entry(w).or_insert(0) += 1 }
-    m
-}
-
-/// daily-bucket-v1 activation over recorded observations at scoring day `t`.
-/// S = cosine of word counts; M = sum n(c,d) * (1 + (t-d))^-0.5 over d <= t; A = ln M + ln S.
-/// An item's score is its maximum eligible cue activation (ties: lexicographically greatest cue,
-/// then count); items rank by score descending, then canonical ID ascending; then the bound.
-pub fn rank(query: &str, obs: &[Obs], t: i64, limit: usize) -> Vec<Ranked> {
-    let q = counts(query);
-    let qn: i64 = q.values().map(|n| n * n).sum();
-    if qn == 0 { return vec![] }
-    // item -> cue -> [(elapsed days, count)], only observations on or before the scoring day.
-    #[allow(clippy::type_complexity)]
-    let mut by: BTreeMap<&str, BTreeMap<&str, Vec<(i64, i64)>>> = BTreeMap::new();
-    for (id, cue, day, n) in obs {
-        if *day > t || *n <= 0 { continue }
-        by.entry(id).or_default().entry(cue).or_default().push((t - day, *n));
+/// Only provider-side adaptation: read the selected canonical KPs and recorded use.
+/// The universal router never opens a database or interprets a storage schema.
+pub fn capability(db: &Db, operation: &str, a: &J) -> Done {
+    use jitk_universal_extractor::{lucid_core, textdistance, resonance_capabilities as algorithms};
+    use textdistance::Tversky;
+    use std::collections::BTreeSet;
+    let method=CAPABILITIES.iter().find(|(_,op)| *op==operation).map(|(m,_)| *m)
+        .ok_or_else(||fault("unsupported_method","Unknown Resonance capability"))?;
+    if a["capability"] != format!("jitk.resonance.{method}") { return Err(fault("invalid_input","Capability identity does not match the native operation")) }
+    let question=a["question"].as_str().unwrap_or("");
+    if question.trim().is_empty() { return Err(fault("invalid_input","question is required")) }
+    let limit=a["limit"].as_u64().unwrap_or(50).clamp(1,200) as usize;
+    // If no explicit vector-selected IDs were supplied, recall recorded-use KPs only.
+    // A supplied empty set is empty, never a request to scan the corpus.
+    let ids: Vec<String> = if let Some(ids)=a["ids"].as_array() {
+        ids.iter().filter_map(J::as_str).map(str::to_owned).collect()
+    } else {
+        db.q("MATCH (u:JUse),(n:JItem) WHERE u.item=n.id AND n.active=true RETURN DISTINCT n.id ORDER BY n.id",vec![])
+            .map_err(native)?.into_iter().filter_map(|r|r[0].as_str().map(str::to_owned)).collect()
+    };
+    let selected = || Value::List(lbug::LogicalType::String,ids.iter().map(|id|s(id)).collect());
+    if ids.is_empty() {
+        return Ok(("completed",json!({"capability":format!("jitk.resonance.{method}"),"results":[],"coverage":{"complete":true,"limitations":[]},"meaning":"No selected KP or recorded learned use; no substitute retrieval executed."})));
     }
-    let mut out: Vec<Ranked> = vec![];
-    for (id, cues) in by {
-        let mut best: Option<(f64, &str, i64)> = None;
-        for (cue, mut ob) in cues {
-            // Sum in one order whatever order the rows arrived in, so identical histories tie exactly.
-            ob.sort_unstable();
-            let cv = counts(cue);
-            let dot: i64 = q.iter().map(|(w, n)| n * cv.get(w).copied().unwrap_or(0)).sum();
-            let cn: i64 = cv.values().map(|n| n * n).sum();
-            if dot == 0 || cn == 0 { continue }
-            let sim = dot as f64 / ((qn as f64) * (cn as f64)).sqrt();
-            let mass: f64 = ob.iter().map(|(e, n)| *n as f64 * (1.0 + *e as f64).powf(-0.5)).sum();
-            let cand = (mass.ln() + sim.ln(), cue, ob.iter().map(|(_, n)| n).sum::<i64>());
-            let better = match best { None => true, Some(b) => cand.0 > b.0 || (cand.0 == b.0 && (cand.1 > b.1 || (cand.1 == b.1 && cand.2 > b.2))) };
-            if better { best = Some(cand) }
+    let rows=db.q("MATCH (n:JItem) WHERE n.active=true AND n.id IN $ids RETURN n.id,n.sourceKey,n.version,n.kind,n.name,n.lexical,n.nativeId,n.startChar,n.endChar,n.semanticVec,n.semanticSpace ORDER BY n.id",vec![("ids",selected())]).map_err(native)?;
+    let observations=db.q("MATCH (u:JUse) WHERE u.item IN $ids RETURN u.item,u.cue,u.day ORDER BY u.item,u.day,u.id",vec![("ids",selected())]).map_err(native)?;
+    let mut histories: HashMap<String,Vec<f64>>=HashMap::new();
+    let mut cues: HashMap<String,BTreeSet<String>>=HashMap::new();
+    let now=if let Some(date)=a["date"].as_str(){
+        let day=civil_days(date).ok_or_else(||fault("invalid_input","date must be YYYY-MM-DD"))?;
+        (day+1) as f64 * 86_400_000.0 - 1.0
+    } else {std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_err(|_|fault("invalid_time","System clock before Unix epoch"))?.as_millis() as f64};
+    let mut limitations=Vec::new();
+    for row in observations {
+        let (Some(id),Some(cue),Some(day))=(row[0].as_str(),row[1].as_str(),row[2].as_str().and_then(civil_days)) else {
+            limitations.push("Invalid recorded use observation excluded".to_string());continue
+        };
+        let timestamp=day as f64 * 86_400_000.0;
+        if timestamp>now { limitations.push("Future recorded use observation excluded".to_string());continue }
+        histories.entry(id.into()).or_default().push(timestamp);
+        cues.entry(id.into()).or_default().insert(cue.into());
+    }
+    if rows.len()!=ids.len(){limitations.push("Some selected KP identities are inactive or unavailable".into())}
+    let native_ids: Vec<String>=rows.iter().filter_map(|r|r[6].as_str().map(str::to_owned)).collect();
+    let texts=crate::text::native_texts(db,&native_ids).map_err(native)?;
+    let mut results=Vec::new();
+    let info=|row:&Vec<J>,text:&str| json!({"id":row[0],"source":{"key":row[1],"version":row[2]},"kind":row[3],"text":text,"experience":cues.get(row[0].as_str().unwrap_or("")).map(|x|x.iter().collect::<Vec<_>>()).unwrap_or_default()});
+    let text=|row:&Vec<J>| -> String {
+        if let Some(v)=row[5].as_str().filter(|s|!s.trim().is_empty()){return v.to_owned()}
+        if let (Some(t),Some(a),Some(b))=(row[6].as_str().and_then(|i|texts.get(i)),row[7].as_i64(),row[8].as_i64()){return crate::text::cp_slice(t,a,b)}
+        row[4].as_str().unwrap_or("").to_owned()
+    };
+    if method=="lucid_core" {
+        use lucid_core::retrieval::{RetrievalConfig,RetrievalInput};
+        let (space,probe)=crate::similarity::semantic_query(question)?.ok_or_else(||fault("missing_input","Lucid Core needs a nonempty compatible semantic probe embedding"))?;
+        let probe:Vec<f64>=probe.into_iter().map(f64::from).collect();
+        let mut memories=Vec::new();let mut accesses=Vec::new();let mut kps=Vec::new();
+        for row in &rows {
+            let id=row[0].as_str().unwrap_or("");
+            let body=text(row);
+            let recorded=row[9].as_array().filter(|_|row[10].as_str()==Some(space.as_str()))
+                .and_then(|v|v.iter().map(J::as_f64).collect::<Option<Vec<_>>>());
+            let embedding=match recorded {
+                Some(v) => Some(v),
+                None if !body.trim().is_empty() => crate::similarity::semantic_query(&body)?.filter(|(sp,_)|sp==&space).map(|(_,v)|v.into_iter().map(f64::from).collect()),
+                _=>None
+            };
+            let Some(v)=embedding.filter(|v|v.len()==probe.len()&&v.iter().all(|x|x.is_finite())) else {
+                limitations.push(format!("No compatible memory embedding: {id}"));continue
+            };
+            memories.push(v); accesses.push(histories.get(id).cloned().unwrap_or_default()); kps.push(info(row,&body));
         }
-        if let Some((score, cue, count)) = best { out.push((id.to_string(), score, cue.to_string(), count)) }
+        if accesses.iter().all(Vec::is_empty) { limitations.push("No recorded learned-use histories for the selected KPs".into()) }
+        // JEdge currently carries typed relations, not verified learned association strengths.
+        // Do not manufacture weights or access timestamps.
+        limitations.push("No recorded weighted association input; Lucid Core runs without spreading edges".into());
+        let input=RetrievalInput{probe_embedding:&probe,memory_embeddings:&memories,access_histories_ms:&accesses,
+            emotional_weights:&[],decay_rates:&[],working_memory_boosts:&[],associations:&[],current_time_ms:now};
+        let config=RetrievalConfig{max_results:limit,..Default::default()};
+        for candidate in algorithms::learned_use(&input,&config) {
+            let mut kp=kps[candidate.index].clone();
+            kp["score"]=json!(candidate.total_activation);kp["activation"]=json!(candidate);
+            results.push(kp);
+        }
+    } else {
+        let query:BTreeSet<String>=crate::text::words(question).into_iter().collect();
+        if query.is_empty(){return Err(fault("missing_input","Question contains no comparable tokens"))}
+        let mut tversky=Tversky::default();
+        if let Some(v)=a["alpha"].as_f64(){tversky.alpha=v}
+        if let Some(v)=a["beta"].as_f64(){tversky.beta=v}
+        if let Some(v)=a["bias"].as_f64(){tversky.bias=v}
+        for row in &rows {
+            let body=text(row);
+            let mut candidate:BTreeSet<String>=crate::text::words(&body).into_iter().collect();
+            if let Some(learned)=cues.get(row[0].as_str().unwrap_or("")) {
+                for cue in learned {candidate.extend(crate::text::words(cue));}
+            }
+            if candidate.is_empty(){limitations.push(format!("No comparable tokens: {}",row[0]));continue}
+            let score=match method {
+                "overlap"=>algorithms::overlap(&query,&candidate),
+                "tversky"=>algorithms::tversky(&query,&candidate,&tversky),
+                "jaccard"=>algorithms::jaccard(&query,&candidate),
+                _=>unreachable!()
+            };
+            let mut kp=info(row,&body);kp["score"]=json!(score);results.push(kp);
+        }
+        // Order by the library's result; no additional scoring or rank fusion.
+        results.sort_by(|a,b|b["score"].as_f64().unwrap_or(0.0).total_cmp(&a["score"].as_f64().unwrap_or(0.0)).then(a["id"].as_str().cmp(&b["id"].as_str())));
+        results.truncate(limit);
     }
-    out.sort_by(|a, b| b.1.partial_cmp(&a.1).unwrap_or(std::cmp::Ordering::Equal).then_with(|| a.0.cmp(&b.0)));
-    out.truncate(limit);
-    out
+    let complete=limitations.is_empty();
+    Ok((if complete {"completed"}else{"partial"},json!({"capability":format!("jitk.resonance.{method}"),
+        "results":results,"coverage":{"complete":complete,"limitations":limitations}})))
 }
 
-// ---------------------------------------------------------------- resonance_activate
-
-/// resonance_activate_ladybug: ranked recorded learned use for a cue; read-only.
+/// Legacy activation calls the actual Lucid Core adapter, not the removed scoring model.
 pub fn activate(db: &Db, a: &J) -> Done {
-    let cue = a["cue"].as_str().unwrap_or("");
-    if cue.trim().is_empty() { return Err(fault("invalid_input", "cue must be a nonblank activity description")) }
-    let limit = a["limit"].as_i64().unwrap_or(20);
-    if !(1..=100).contains(&limit) { return Err(fault("invalid_input", "limit must be 1..100")) }
-    let t = match a["date"].as_str() {
-        None => today(),
-        Some(d) => civil_days(d).ok_or_else(|| fault("invalid_input", "date must be a UTC calendar date YYYY-MM-DD"))?,
-    };
-    // Aggregate recorded observations natively: one row per (item, cue, day) with its count.
-    let rows = db.q("MATCH (u:JUse),(i:JItem) WHERE u.item=i.id AND i.active=true RETURN u.item,u.cue,u.day,count(u)", vec![]).map_err(native)?;
-    let mut obs: Vec<Obs> = Vec::with_capacity(rows.len());
-    let mut invalid = 0usize;
-    for r in rows {
-        match (r[0].as_str(), r[1].as_str(), r[2].as_str().and_then(civil_days), r[3].as_i64()) {
-            (Some(i), Some(c), Some(d), Some(n)) if !c.trim().is_empty() => obs.push((i.into(), c.into(), d, n)),
-            _ => invalid += 1,
-        }
-    }
-    let ranked = rank(cue, &obs, t, limit as usize);
-    // Location from the recorded position (read-only; identity unchanged), never from the original.
-    let ids: Vec<Value> = ranked.iter().map(|r| s(&r.0)).collect();
-    let pos: HashMap<String, J> = if ids.is_empty() { HashMap::new() } else {
-        db.q("MATCH (n:JItem) WHERE n.id IN $ids RETURN n.id,n.sourceKey,n.version,n.kind,n.locationUnit,n.startByte,n.endByte",
-            vec![("ids", Value::List(lbug::LogicalType::String, ids))]).map_err(native)?
-            .into_iter().map(|r| (r[0].as_str().unwrap_or("").to_string(), json!({
-                "source": {"key": r[1], "version": r[2]}, "kind": r[3],
-                "status": if r[5].is_null() { "unknown" } else { "known" }, "unit": r[4],
-                "span": if r[5].is_null() { J::Null } else { json!([r[5], r[6]]) }}))).collect()
-    };
-    let results: Vec<J> = ranked.iter().map(|(id, score, c, n)| json!({"id": id, "score": score, "cue": c, "count": n,
-        "location": pos.get(id).cloned().unwrap_or(J::Null)})).collect();
-    let mut limitations: Vec<String> = vec![];
-    if invalid > 0 { limitations.push(format!("{invalid} recorded observation aggregates had an invalid cue, date or count and were excluded")) }
-    Ok(("completed", json!({"results": results, "scoring_date": iso_date(t), "profile": "daily-bucket-v1",
-        "coverage": {"complete": invalid == 0, "limitations": limitations},
-        "meaning": "Recorded learned use, a lead toward possibly reusable prior experience; absence is not a knowledge gap. Activation changed nothing."})))
+    capability(db,"resonance_lucid_core",&json!({"capability":"jitk.resonance.lucid_core","question":a["cue"],"limit":a["limit"],"date":a["date"]}))
 }
 
 // ---------------------------------------------------------------- resonance_reset
@@ -235,38 +265,6 @@ fn count(db: &Db, id: &str, cue: &str, day: &str) -> Result<i64, Fault> {
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    /// docs/resonance.md "Portable reference checks", scoring date 2026-11-28, tolerance 1e-9.
-    #[test]
-    fn portable_reference_checks() {
-        let t = civil_days("2026-11-28").unwrap();
-        let o = |i: &str, c: &str, d: &str, n: i64| (i.to_string(), c.to_string(), civil_days(d).unwrap(), n);
-        let obs = vec![o("A", "rust graph", "2026-11-28", 2), o("B", "rust graph", "2026-11-27", 1), o("C", "unrelated", "2026-11-28", 100)];
-        let r = rank("rust graph", &obs, t, 20);
-        assert_eq!(r.len(), 2, "C excluded (zero similarity)");
-        assert_eq!(r[0].0, "A"); assert!((r[0].1 - std::f64::consts::LN_2).abs() < 1e-9); assert_eq!(r[0].3, 2);
-        assert_eq!(r[1].0, "B"); assert!((r[1].1 - (-0.34657359028)).abs() < 1e-9); assert_eq!(r[1].3, 1);
-        let a = rank("rust", &obs, t, 20);
-        assert_eq!(a[0].0, "A"); assert!((a[0].1 - 0.34657359028).abs() < 1e-9);
-        // A second eligible cue with lower activation does not change A's winning score.
-        let mut more = obs.clone(); more.push(o("A", "rust graph extra words", "2026-11-01", 1));
-        let m = rank("rust graph", &more, t, 20);
-        assert!((m[0].1 - std::f64::consts::LN_2).abs() < 1e-9); assert_eq!(m[0].2, "rust graph");
-        // Empty state and observations after the scoring date.
-        assert!(rank("rust graph", &[], t, 20).is_empty());
-        assert!(rank("rust graph", &[o("A", "rust graph", "2026-11-29", 5)], t, 20).is_empty());
-        // Identical histories tie exactly, whatever order their rows arrive in.
-        let mut mixed: Vec<Obs> = vec![];
-        for (item, days) in [("B", ["2025-01-15", "2026-11-01", "2026-11-27", "2026-11-28"]), ("A", ["2026-11-28", "2026-11-27", "2026-11-01", "2025-01-15"])] {
-            mixed.extend(days.iter().map(|d| o(item, "rust", d, 1)));
-        }
-        let same = rank("rust", &mixed, t, 20);
-        assert_eq!((same[0].0.as_str(), same[1].0.as_str()), ("A", "B"));
-        assert_eq!(same[0].1.to_bits(), same[1].1.to_bits());
-        // Deterministic tie order: equal scores rank by canonical ID ascending.
-        let tie = rank("rust", &[o("Z", "rust", "2026-11-28", 1), o("Y", "rust", "2026-11-28", 1)], t, 20);
-        assert_eq!((tie[0].0.as_str(), tie[1].0.as_str()), ("Y", "Z"));
-    }
 
     #[test]
     fn dates_round_trip() {
