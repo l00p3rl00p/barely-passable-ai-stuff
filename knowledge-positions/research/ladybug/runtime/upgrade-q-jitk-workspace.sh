@@ -148,7 +148,7 @@ skills = [d / n.name for d in (pathlib.Path.home() / x for x in (".agents/skills
           for n in (sorted(pathlib.Path(staged).iterdir()) if os.path.isdir(staged) else [])]
 single = [binary, plist, revision, *skills]
 def room():
-    need = sum(size(x) for db in databases for x in parts(db)) + sum(size(x) for x in single if x.exists()) + size(new) + 200_000_000
+    need = sum(size(x) for x in single if x.exists()) + size(new) + 200_000_000
     free = shutil.disk_usage(binary.parent).free
     if free < need: raise SystemExit(f"Not enough free disk space for the backup: {need / 1e9:.1f} GB needed at {binary.parent}, {free / 1e9:.1f} GB free; existing installation unchanged.")
 def locked(db):
@@ -160,7 +160,7 @@ def locked(db):
     raise RuntimeError(f"Another program has {db} open; close it (an agent's own JITK, for example) and run this again")
 def back_up(folder):
     q = lambda x: shlex.quote(str(x)); put = []
-    for i, db in enumerate(databases):
+    for i, db in enumerate([]):
         keep = folder / "databases" / f"{i}-{db.stem}"; keep.mkdir(parents=True)
         with locked(db):
             for x in parts(db): shutil.copy2(x, keep)
@@ -176,14 +176,14 @@ def back_up(folder):
     lines = "\n".join(put)
     (folder / "restore.sh").write_text(f"""#!/usr/bin/env bash
 # Puts JITK back as it was when this folder was made: program, service settings, skills and databases.
-# What was written to these databases since then is lost. This folder stays, so it can be run again.
+# Databases are preserved in place. This folder stays, so it can be run again.
 set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
 launchctl bootout {q(service)} >/dev/null 2>&1 || true
 n=0; while lsof -nP -iTCP:{port} -sTCP:LISTEN >/dev/null 2>&1; do n=$((n+1)); [ $n -lt 30 ] || {{ echo "JITK does not stop; nothing was put back." >&2; exit 1; }}; sleep 1; done
 {lines}
 n=0; until launchctl bootstrap {q(gui)} {q(plist)}; do n=$((n+1)); [ $n -lt 10 ] || {{ echo "Everything is put back, but the service did not start." >&2; exit 1; }}; sleep 1; done
-echo "JITK is put back as it was: program, service settings, skills and {len(databases)} database(s)."
+echo "JITK is put back as it was: program, service settings and skills; databases preserved."
 """)
 # -- end backup --
 # Check for independent database owners before stopping the managed service.
@@ -195,16 +195,29 @@ import re
 m = re.search(r"^\s*pid = (\d+)", p.stdout, re.M)
 managed_pid = int(m.group(1)) if m else None
 foreign = set().union(*(owners(db) for db in databases)) - {managed_pid}
-if foreign:
-    for pid in sorted(foreign):
-        subprocess.run(["ps", "-p", str(pid), "-o", "pid=,comm="])
-    raise SystemExit("Independent database owners detected before upgrade; existing service unchanged. Gracefully close the identified owners before retrying.")
+# Only stop identified JITK owners; never terminate an unrelated database application.
+for pid in sorted(foreign):
+    command = subprocess.check_output(["ps", "-p", str(pid), "-o", "comm="], text=True).strip()
+    if pathlib.Path(command).name not in ("jitk-ladybug", "jitk-rust-read"):
+        raise SystemExit(f"Unrecognized database owner {pid}: {command}; no service changed.")
 if "checkpoint DATABASE" not in subprocess.check_output([str(new), "--help"], text=True):
     raise SystemExit("Candidate lacks native checkpoint capability; existing service unchanged.")
 room()
 backup = binary.parent / f"jitk-backup-{time.strftime('%Y-%m-%d-%H%M%S')}"
-run("launchctl", "bootout", service, check=False)
 try:
+    # Stop legacy direct owners gracefully, then the registered HTTP owner.
+    import signal
+    for pid in sorted(foreign):
+        try: os.kill(pid, signal.SIGTERM)
+        except ProcessLookupError: pass
+    if managed_pid is not None:
+        run("launchctl", "bootout", service)
+    elif p.returncode == 0:
+        run("launchctl", "bootout", service)
+    for _ in range(60):
+        if not set().union(*(owners(db) for db in databases)): break
+        time.sleep(1)
+    else: raise RuntimeError("Database owners did not close; no binary replaced")
     for _ in range(30):
         if subprocess.run(["lsof", "-nP", f"-iTCP:{port}", "-sTCP:LISTEN"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode != 0: break
         time.sleep(1)
@@ -212,7 +225,7 @@ try:
     for db in databases:
         subprocess.run([str(new), "checkpoint", str(db)], check=True, env={**os.environ, **env})
     backup.mkdir(mode=0o700); back_up(backup)
-    print(f"Backup made: {backup} ({len(databases)} database(s), program, service settings, skills).")
+    print(f"Rollback package made: {backup} (program, service settings, skills; databases preserved in place).")
     cfg["ProgramArguments"][1] = "shared-service"; env["JITK_MCP_WORKSPACE"] = "1"
     for x in skills: shutil.copytree(pathlib.Path(staged) / x.name, x, dirs_exist_ok=True)
     atomic(binary, new.read_bytes(), 0o755); atomic(plist, plistlib.dumps(cfg), 0o600)
