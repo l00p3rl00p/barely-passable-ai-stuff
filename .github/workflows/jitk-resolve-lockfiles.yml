@@ -1,0 +1,58 @@
+name: Resolve JITK Cargo lockfiles (no build)
+on:
+  push:
+    branches: [release]
+    paths: ['.github/workflows/jitk-resolve-lockfiles.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: jitk-release-lockfiles
+  cancel-in-progress: false
+jobs:
+  resolve:
+    if: github.ref == 'refs/heads/release'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Resolve existing lockfiles without compiling
+        shell: bash
+        run: |
+          set -euo pipefail
+          cargo --version
+          for crate in knowledge-positions/languages/rust/universal-extractor knowledge-positions/research/ladybug/runtime; do
+            echo "Resolving $crate"
+            time cargo update --workspace --manifest-path "$crate/Cargo.toml"
+            echo "Verify locked resolution for Mac ARM64 (no compilation)"
+            time cargo tree --locked --target aarch64-apple-darwin --manifest-path "$crate/Cargo.toml" > /dev/null
+          done
+          git diff --check
+          git diff --stat
+          git diff --exit-code -- '**/Cargo.toml'
+      - name: Preserve exact resolved lockfiles
+        uses: actions/upload-artifact@v4
+        with:
+          name: jitk-verified-cargo-lockfiles
+          path: |
+            knowledge-positions/languages/rust/universal-extractor/Cargo.lock
+            knowledge-positions/research/ladybug/runtime/Cargo.lock
+          if-no-files-found: error
+      - name: Commit only verified lockfiles to unchanged release head
+        shell: bash
+        run: |
+          set -euo pipefail
+          git fetch --no-tags origin release
+          test "$(git rev-parse FETCH_HEAD)" = "$GITHUB_SHA" || { echo "Release has advanced; preserve artifact, do not merge or overwrite." >&2; exit 1; }
+          git add -- knowledge-positions/languages/rust/universal-extractor/Cargo.lock knowledge-positions/research/ladybug/runtime/Cargo.lock
+          git diff --cached --check
+          if git diff --cached --quiet; then
+            echo "Both lockfiles already resolve under --locked."
+            exit 0
+          fi
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m "Resolve JITK retrieval Cargo lockfiles without compilation"
+          git push origin HEAD:refs/heads/release
+          git rev-parse HEAD
