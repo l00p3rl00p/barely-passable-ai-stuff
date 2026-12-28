@@ -15,7 +15,7 @@ Research draft; not submitted or peer reviewed. Author review and approval requi
 
 ## Composition of established capabilities — research proposition
 
-We propose that new capabilities emerge through the composition of established capabilities rather than their unnecessary reinvention. Here, a capability means an executable function or operation supplied by an existing algorithm implementation, software library, framework, application, service, or native storage engine (for example, AST parsing, graph traversal, fuzzy matching, vector similarity, or positional lookup). We propose concentrating original development on the innovation rather than recreating these established functions, and preserving accumulated engineering knowledge unless compelling evidence supports replacement.
+We propose that new capabilities emerge through the composition of established capabilities rather than their unnecessary reinvention. Here, a capability means an established means of achieving an outcome, including software, software libraries, frameworks, methodologies, applications, algorithm implementations, services, native storage engines and other existing means (for example, AST parsing, graph traversal, fuzzy matching, vector similarity, or positional lookup). We propose seeking to discover, configure, reuse and compose existing means before recoding or reinventing them. We propose concentrating original development on the innovation rather than recreating these established functions, and preserving accumulated engineering knowledge unless compelling evidence supports replacement.
 
 ## Abstract
 
