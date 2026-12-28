@@ -16,6 +16,26 @@ The outcome is a working Homebrew installation command, not a compiled binary.
 
 If a step fails, resume at that step. Do not rebuild unchanged binaries or transfer engineering work to the installation agent. Installation agents install and configure only. Stable releases require acceptance of the intended functionality; candidate numbers identify attempts.
 
+## Execution instructions
+
+### 1. Select
+Record the approved integrated development commit, candidate version and reason in the release record. Promote deliberately to the existing permanent release branch; do not publish experiments or ordinary CI builds. Keep application fixes in development. Set the same version in `research/ladybug/runtime/Cargo.toml`, `implementation.json`, Cargo.lock and package/formula metadata. Reconcile and commit lockfiles; build with `--locked`. The runtime build.rs checks version consistency. Retain earlier candidates; use the next RC number for changed application code and stable tags only after functional acceptance.
+
+### 2. Build and test
+Use `.github/workflows/jitk-release.yml` as the release entrypoint and reuse the build logic in `.github/workflows/ladybug-rust-read-build.yml`. Use the matching macOS arm64 runner, Rust cache, pinned native Ladybug library and verified upstream checksum, OpenSSL and pinned model. Build the runtime once with Cargo and run `research/ladybug/runtime/check-scan-and-answer.py` against that binary. Record source revision, run and result. Do not repeat a successful build for packaging-only corrections. Remove hardcoded RC versions and YAML-only promotion triggers before subsequent candidates; derive the version from the selected release metadata.
+
+### 3. Package
+Use the existing GitHub Release asset for the tested binary, its SHA-256, revision and required runtime dependencies/configuration. Keep versioned Homebrew formulas under `Formula/` on the permanent release branch. Use the existing `.github/workflows/jitk-homebrew.yml` packaging logic; integrate it into the release entrypoint rather than maintaining competing release pipelines. Authenticate private GitHub asset access using the existing authorized credentials; never embed tokens in formulas. Preserve published versions and do not overwrite a candidate with different application bytes. Reuse the existing in-place installer configuration, service and model artifacts; adapt package consumption in development if needed, not on the user's machine.
+
+### 4. Install and use
+On the matching macOS runner, configure the existing repository as the tap tracking the release branch and execute the exact intended human Homebrew command through the normal authenticated asset path. Do not preload a cache to bypass that path. Verify installed version, linked dependencies, MCP startup and a minimal native scan/read using the existing acceptance harness and pinned model. Enable native tracing at startup and verify the intended endpoint and trace controls. For upgrades preserve existing databases, credentials, registrations, service and configuration; verify version selection and storage compatibility for rollback. No duplicate service or silent storage reset. Reuse previous acceptance evidence where the tested boundary is unchanged. Measure installation and native operation time separately from build, queue and infrastructure overhead.
+
+### 5. Deliver
+Record the exact tested tap setup (if required) and Homebrew command, version, source commit, release asset/checksum, workflow evidence, measured installation time and disposition in the release record. Only declare READY TO INSTALL after the actual installation path and operational check pass. Installation agents execute the tested command and configure only; no application code, compilation or new services. A failed candidate remains an attempt; fix the failing step and reuse valid work.
+
+### Repository migration
+Move the release runbook, candidate records, version metadata, lockfiles, existing installer and acceptance harness, formulas and release workflow logic with JITK. Preserve the permanent release branch and historical release assets or their verified references. Update repository URLs in formula asset URLs, tap setup, workflow checkout/release targets and documentation; update paths to match the new layout and ensure private-repository credentials and workflow permissions work. Retain ordinary development CI separately from deliberate release publication. Consolidate the build, package and install acceptance into one release entrypoint (reusable workflows are fine); remove superseded duplicate release triggers only after the replacement is verified. Do not remove ordinary CI or historical evidence. Run the same Homebrew acceptance against the new repository location; reuse the existing binary if unchanged. No new tap repository is required.
+
 ## Existing implementation
 
 - [Permanent release branch](https://github.com/l00p3rl00p/barely-passable-ai-stuff/tree/release)
