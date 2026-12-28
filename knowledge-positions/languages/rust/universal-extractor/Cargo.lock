@@ -3629,6 +3629,7 @@ dependencies = [
  "sha2 0.11.3",
  "strsim",
  "tantivy",
+ "textdistance",
  "tokio",
  "ureq",
  "xberg",
@@ -6585,7 +6586,7 @@ version = "0.11.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "704ef26d974e8a452313ed629828cd9d4e4fa34667ca1ad9d6b1fffa43c6e166"
 dependencies = [
- "ndarray 0.15.6",
+ "ndarray 0.16.1",
  "num-complex",
  "num-traits",
  "smallvec",
@@ -7018,6 +7019,12 @@ checksum = "06794f8f6c5c898b3275aebefa6b8a1cb24cd2c6c79397ab15774837a0bc5755"
 dependencies = [
  "winapi-util",
 ]
+
+[[package]]
+name = "textdistance"
+version = "1.1.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "532cbb774382eea9ffe11f3af24901c969bee04f3b573d70bdaa18fd3a53799d"
 
 [[package]]
 name = "thin-vec"
@@ -8662,7 +8669,7 @@ dependencies = [
  "v_htmlescape",
  "xberg-libwpd",
  "xberg-native-pdf",
- "zip 8.6.0",
+ "zip 9.10.1",
 ]
 
 [[package]]
