@@ -11,17 +11,25 @@ use rmcp::{ErrorData, RoleServer, ServerHandler};
 use serde_json::{json, Value as J};
 use std::{collections::HashSet, time::Duration};
 
-pub const NAMES: &[&str] = &["read_capabilities", "read"];
+pub const NAMES: &[&str] = &["read_capabilities", "read", "resonance_search"];
+const RESONANCE_METHODS: [&str; 4] = ["overlap", "tversky", "jaccard", "lucid_core"];
 
 pub fn tools() -> Vec<J> {
     let storage = json!({"type":"string","minLength":1,"description":"Configured MCP provider name. Omit to use the same JITK_STORAGE setting as Write."});
+    let call = json!({"type":"object","properties":{"tool":{"type":"string","minLength":1},"arguments":{"type":"object"}},
+        "required":["tool","arguments"],"additionalProperties":false});
+    let calls: serde_json::Map<String,J> = RESONANCE_METHODS.iter().map(|method| (method.to_string(), call.clone())).collect();
     vec![
         json!({"name":"read_capabilities","description":"Discover the selected storage MCP's actual retrieval tools and their input schemas. No storage access by JITK.",
             "inputSchema":{"type":"object","properties":{"storage":storage.clone()},"additionalProperties":false},
             "annotations":{"readOnlyHint":true,"destructiveHint":false}}),
         json!({"name":"read","description":"Invoke one exact read tool on the selected storage MCP. Discover the tool and its input schema with read_capabilities, then pass its arguments unchanged. No algorithm or storage substitution.",
-            "inputSchema":{"type":"object","properties":{"storage":storage,"tool":{"type":"string","minLength":1},"arguments":{"type":"object"}},
+            "inputSchema":{"type":"object","properties":{"storage":storage.clone(),"tool":{"type":"string","minLength":1},"arguments":{"type":"object"}},
                 "required":["tool","arguments"],"additionalProperties":false},
+            "annotations":{"readOnlyHint":true,"destructiveHint":false}}),
+        json!({"name":"resonance_search","description":"Resonance Combinatrix: invoke Overlap, Tversky, Jaccard and Lucid Core concurrently through the selected storage MCP and return their unchanged results together after all finish. Discover the provider's exact tool names and argument schemas with read_capabilities. Supply one native call for each independently available capability; no fallback, score fusion, or storage access by JITK.",
+            "inputSchema":{"type":"object","properties":{"storage":storage,"calls":{"type":"object","properties":calls,"required":RESONANCE_METHODS,"additionalProperties":false}},
+                "required":["calls"],"additionalProperties":false},
             "annotations":{"readOnlyHint":true,"destructiveHint":false}})
     ]
 }
@@ -185,6 +193,50 @@ fn parse_reply(raw: &str,sse: bool,id: u64) -> Result<J,String> {
     reply.get("result").cloned().ok_or_else(||"MCP response omitted result".into())
 }
 
+/// Compose four exact MCP calls, not four algorithms. Independent workers start
+/// together; the join preserves capability order regardless of completion order.
+fn resonance_combinatrix<F>(storage: &str, calls: &J, invoke: F) -> Result<J,String>
+where F: Fn(&str, &str, J) -> Result<J,String> + Sync {
+    let requests: Vec<_> = RESONANCE_METHODS.iter().map(|&method| {
+        let call = &calls[method];
+        let tool = call["tool"].as_str().ok_or_else(|| format!("{method}: tool is required"))?;
+        let arguments = call["arguments"].as_object().ok_or_else(|| format!("{method}: arguments must be an object"))?;
+        Ok((method, tool, J::Object(arguments.clone())))
+    }).collect::<Result<_,String>>()?;
+    let outcomes = std::thread::scope(|scope| {
+        let mut jobs = Vec::with_capacity(requests.len());
+        for (method, tool, arguments) in requests {
+            let invoke = &invoke;
+            let job = std::thread::Builder::new().spawn_scoped(scope, move || {
+                let start = std::time::Instant::now();
+                let outcome = invoke(storage, tool, arguments);
+                (outcome, start.elapsed().as_millis() as u64)
+            });
+            jobs.push((method, tool, job));
+        }
+        jobs.into_iter().map(|(method, tool, job)| {
+            match job {
+                Ok(job) => match job.join() {
+                    Ok((Ok(native), elapsed_ms)) => {
+                        // Preserve the complete native MCP result, not just its hits.
+                        let complete = serde_json::from_value::<CallToolResult>(native.clone()).is_ok()
+                            && native["isError"] != true;
+                        json!({"capability":method,"tool":tool,"complete":complete,"elapsed_ms":elapsed_ms,"result":native})
+                    }
+                    Ok((Err(error), elapsed_ms)) => json!({"capability":method,"tool":tool,"complete":false,"elapsed_ms":elapsed_ms,"error":error}),
+                    Err(_) => json!({"capability":method,"tool":tool,"complete":false,"error":"MCP worker panicked"}),
+                },
+                Err(error) => json!({"capability":method,"tool":tool,"complete":false,"error":format!("Could not start MCP worker: {error}")}),
+            }
+        }).collect::<Vec<_>>()
+    });
+    let completed = outcomes.iter().filter(|outcome| outcome["complete"] == true).count();
+    let result = json!({"storage":storage,"composition":"resonance","complete":completed == RESONANCE_METHODS.len(),
+        "status":if completed == RESONANCE_METHODS.len() {"completed"} else if completed == 0 {"failed"} else {"partial"},
+        "results":outcomes});
+    Ok(json!({"content":[{"type":"text","text":result.to_string()}],"structuredContent":result,"isError":completed == 0}))
+}
+
 pub async fn invoke(r: CallToolRequestParams) -> Result<CallToolResponse,ErrorData> {
     let name=r.name.to_string();
     let args=r.arguments.map(J::Object).unwrap_or_else(||json!({}));
@@ -193,8 +245,15 @@ pub async fn invoke(r: CallToolRequestParams) -> Result<CallToolResponse,ErrorDa
         let schema=jsonschema::validator_for(&declared["inputSchema"]).map_err(|e|e.to_string())?;
         if !schema.is_valid(&args){return Err("Invalid read arguments; inspect the MCP tool schema".into());}
         let storage=selected(&args)?;
-        let mut provider=Provider::connect(storage)?;
         let started=std::time::Instant::now();
+        if name=="resonance_search" {
+            let result=resonance_combinatrix(&storage,&args["calls"],|storage,tool,arguments| {
+                Provider::connect(storage.to_owned())?.read(tool,arguments)
+            });
+            tracing::debug!(storage=%storage,operation=%name,elapsed_ms=started.elapsed().as_millis() as u64,answered=result.is_ok());
+            return result;
+        }
+        let mut provider=Provider::connect(storage)?;
         let result=if name=="read_capabilities" {
             provider.discover().map(|d|json!({"content":[{"type":"text","text": d.to_string()}],"structuredContent":d,"isError":false}))
         } else {
@@ -235,6 +294,56 @@ pub fn serve_stdio() -> Result<(),String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn resonance_joins_four_independent_calls_and_preserves_native_results() {
+        let calls=json!({
+            "overlap":{"tool":"native_a","arguments":{"query":"a"}},
+            "tversky":{"tool":"native_b","arguments":{"alpha":0.3}},
+            "jaccard":{"tool":"native_c","arguments":{"query":"c"}},
+            "lucid_core":{"tool":"native_d","arguments":{"scope":{"project":"p"}}}
+        });
+        let barrier=std::sync::Barrier::new(4);
+        let response=resonance_combinatrix("selected_provider",&calls,|storage,tool,arguments| {
+            assert_eq!(storage,"selected_provider");
+            barrier.wait(); // Both independent and simultaneous; no algorithm execution here.
+            Ok(json!({"content":[{"type":"text","text":tool}],"structuredContent":arguments,"isError":false}))
+        }).unwrap();
+        let combined=&response["structuredContent"];
+        assert_eq!(combined["status"],"completed");
+        let result=combined["results"].as_array().unwrap();
+        assert_eq!(result.len(),4);
+        for (method, row) in RESONANCE_METHODS.iter().zip(result) {
+            assert_eq!(row["capability"],*method);
+            assert_eq!(row["tool"],calls[*method]["tool"]);
+            assert_eq!(row["result"]["structuredContent"],calls[*method]["arguments"]);
+        }
+    }
+    #[test]
+    fn resonance_retains_failures_without_replacing_capabilities() {
+        let calls=json!({
+            "overlap":{"tool":"a","arguments":{}},
+            "tversky":{"tool":"b","arguments":{}},
+            "jaccard":{"tool":"c","arguments":{}},
+            "lucid_core":{"tool":"d","arguments":{}}
+        });
+        let response=resonance_combinatrix("selected_provider",&calls,|_,tool,_| {
+            if tool=="b" {return Err("not advertised".into())}
+            Ok(json!({"content":[{"type":"text","text":tool}],"isError":tool=="d"}))
+        }).unwrap();
+        let combined=&response["structuredContent"];
+        assert_eq!(combined["status"],"partial");
+        assert_eq!(combined["complete"],false);
+        assert_eq!(combined["results"][1]["error"],"not advertised");
+        assert_eq!(combined["results"][3]["result"]["isError"],true);
+    }
+    #[test]
+    fn resonance_requires_all_four_exact_calls() {
+        let schema=tools().into_iter().find(|t|t["name"]=="resonance_search").unwrap();
+        let validator=jsonschema::validator_for(&schema["inputSchema"]).unwrap();
+        assert!(!validator.is_valid(&json!({"calls":{}})));
+        assert!(is_router_tool(&schema));
+    }
+
     #[test]
     fn exact_provider_payload_is_not_interpreted() {
         let args=json!({"query":"literal","options":{"threshold":0.7},"scope":{"project":"p"}});
