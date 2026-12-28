@@ -57,11 +57,11 @@ async fn main() -> Result<()> {
     let path = setting("JITK_LADYBUG_DATABASE")?;
     let db = Database::new(&path, SystemConfig::default())?;
     let store = Ladybug::open(&db, PathBuf::from(format!("{path}.staging")))?;
-    let rows = store.run("MATCH (n:JItem) WHERE n.active=true RETURN n.id,n.kind,n.unitKey,n.startByte,n.endByte,n.spanHash,n.lexical,n.version,n.touch,n.nativeId,n.startChar,n.endChar,n.name", vec![])?;
+    let rows = store.run("MATCH (n:JItem) WHERE n.active=true RETURN n.id,n.kind,n.unitKey,n.startByte,n.endByte,n.spanHash,n.lexical,n.version,n.touch,n.nativeId,n.startChar,n.endChar,n.name ORDER BY n.id", vec![])?;
     tracing::trace!(source = %address, custody = %mode, rows = rows.len(),
-        span_hashes = rows.iter().filter(|row| matches!(&row[5], Value::String(_))).count(),
-        start_chars = rows.iter().filter(|row| matches!(&row[10], Value::Int64(_))).count(),
-        end_chars = rows.iter().filter(|row| matches!(&row[11], Value::Int64(_))).count(),
+        span_hashes = rows.iter().filter(|row| matches!(&row[5], lbug::Value::String(_))).count(),
+        start_chars = rows.iter().filter(|row| matches!(&row[10], lbug::Value::Int64(_))).count(),
+        end_chars = rows.iter().filter(|row| matches!(&row[11], lbug::Value::Int64(_))).count(),
         "native KP readback");
     let actual: BTreeSet<String> = rows.iter().filter_map(|r| match &r[0] { Value::String(s) => Some(s.clone()), _ => None }).collect();
     std::fs::write(evidence.join("ladybug-readback.txt"), format!("{rows:#?}"))?;
