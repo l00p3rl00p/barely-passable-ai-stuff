@@ -97,7 +97,9 @@ if [[ "${JITK_INSTALL_MODE:-prebuilt}" == local ]]; then
   cp "$CARGO_TARGET_DIR/debug/jitk-ladybug" "$STAGE/jitk-ladybug"
   NEW="$STAGE/jitk-ladybug"
   chmod 755 "$NEW"
-  otool -L "$NEW" | grep -F liblbug.dylib >/dev/null || { echo "Expected shared Ladybug engine; existing MCP unchanged." >&2; exit 1; }
+  # CMake sets VERSION/SOVERSION; macOS records liblbug.0.dylib as its install name.
+  linked="$(otool -L "$NEW")"
+  printf '%s\n' "$linked" | grep -E '(^|/|[[:space:]])liblbug(\.[0-9]+)*\.dylib([[:space:]]|$)' || { printf '%s\n' "$linked" >&2; echo "No shared Ladybug engine linked; existing MCP unchanged." >&2; exit 1; }
   "$NEW" --version
 else
 RUN="$(gh run list --repo "$REPOSITORY" --workflow "$WORKFLOW" --branch "$BRANCH" --commit "$REV" --status success --limit "$RUN_SCAN_LIMIT" --json databaseId --jq '.[].databaseId' | while read -r id; do
