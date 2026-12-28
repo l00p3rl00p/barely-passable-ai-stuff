@@ -35,6 +35,39 @@ print(f"BIN={shlex.quote(a[0])} PORT={shlex.quote(a[2])} BINDING={binding}")
 PY
 )"
 [[ -x "$BIN" ]]
+# Resolve the installed model once, before build acceptance or service replacement.
+MODEL_ENV="$(python3 - "$PLIST" <<'PY'
+import pathlib, plistlib, shlex, sys
+env = plistlib.loads(pathlib.Path(sys.argv[1]).read_bytes())["EnvironmentVariables"]
+# -- local model --
+# Scan's parser fetches its embedding model (potion-base-8M) from Hugging Face at its first use. The copy this
+# installation already has is the same model, so it is shown to the parser as a Hugging Face cache folder: links,
+# no second copy. The long number is the version the parser asks for; it checks the files against its own checksums.
+model = pathlib.Path(env.get("JITK_LADYBUG_MODEL_PATH", "/nonexistent"))
+if not (model / "model.safetensors").is_file():
+    home = pathlib.Path(env.get("JITK_HOME") or pathlib.Path.home() / "jitk/jit-ladybug")
+    candidates = sorted((home / "models" / "potion-base-8M").glob("*/model.safetensors"))
+    if len(candidates) == 1:
+        model = candidates[0].parent
+        env["JITK_LADYBUG_MODEL_PATH"] = str(model)
+if "HF_HUB_CACHE" in env: pass  # the host's own choice stays
+elif (model / "model.safetensors").is_file():
+    hub = model.parents[1] / "huggingface"; repo = hub / "models--xberg-io--embedding-models"; version = "4b127809f88a5aa1569d1238032b5ff40e5879bc"
+    folder = repo / "snapshots" / version / "potion-base-8m"; folder.mkdir(parents=True, exist_ok=True); (repo / "refs").mkdir(exist_ok=True)
+    for name in ("model.safetensors", "tokenizer.json", "config.json"):
+        (folder / name).unlink(missing_ok=True); (folder / name).symlink_to(model / name)
+    (repo / "refs/main").write_text(version)
+    env["HF_HUB_CACHE"] = str(hub)   # where the parser looks for its model
+    env["HF_HUB_OFFLINE"] = "1"      # use that folder only: no download, and no waiting for one without a network
+else: raise SystemExit("Local embedding model unavailable; no service changed.")
+
+for key in ("JITK_LADYBUG_MODEL_PATH", "JITK_LADYBUG_MODEL_DIGEST", "HF_HUB_CACHE", "HF_HUB_OFFLINE"):
+    if key in env: print("export " + key + "=" + shlex.quote(env[key]))
+if not env.get("JITK_LADYBUG_MODEL_DIGEST"):
+    raise SystemExit("Installed model digest missing; no service changed.")
+PY
+)" || exit 1
+eval "$MODEL_ENV"
 STAGE="$(mktemp -d)"
 trap 'rm -rf "$STAGE"' EXIT
 if [[ "${JITK_INSTALL_MODE:-prebuilt}" == local ]]; then
@@ -110,27 +143,9 @@ def capabilities(attempts=30):
         except Exception as exc:
             last = exc; time.sleep(1)
     raise RuntimeError(f"Native owner did not answer capabilities: {last}; inspect {cfg.get('StandardErrorPath')}")
-# -- local model --
-# Scan's parser fetches its embedding model (potion-base-8M) from Hugging Face at its first use. The copy this
-# installation already has is the same model, so it is shown to the parser as a Hugging Face cache folder: links,
-# no second copy. The long number is the version the parser asks for; it checks the files against its own checksums.
-model = pathlib.Path(env.get("JITK_LADYBUG_MODEL_PATH", "/nonexistent"))
-if not (model / "model.safetensors").is_file():
-    home = pathlib.Path(env.get("JITK_HOME") or pathlib.Path.home() / "jitk/jit-ladybug")
-    candidates = sorted((home / "models" / "potion-base-8M").glob("*/model.safetensors"))
-    if len(candidates) == 1:
-        model = candidates[0].parent
-        env["JITK_LADYBUG_MODEL_PATH"] = str(model)
-if "HF_HUB_CACHE" in env: pass  # the host's own choice stays
-elif (model / "model.safetensors").is_file():
-    hub = model.parents[1] / "huggingface"; repo = hub / "models--xberg-io--embedding-models"; version = "4b127809f88a5aa1569d1238032b5ff40e5879bc"
-    folder = repo / "snapshots" / version / "potion-base-8m"; folder.mkdir(parents=True, exist_ok=True); (repo / "refs").mkdir(exist_ok=True)
-    for name in ("model.safetensors", "tokenizer.json", "config.json"):
-        (folder / name).unlink(missing_ok=True); (folder / name).symlink_to(model / name)
-    (repo / "refs/main").write_text(version)
-    env["HF_HUB_CACHE"] = str(hub)   # where the parser looks for its model
-    env["HF_HUB_OFFLINE"] = "1"      # use that folder only: no download, and no waiting for one without a network
-else: raise SystemExit("Local embedding model unavailable; no service changed.")
+# Reuse the same model configuration used by acceptance.
+for key in ("JITK_LADYBUG_MODEL_PATH", "JITK_LADYBUG_MODEL_DIGEST", "HF_HUB_CACHE", "HF_HUB_OFFLINE"):
+    if key in os.environ: env[key] = os.environ[key]
 # -- end local model --
 # Upgrade only this application. Never enumerate, copy, checkpoint or stop databases.
 revision = pathlib.Path(str(binary) + ".git-revision")
