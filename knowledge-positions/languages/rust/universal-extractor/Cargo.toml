@@ -15,8 +15,7 @@ petgraph = "0.8"
 raphtory = { version = "0.19.8", default-features = false, optional = true }
 # Learned-use activation, associative recall and temporal reinforcement.
 lucid-core = "0.6"
-# Semble Rust port: consume dense and sparse computational modules, not its daemon or store.
-trouve-search = "4.13"
+# Semble and Trouve are external knowledge providers selected through the storage list, not build dependencies.
 # Historical sequence matching and token-set similarity alongside RapidFuzz.
 difflib = "0.4"
 strsim = "0.11"
