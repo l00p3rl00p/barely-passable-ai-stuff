@@ -10,9 +10,6 @@ name = "jitk-ladybug"
 path = "src/main.rs"
 
 [dependencies]
-# Temporary direct import for existing fuzzy adapter until step 2 moves execution into the bundle.
-rapidfuzz = "0.5"
-
 # Owner-local diagnostic controls (logging_* tools).
 tracing = "0.1"
 tracing-subscriber = { version = "0.3", features = ["json", "env-filter"] }

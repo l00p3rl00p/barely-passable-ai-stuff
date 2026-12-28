@@ -1,5 +1,5 @@
 //! Bounded traversal and graph algorithms over recorded native JEdge relations only
-//! (retrieval.traverse semantics; networkx 3.7 parity), and native_working_set
+//! (native Petgraph algorithms), and native_working_set
 //! (working_set.analyze parity).
 //!
 //! Deliberate spec change (§3.4): no original is read or verified. Every recorded
@@ -21,263 +21,92 @@ fn str_list(xs: &[String]) -> Value { Value::List(LogicalType::String, xs.iter()
 fn native(e: String) -> Fault { fault("native_failure", e) }
 
 
-// ---------------------------------------------------------------------------
-// Minimal networkx-compatible graph: insertion-ordered nodes and adjacency.
-// ---------------------------------------------------------------------------
+// Provider-local adapter over recorded edges. Petgraph owns the algorithms.
+use jitk_universal_extractor::petgraph::{
+    algo, graph::{DiGraph, UnGraph, NodeIndex}, visit::{Bfs, Dfs, EdgeRef, Reversed}, data::Element
+};
 
-/// nx.Graph / nx.DiGraph with insertion-ordered nodes and neighbour lists
-/// (the iteration order networkx algorithms depend on).
 #[derive(Clone, Debug, Default)]
 pub struct Graph {
     pub directed: bool,
     pub nodes: Vec<String>,
     index: HashMap<String, usize>,
-    /// Successors (directed) or adjacency (undirected), insertion order, unique.
-    succ: Vec<Vec<usize>>,
-    /// Predecessors (directed only).
-    pred: Vec<Vec<usize>>,
+    graph: DiGraph<(), ()>,
 }
 
 impl Graph {
-    pub fn new(directed: bool) -> Graph { Graph { directed, ..Default::default() } }
-
+    pub fn new(directed: bool) -> Self { Self { directed, ..Default::default() } }
     pub fn add_node(&mut self, n: &str) -> usize {
-        if let Some(&i) = self.index.get(n) { return i }
-        let i = self.nodes.len();
-        self.nodes.push(n.to_string());
-        self.index.insert(n.to_string(), i);
-        self.succ.push(vec![]);
-        self.pred.push(vec![]);
-        i
+        if let Some(i)=self.get(n) { return i }
+        let i=self.graph.add_node(()).index();
+        self.nodes.push(n.to_owned());self.index.insert(n.to_owned(),i);i
     }
-
-    /// add_edge(u, v): nodes u then v; adj[u] gets v, then adj[v] gets u (undirected)
-    /// or pred[v] gets u (directed). Existing entries keep their position.
-    pub fn add_edge(&mut self, u: &str, v: &str) {
-        let a = self.add_node(u);
-        let b = self.add_node(v);
-        if !self.succ[a].contains(&b) { self.succ[a].push(b) }
-        if self.directed {
-            if !self.pred[b].contains(&a) { self.pred[b].push(a) }
-        } else if !self.succ[b].contains(&a) { self.succ[b].push(a) }
+    pub fn add_edge(&mut self, u:&str, v:&str) {
+        let a=NodeIndex::new(self.add_node(u));let b=NodeIndex::new(self.add_node(v));
+        self.graph.update_edge(a,b,());
+        if !self.directed { self.graph.update_edge(b,a,()); }
     }
-
-    pub fn get(&self, n: &str) -> Option<usize> { self.index.get(n).copied() }
-    fn name(&self, i: usize) -> String { self.nodes[i].clone() }
-    fn names(&self, xs: &[usize]) -> Vec<String> { xs.iter().map(|&i| self.name(i)).collect() }
-    fn sorted_names(&self, xs: impl IntoIterator<Item = usize>) -> Vec<String> { let mut v: Vec<String> = xs.into_iter().map(|i| self.name(i)).collect(); v.sort(); v }
-
-    /// DiGraph.to_undirected(): nodes in order, then add_edge(u, v) for u in nodes, v in succ[u].
-    pub fn to_undirected(&self) -> Graph {
-        let mut g = Graph::new(false);
-        for n in &self.nodes { g.add_node(n); }
-        for (u, vs) in self.succ.iter().enumerate() { for &v in vs { g.add_edge(&self.nodes[u], &self.nodes[v]) } }
+    pub fn get(&self,n:&str)->Option<usize>{self.index.get(n).copied()}
+    fn name(&self,i:usize)->String{self.nodes[i].clone()}
+    fn names(&self,xs:&[usize])->Vec<String>{xs.iter().map(|&i|self.name(i)).collect()}
+    fn sorted_names(&self,xs:impl IntoIterator<Item=usize>)->Vec<String>{let mut v:Vec<_>=xs.into_iter().map(|i|self.name(i)).collect();v.sort();v}
+    fn to_undirected(&self)->Self{
+        let mut g=Self::new(false);
+        for n in &self.nodes{g.add_node(n);}
+        for e in self.graph.edge_references(){g.add_edge(&self.nodes[e.source().index()],&self.nodes[e.target().index()]);}
         g
     }
-
-    /// Graph.edges iteration order (undirected: each edge once, from the first node seen).
-    fn edges(&self) -> Vec<(usize, usize)> {
-        let mut out = vec![];
-        let mut seen = vec![false; self.nodes.len()];
-        for u in 0..self.nodes.len() {
-            for &v in &self.succ[u] { if self.directed || !seen[v] { out.push((u, v)) } }
-            seen[u] = true;
-        }
-        out
+    pub fn bfs(&self,root:usize)->Vec<usize>{
+        let mut b=Bfs::new(&self.graph,NodeIndex::new(root));let mut out=vec![];
+        while let Some(i)=b.next(&self.graph){out.push(i.index());}out
     }
-
-    /// nx.bfs_tree(G, root) node order (generic_bfs_edges over successors/adjacency).
-    pub fn bfs(&self, root: usize) -> Vec<usize> {
-        let mut seen = vec![false; self.nodes.len()];
-        let mut order = vec![root];
-        seen[root] = true;
-        let mut q = VecDeque::from([root]);
-        while let Some(u) = q.pop_front() {
-            for &v in &self.succ[u] { if !seen[v] { seen[v] = true; order.push(v); q.push_back(v) } }
-        }
-        order
+    pub fn dfs(&self,root:usize)->Vec<usize>{
+        let mut d=Dfs::new(&self.graph,NodeIndex::new(root));let mut out=vec![];
+        while let Some(i)=d.next(&self.graph){out.push(i.index());}out
     }
-
-    /// nx.dfs_preorder_nodes(G, root).
-    pub fn dfs(&self, root: usize) -> Vec<usize> {
-        let mut seen = vec![false; self.nodes.len()];
-        let mut order = vec![root];
-        seen[root] = true;
-        let mut stack: Vec<(usize, usize)> = vec![(root, 0)];
-        while let Some(&mut (u, ref mut next)) = stack.last_mut() {
-            let mut pushed = None;
-            while *next < self.succ[u].len() {
-                let v = self.succ[u][*next];
-                *next += 1;
-                if !seen[v] { seen[v] = true; order.push(v); pushed = Some(v); break }
-            }
-            match pushed { Some(v) => stack.push((v, 0)), None => { stack.pop(); } }
-        }
-        order
+    fn reach(&self,root:usize,reverse:bool)->Vec<usize>{
+        if !reverse{return self.bfs(root).into_iter().filter(|&i|i!=root).collect()}
+        let view=Reversed(&self.graph);
+        let mut b=Bfs::new(view,NodeIndex::new(root));let mut out=vec![];
+        while let Some(i)=b.next(view){if i.index()!=root{out.push(i.index());}}out
     }
-
-    /// Reachable set from root over successors/adjacency (excluding root unless on a cycle back
-    /// is irrelevant: networkx descendants excludes the source).
-    fn reach(&self, root: usize, reverse: bool) -> Vec<usize> {
-        let adj = if reverse && self.directed { &self.pred } else { &self.succ };
-        let mut seen = vec![false; self.nodes.len()];
-        seen[root] = true;
-        let mut q = VecDeque::from([root]);
-        let mut out = vec![];
-        while let Some(u) = q.pop_front() {
-            for &v in &adj[u] { if !seen[v] { seen[v] = true; out.push(v); q.push_back(v) } }
-        }
-        out
+    pub fn has_path(&self,s:usize,t:usize)->bool{algo::has_path_connecting(&self.graph,NodeIndex::new(s),NodeIndex::new(t),None)}
+    pub fn shortest_path(&self,s:usize,t:usize)->Option<Vec<usize>>{
+        algo::astar(&self.graph,NodeIndex::new(s),|i|i.index()==t,|_|1usize,|_|0usize)
+            .map(|(_,path)|path.into_iter().map(|i|i.index()).collect())
     }
-
-    pub fn has_path(&self, s: usize, t: usize) -> bool { s == t || self.reach(s, false).contains(&t) }
-
-    /// nx.bidirectional_shortest_path (unweighted nx.shortest_path).
-    pub fn shortest_path(&self, s: usize, t: usize) -> Option<Vec<usize>> {
-        if s == t { return Some(vec![s]) }
-        let (gsucc, gpred) = if self.directed { (&self.succ, &self.pred) } else { (&self.succ, &self.succ) };
-        let mut pred: HashMap<usize, Option<usize>> = HashMap::from([(s, None)]);
-        let mut succ: HashMap<usize, Option<usize>> = HashMap::from([(t, None)]);
-        let mut ff = vec![s];
-        let mut rf = vec![t];
-        let mut meet = None;
-        'outer: while !ff.is_empty() && !rf.is_empty() {
-            if ff.len() <= rf.len() {
-                let level = std::mem::take(&mut ff);
-                for v in level { for &w in &gsucc[v] {
-                    if !pred.contains_key(&w) { ff.push(w); pred.insert(w, Some(v)); }
-                    if succ.contains_key(&w) { meet = Some(w); break 'outer }
-                } }
-            } else {
-                let level = std::mem::take(&mut rf);
-                for v in level { for &w in &gpred[v] {
-                    if !succ.contains_key(&w) { succ.insert(w, Some(v)); rf.push(w); }
-                    if pred.contains_key(&w) { meet = Some(w); break 'outer }
-                } }
-            }
-        }
-        let w = meet?;
-        let mut path = vec![];
-        let mut cur = Some(w);
-        while let Some(x) = cur { path.push(x); cur = pred[&x]; }
-        path.reverse();
-        let mut cur = succ[path.last().unwrap()];
-        while let Some(x) = cur { path.push(x); cur = succ[&x]; }
-        Some(path)
+    pub fn topological_sort(&self)->Option<Vec<usize>>{
+        algo::toposort(&self.graph,None).ok().map(|v|v.into_iter().map(|i|i.index()).collect())
     }
-
-    /// nx.topological_sort via topological_generations; None if a cycle exists.
-    pub fn topological_sort(&self) -> Option<Vec<usize>> {
-        let n = self.nodes.len();
-        let mut indeg: Vec<usize> = (0..n).map(|v| self.pred[v].len()).collect();
-        let mut zero: Vec<usize> = (0..n).filter(|&v| indeg[v] == 0).collect();
-        let mut out = vec![];
-        while !zero.is_empty() {
-            let gen = std::mem::take(&mut zero);
-            for &u in &gen { for &c in &self.succ[u] { indeg[c] -= 1; if indeg[c] == 0 { zero.push(c) } } }
-            out.extend(gen);
-        }
-        if out.len() == n { Some(out) } else { None }
-    }
-
-    /// nx.find_cycle(G) (orientation None) on a directed graph: edge list, empty if acyclic.
-    pub fn find_cycle(&self) -> Vec<(usize, usize)> {
-        let mut explored = vec![false; self.nodes.len()];
-        for start in 0..self.nodes.len() {
-            if explored[start] { continue }
-            let mut edges: Vec<(usize, usize)> = vec![];
-            let mut seen = HashSet::from([start]);
-            let mut active = HashSet::from([start]);
-            let mut previous_head: Option<usize> = None;
-            let mut cycle: Option<(Vec<(usize, usize)>, usize)> = None;
-            for (tail, head) in self.edge_dfs(start) {
-                if explored[head] { continue }
-                if previous_head.is_some() && Some(tail) != previous_head {
-                    loop {
-                        match edges.pop() {
-                            None => { active = HashSet::from([tail]); break }
-                            Some(p) => { active.remove(&p.1); }
-                        }
-                        if let Some(last) = edges.last() { if tail == last.1 { break } }
-                    }
-                }
-                edges.push((tail, head));
-                if active.contains(&head) { cycle = Some((edges.clone(), head)); break }
-                seen.insert(head); active.insert(head); previous_head = Some(head);
-            }
-            if let Some((c, fin)) = cycle {
-                let i = c.iter().position(|e| e.0 == fin).unwrap_or(c.len() - 1);
-                return c[i..].to_vec();
-            }
-            for x in seen { explored[x] = true }
-        }
-        vec![]
-    }
-
-    /// nx.edge_dfs(G, start) with orientation None (directed: out-edges, edge identity (u,v)).
-    fn edge_dfs(&self, start: usize) -> Vec<(usize, usize)> {
-        let mut out = vec![];
-        let mut visited_edges: HashSet<(usize, usize)> = HashSet::new();
-        let mut cursor: HashMap<usize, usize> = HashMap::new();
-        let mut stack = vec![start];
-        while let Some(&cur) = stack.last() {
-            let i = cursor.entry(cur).or_insert(0);
-            if *i < self.succ[cur].len() {
-                let v = self.succ[cur][*i];
-                *i += 1;
-                let id = if self.directed { (cur, v) } else { (cur.min(v), cur.max(v)) };
-                if visited_edges.insert(id) { stack.push(v); out.push((cur, v)) }
-            } else { stack.pop(); }
-        }
-        out
-    }
-
-    /// nx.connected_components order (first node order), each component unsorted indices.
-    pub fn components(&self) -> Vec<Vec<usize>> {
-        let mut seen = vec![false; self.nodes.len()];
-        let mut out = vec![];
-        for v in 0..self.nodes.len() {
-            if seen[v] { continue }
-            let mut c = vec![v];
-            c.extend(self.reach(v, false));
-            for &x in &c { seen[x] = true }
-            out.push(c);
-        }
-        out
-    }
-
-    /// nx.is_bipartite (undirected view).
-    pub fn bipartite(&self) -> bool {
-        let mut color: Vec<Option<bool>> = vec![None; self.nodes.len()];
-        for s in 0..self.nodes.len() {
-            if color[s].is_some() { continue }
-            color[s] = Some(true);
-            let mut q = VecDeque::from([s]);
-            while let Some(u) = q.pop_front() {
-                for &v in &self.succ[u] {
-                    match color[v] {
-                        None => { color[v] = Some(!color[u].unwrap()); q.push_back(v) }
-                        Some(c) if c == color[u].unwrap() => return false,
-                        _ => {}
+    pub fn find_cycle(&self)->Vec<(usize,usize)>{
+        // Select a recorded edge from a cyclic SCC and request the library's return path.
+        for component in algo::kosaraju_scc(&self.graph) {
+            for a in component.iter().copied() {
+                for b in self.graph.neighbors(a) {
+                    if !component.contains(&b){continue}
+                    if let Some(path)=self.shortest_path(b.index(),a.index()){
+                        let mut result=vec![(a.index(),b.index())];
+                        result.extend(path.windows(2).map(|p|(p[0],p[1])));
+                        return result
                     }
                 }
             }
-        }
-        true
+        }vec![]
     }
-
-    /// nx.minimum_spanning_tree(G).edges with unit weights (Kruskal over G.edges order).
-    pub fn minimum_spanning_edges(&self) -> Vec<(usize, usize)> {
-        let n = self.nodes.len();
-        let mut parent: Vec<usize> = (0..n).collect();
-        fn find(p: &mut Vec<usize>, x: usize) -> usize { let mut r = x; while p[r] != r { r = p[r] } let mut y = x; while p[y] != r { let z = p[y]; p[y] = r; y = z } r }
-        let mut t = Graph::new(false);
-        for x in &self.nodes { t.add_node(x); }
-        for (u, v) in self.edges() {
-            let (a, b) = (find(&mut parent, u), find(&mut parent, v));
-            if a != b { parent[a] = b; t.add_edge(&self.nodes[u], &self.nodes[v]); }
-        }
-        t.edges().into_iter().map(|(a, b)| (self.index[&t.nodes[a]], self.index[&t.nodes[b]])).collect()
+    pub fn components(&self)->Vec<Vec<usize>>{
+        let g=self.to_undirected();
+        let mut parts:Vec<Vec<usize>>=algo::kosaraju_scc(&g.graph).into_iter().map(|c|{let mut v:Vec<_>=c.into_iter().map(|i|i.index()).collect();v.sort();v}).collect();
+        parts.sort();parts
+    }
+    pub fn bipartite(&self)->bool{
+        let g=self.to_undirected();
+        g.components().iter().all(|c|algo::is_bipartite_undirected(&g.graph,NodeIndex::new(c[0])))
+    }
+    pub fn minimum_spanning_edges(&self)->Vec<(usize,usize)>{
+        let mut g=UnGraph::<(),u32>::default();
+        for _ in &self.nodes{g.add_node(());}
+        for e in self.graph.edge_references(){g.update_edge(e.source(),e.target(),1);}
+        algo::min_spanning_tree(&g).filter_map(|e|match e{Element::Edge{source,target,..}=>Some((source,target)),_=>None}).collect()
     }
 }
 
@@ -494,27 +323,17 @@ pub fn working_set(db: &Db, a: &J) -> Done {
 mod tests {
     use super::*;
 
-    /// Every case's expected value was produced by running networkx (3.7, the installed
-    /// runtime venv) on the identical view; regenerate with tests/gen_networkx_cases.py.
     #[test]
-    fn networkx_parity() {
-        let f: J = serde_json::from_str(include_str!("../tests/fixtures/networkx_cases.json")).unwrap();
-        let cases = f["cases"].as_array().unwrap();
-        let mut failed = vec![];
-        for c in cases {
-            let root = c["root"].as_str().unwrap();
-            let direction = c["direction"].as_str().unwrap();
-            let (mut g, mut d) = (Graph::new(direction != "both"), Graph::new(true));
-            d.add_node(root); g.add_node(root);
-            for e in c["edges"].as_array().unwrap() {
-                let (a, b) = (e[0].as_str().unwrap(), e[1].as_str().unwrap());
-                d.add_edge(a, b);
-                if direction == "incoming" { g.add_edge(b, a) } else { g.add_edge(a, b) }
-            }
-            let (r, ids) = run_algorithm(&g, &d, root, c["algorithm"].as_str().unwrap(), c["target"].as_str());
-            if json!([r, ids]) != c["expected"] { failed.push(format!("{} {} {:?}: got {} want {}", c["algorithm"], direction, c["target"], json!([r, ids]), c["expected"])) }
-        }
-        assert!(failed.is_empty(), "{} of {} cases differ from networkx:\n{}", failed.len(), cases.len(), failed.iter().take(10).cloned().collect::<Vec<_>>().join("\n"));
-        eprintln!("networkx parity: {} cases (networkx {})", cases.len(), f["networkx"]);
+    fn petgraph_algorithms_on_recorded_edges() {
+        let mut g=Graph::new(true);
+        g.add_edge("a","b");g.add_edge("b","c");g.add_node("d");
+        assert_eq!(g.shortest_path(0,2),Some(vec![0,1,2]));
+        assert!(g.has_path(0,2));assert!(!g.has_path(2,0));
+        assert_eq!(g.components(),vec![vec![0,1,2],vec![3]]);
+        assert!(g.bipartite());assert_eq!(g.minimum_spanning_edges().len(),2);
+        assert!(g.topological_sort().is_some());assert!(g.find_cycle().is_empty());
+        g.add_edge("c","a");
+        assert!(g.topological_sort().is_none());assert!(!g.bipartite());
+        assert_eq!(g.find_cycle().len(),3);
     }
 }

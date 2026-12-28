@@ -141,7 +141,7 @@ impl Server {
                 // Callable schema offers exactly the implemented methods (agrees with capabilities).
                 input["properties"]["method"]["enum"] = json!(METHODS);
                 input["properties"]["options"]["properties"]["methods"]["items"]["enum"] = json!(METHODS.iter().filter(|m| **m != "hybrid").collect::<Vec<_>>());
-                description = format!("Discover canonical KPs from admitted knowledge. Methods: {}. Hybrid fuses selected methods (default {}). ranked searches verified original passages. Ranked and fused retrieval page with pagination.next_cursor passed back as options.cursor (same query, scope and options). Default 50, max 200 KPs. Results are leads with recorded identities; resolve an ID to verify its original.", METHODS.join(", "), crate::search::DEFAULT_HYBRID.join(", "));
+                description = format!("Discover canonical KPs from admitted knowledge. Methods: {}. Hybrid collects selected methods in first-seen order (default {}). ranked searches verified original passages. Ranked and fused retrieval page with pagination.next_cursor passed back as options.cursor (same query, scope and options). Default 50, max 200 KPs. Results are leads with recorded identities; resolve an ID to verify its original.", METHODS.join(", "), crate::search::DEFAULT_HYBRID.join(", "));
                 if workspace { description.push_str(" Workspace search also accepts scope.projects (selected domains) or scope.all:true (all managed domains). Returns native receipts per domain, with independent pagination and coverage."); }
             } else if !IMPLEMENTED.contains(&op) {
                 description = format!("[Unsupported in this Rust runtime release; capabilities_ladybug reports availability] {description}");
@@ -252,7 +252,7 @@ impl Server {
                 "lexical": "Literal recorded values (names, lexical text, ingest-mode native text); reference-only text not indexed.",
                 "vector": "Legacy lexical-hash proximity over recorded profiles; a lead, not evidence.",
                 "ngram_vector": "Signed n-gram proximity over current-binding recorded profiles; a lead, not evidence.",
-                "hybrid": format!("Reciprocal-rank fusion of selected methods (default {}). Ranked original reads only when explicitly selected.", crate::search::DEFAULT_HYBRID.join(", ")),
+                "hybrid": format!("Ordered native contributions from selected methods (default {}). Ranked original reads only when explicitly selected.", crate::search::DEFAULT_HYBRID.join(", ")),
                 "ranked": "Reads and verifies originals at query time; pages with options.cursor."},
             "ranked_continuation": {"cursor": "pagination.next_cursor, passed back as options.cursor with the same query, scope and options",
                 "default_rows": crate::ranked::DEFAULT_ROWS, "page_rows": crate::ranked::PAGE_ROWS, "ttl_seconds": crate::ranked::TTL_SECONDS},
@@ -1302,3 +1302,4 @@ impl ServerHandler for IdleMcp {
         Ok(result.into())
     }
 }
+

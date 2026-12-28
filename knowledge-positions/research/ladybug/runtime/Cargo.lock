@@ -3367,7 +3367,6 @@ dependencies = [
  "opendal",
  "opentelemetry",
  "opentelemetry_sdk",
- "rapidfuzz",
  "rmcp",
  "serde",
  "serde_json",

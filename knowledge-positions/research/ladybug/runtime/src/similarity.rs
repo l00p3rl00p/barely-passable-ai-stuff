@@ -1,54 +1,23 @@
-//! fuzzy / token_overlap (difflib.SequenceMatcher parity), resonance activation over JUse,
+//! Native fuzzy / token overlap, Resonance activation over JUse,
 //! and semantic_vector query encoding (model2vec-rs 0.5.1, pinned local artifact).
 //! All three read admitted knowledge or the local model only; no original is read.
 use lbug::Value;
 use serde_json::Value as J;
-use sha2::{Digest, Sha256};
-use std::collections::{BTreeSet, HashMap};
-use std::path::{Path, PathBuf};
-use std::sync::OnceLock;
+use std::collections::BTreeSet;
 
 use crate::db::Db;
 use crate::ops::{fault, Fault};
-use crate::text::{identity, words};
+use crate::text::words;
 
-// ---------------------------------------------------------------- difflib
-
-// Normalized Indel: Unicode scalar iterators, no byte-level matching or implicit cutoff.
-// RapidFuzz owns the matching algorithm; the caller retains the existing token policy.
-fn ratio(a: &[char], b: &[char]) -> f64 {
-    rapidfuzz::distance::indel::normalized_similarity(a.iter().copied(), b.iter().copied())
-}
-
-/// CPython >= 3.12 builtin sum() over floats: Neumaier compensated summation (exact parity).
-fn pysum(xs: impl IntoIterator<Item = f64>) -> f64 {
-    let (mut f, mut c) = (0.0f64, 0.0f64);
-    for x in xs {
-        let t = f + x;
-        if f.abs() >= x.abs() { c += (f - t) + x } else { c += (x - t) + f }
-        f = t;
-    }
-    if c != 0.0 && c.is_finite() { f += c }
-    f
-}
-
-/// retrieval.terms: set of `\w+` over casefold.
+/// Use the actual library score. Token overlap shares the established Jaccard adapter.
 fn terms(s: &str) -> BTreeSet<String> { words(s).into_iter().collect() }
 
-/// retrieval.similarity. Fuzzy sums per-term maxima in sorted term order; Python sums in
-/// hash-randomized set order, so Python's own last bit varies between processes.
 pub fn similarity(query: &str, candidate: &str, method: &str) -> f64 {
-    let (q, c) = (terms(query), terms(candidate));
-    if q.is_empty() || c.is_empty() { return 0.0 }
+    if query.trim().is_empty() || candidate.trim().is_empty() { return 0.0 }
     if method == "token_overlap" {
-        return jitk_universal_extractor::resonance_capabilities::jaccard(&q,&c);
+        return jitk_universal_extractor::resonance_capabilities::jaccard(&terms(query), &terms(candidate));
     }
-    let cs: Vec<Vec<char>> = c.iter().map(|x| x.chars().collect()).collect();
-    let sum = pysum(q.iter().map(|a| {
-        let ac: Vec<char> = a.chars().collect();
-        cs.iter().map(|bc| ratio(&ac, bc)).fold(f64::NEG_INFINITY, f64::max)
-    }));
-    sum / q.len() as f64
+    jitk_universal_extractor::retrieval_capabilities::fuzzy(&crate::text::casefold(query), &crate::text::casefold(candidate))
 }
 
 /// Candidate (id, score) list and limitations for method "fuzzy" | "token_overlap".
@@ -86,13 +55,7 @@ pub fn similarity_hits(db: &Db, query: &str, method: &str, options: &J, limit: u
     for r in rows.iter().take(cap) {
         // ' '.join(x for x in (p,name,lex) if x)
         let text = [&r[1], &r[2], &r[3]].iter().filter_map(|x| x.as_str()).filter(|x| !x.is_empty()).collect::<Vec<_>>().join(" ");
-        let mut tokens: Vec<String> = terms(&text).into_iter().collect(); // BTreeSet order == Python sorted()
-        if tokens.len() > 2000 {
-            tokens.truncate(2000);
-            let l = "similarity text token budget reached".to_string();
-            if !limitations.contains(&l) { limitations.push(l) }
-        }
-        let score = similarity(query, &tokens.join(" "), method);
+        let score = similarity(query, &text, method);
         if score >= floor { scored.push((score, r[0].as_str().unwrap_or("").to_string())) }
     }
     scored.sort_by(|a, b| b.0.partial_cmp(&a.0).unwrap().then_with(|| a.1.cmp(&b.1)));
@@ -128,24 +91,11 @@ mod tests {
     }
 
     #[test]
-    fn ratio_matches_python_difflib_exactly() {
-        let f = fixture();
-        let mut n = 0;
-        for c in f["ratio"].as_array().unwrap() {
-            let (a, b, want) = (c[0].as_str().unwrap(), c[1].as_str().unwrap(), c[2].as_u64().unwrap());
-            assert_eq!(ratio(&a.chars().collect::<Vec<_>>(), &b.chars().collect::<Vec<_>>()).to_bits(), want, "ratio({a:?},{b:?})");
-            n += 1;
-        }
-        assert!(n > 100);
-    }
-
-    #[test]
-    fn similarity_matches_python_exactly() {
-        let f = fixture();
-        for c in f["similarity"].as_array().unwrap() {
-            let (q, cand, m, want) = (c[0].as_str().unwrap(), c[1].as_str().unwrap(), c[2].as_str().unwrap(), c[3].as_u64().unwrap());
-            assert_eq!(similarity(q, cand, m).to_bits(), want, "{m}({q:?},{cand:?})");
-        }
+    fn fuzzy_returns_native_score() {
+        let actual = similarity("knowledge", "knowlege", "fuzzy");
+        assert_eq!(actual, jitk_universal_extractor::retrieval_capabilities::fuzzy("knowledge", "knowlege"));
+        assert_eq!(similarity("knowledge", "knowledge", "fuzzy"), 1.0);
+        assert_eq!(similarity("", "knowledge", "fuzzy"), 0.0);
     }
 
     #[test]

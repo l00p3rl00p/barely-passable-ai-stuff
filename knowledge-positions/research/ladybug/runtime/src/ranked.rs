@@ -36,14 +36,6 @@ pub const TTL_SECONDS: u64 = 900;
 /// Kinds whose text the parser states itself (crate::native_text), besides the whole source.
 const NATIVE_KINDS: &[&str] = &["source", "office_xml_node", "pdf_page_text", "text", "rendered_dom", "title", "section_header", "list_item", "table", "code", "formula", "caption", "group"];
 const STOP: &[&str] = &["what", "why", "how", "when", "where", "does", "do", "did", "is", "are", "was", "were", "the", "a", "an", "to", "of", "in", "and", "or", "for", "from", "on", "with", "it", "its", "can", "could", "should", "we", "our", "you", "your", "this", "that", "be", "been", "have", "has", "had", "about", "which", "same", "never", "really", "thing", "learn"];
-/// Explicit, deterministic query expansion; expanded terms are leads, never assertions.
-const EXPANSIONS: &[(&str, &[&str])] = &[
-    ("shrink", &["reclaim", "compact", "reusable", "vacuum", "physical", "size"]),
-    ("twice", &["duplicate", "duplication", "repeat", "redundant", "copy"]),
-    ("eras", &["blank", "lost", "loss", "remove", "discard"]),
-    ("stor", &["persist", "payload", "representation"]),
-];
-
 /// retrieval.stem
 pub fn stem(w: &str) -> String {
     for suffix in ["ation", "ing", "ed", "es", "s"] {
@@ -93,7 +85,7 @@ fn split_lines(s: &str) -> Vec<&str> {
 }
 
 /// One scored passage window: (byte offset in the original, text, matched counts, matched terms, token count).
-struct Passage { offset: usize, text: String, counts: BTreeMap<String, f64>, matched: BTreeSet<String>, token_count: f64 }
+struct Passage { offset: usize, text: String, matched: BTreeSet<String> }
 
 /// retrieval.ranked.passages with byte offsets: 6-line windows stepping 3 lines; windows over
 /// 1400 characters are split every 1000 characters into 1400-character slices.
@@ -120,27 +112,11 @@ fn passages(body: &str, title: &BTreeMap<String, f64>, q: &BTreeMap<String, f64>
             let counts = counter(tokens(text));
             seen.extend(counts.keys().cloned());
             let matched: BTreeSet<String> = q.keys().filter(|w| counts.contains_key(*w) || title.contains_key(*w)).cloned().collect();
-            if !matched.is_empty() {
-                let token_count = counts.values().sum();
-                let mc = matched.iter().map(|w| (w.clone(), counts.get(w).copied().unwrap_or(0.0))).collect();
-                scored.push(Passage { offset: byte_offset + byte_in_passage, text: text.to_string(), counts: mc, matched, token_count });
-            }
+            scored.push(Passage { offset: byte_offset + byte_in_passage, text: text.to_string(), matched });
         }
         n += 3;
     }
     (scored, seen)
-}
-
-/// The ranked passage score (retrieval.ranked), terms iterated in sorted order.
-fn score(p: &Passage, q: &BTreeMap<String, f64>, idf: &BTreeMap<String, f64>, title: &BTreeMap<String, f64>, original: &BTreeSet<String>, query_fold: &str) -> f64 {
-    let mut s: f64 = p.matched.iter().map(|w| {
-        let c = p.counts[w];
-        q[w] * idf[w] * (c / (c + 0.8 + p.token_count / 180.0) + if title.get(w).copied().unwrap_or(0.0) > 0.0 { 1.5 } else { 0.0 })
-    }).sum();
-    s *= p.matched.iter().map(|w| q[w]).sum::<f64>() / q.values().sum::<f64>();
-    if crate::text::casefold(&p.text).contains(query_fold) { s += idf.values().sum::<f64>() }
-    if original.intersection(&p.matched).count() >= 2 { s *= 1.25 }
-    s
 }
 
 fn sha(b: &[u8]) -> String { hex::encode(Sha256::digest(b)) }
@@ -153,14 +129,11 @@ pub fn ranked(db: &Db, query: &str, options: &J, collect: Option<(usize, usize)>
     let started = Instant::now();
     let mut timings: BTreeMap<&str, f64> = BTreeMap::new();
     let original: BTreeSet<String> = tokens(query).into_iter().collect();
-    let mut q: BTreeMap<String, f64> = original.iter().map(|w| (w.clone(), 1.0)).collect();
-    for w in &original {
-        if let Some((_, syn)) = EXPANSIONS.iter().find(|(k, _)| k == w) { for x in *syn { q.entry(stem(x)).or_insert(0.35); } }
-    }
+    let q: BTreeMap<String, f64> = original.iter().map(|w| (w.clone(), 1.0)).collect();
     let kind = options["kind"].as_str();
     if kind.is_some_and(|k| !NATIVE_KINDS.contains(&k)) { return Err(fault("invalid_input", "ranked supports source roots and native text positions")) }
     if options.get("threshold").is_some() { return Err(fault("invalid_input", "ranked scores are not normalized; threshold not applicable")) }
-    if q.is_empty() { return Ok(json!({"results": [], "coverage": {"complete": false, "limitations": ["No discriminating query terms"]}, "graph": null})) }
+    if query.trim().is_empty() { return Ok(json!({"results": [], "coverage": {"complete": false, "limitations": ["Empty query"]}, "graph": null})) }
     let limit = collect.map(|c| c.0).unwrap_or(options["limit"].as_u64().unwrap_or(DEFAULT_ROWS as u64) as usize);
     let cap = options["candidate_limit"].as_u64().map(|x| x as usize);
     let batch_size = match options.get("batch_size") { None => 20, Some(b) => match b.as_u64() { Some(x) if x >= 1 => x as usize, _ => return Err(fault("invalid_input", "invalid batch size")) } };
@@ -168,7 +141,6 @@ pub fn ranked(db: &Db, query: &str, options: &J, collect: Option<(usize, usize)>
     let prefix = options["source_prefix"].as_str().unwrap_or("");
     let mut limitations: Vec<String> = vec![];
     let (mut considered, mut searched, mut remote_attempts) = (0usize, 0usize, 0usize);
-    let mut df: BTreeMap<String, f64> = BTreeMap::new();
     /// `unit`: a native text position (id, kind, location, evidence digests); None = a byte-addressable original.
     struct Doc { root: String, path: String, version: String, title: BTreeMap<String, f64>, scored: Vec<Passage>, size: usize, unit: Option<(String, String, J, J)> }
     let mut docs: Vec<Doc> = vec![];
@@ -265,15 +237,13 @@ pub fn ranked(db: &Db, query: &str, options: &J, collect: Option<(usize, usize)>
                         docs.push(Doc { root: id.clone(), path: path.clone(), version: version.clone(), title: BTreeMap::new(), scored, size: u.text.len(), unit: Some((id, u.kind, u.location, ev)) });
                     }
                     if !eligible && kind == Some("source") { limitations.push("native_text_positions_excluded_by_kind".into()) }
-                    for w in seen_all.iter().filter(|w| q.contains_key(*w)) { *df.entry(w.clone()).or_default() += 1.0 }
                     *timings.entry("projection_seconds").or_default() += t.elapsed().as_secs_f64();
                     continue;
                 };
                 searched += 1;
                 if kind.is_some_and(|k| k != "source") { continue }
-                let (scored, seen) = passages(body, &title, &q);
+                let (scored, _) = passages(body, &title, &q);
                 *timings.entry("projection_seconds").or_default() += t.elapsed().as_secs_f64();
-                for w in seen.iter().filter(|w| q.contains_key(*w)) { *df.entry(w.clone()).or_default() += 1.0 }
                 if !scored.is_empty() { docs.push(Doc { root, path, version, title, scored, size: raw.len(), unit: None }) }
             }
         }
@@ -288,16 +258,14 @@ pub fn ranked(db: &Db, query: &str, options: &J, collect: Option<(usize, usize)>
         if docs.len() < before { limitations.push("native_position_not_admitted".into()) }
     }
     let t = Instant::now();
-    let idf: BTreeMap<String, f64> = q.keys().map(|w| { let d = df.get(w).copied().unwrap_or(0.0); (w.clone(), (1.0 + (searched as f64 - d + 0.5) / (d + 0.5)).ln()) }).collect();
-    let query_fold = crate::text::casefold(query);
-    // Best passage per document (first maximum wins, as in Python).
-    let mut hits: Vec<(f64, &Doc, &Passage)> = docs.iter().map(|d| {
-        let mut best: Option<(f64, &Passage)> = None;
-        for p in &d.scored { let sc = score(p, &q, &idf, &d.title, &original, &query_fold); if best.is_none_or(|b| sc > b.0) { best = Some((sc, p)) } }
-        let (sc, p) = best.unwrap();
-        (sc, d, p)
+    let passages: Vec<(&Doc, &Passage)> = docs.iter().flat_map(|d|d.scored.iter().map(move |p|(d,p))).collect();
+    let input: Vec<(&str,&str)> = passages.iter().map(|(d,p)|(d.path.as_str(),p.text.as_str())).collect();
+    let ranked = jitk_universal_extractor::retrieval_capabilities::ranked(query,&input).map_err(native)?;
+    let mut seen = HashSet::new();
+    let hits: Vec<(f64,&Doc,&Passage)> = ranked.into_iter().filter_map(|(i,score)|{
+        let (doc,passage)=*passages.get(i)?;
+        if seen.insert(doc.root.as_str()) { Some((score,doc,passage)) } else { None }
     }).collect();
-    hits.sort_by(|a, b| b.0.partial_cmp(&a.0).unwrap_or(std::cmp::Ordering::Equal).then(a.1.path.cmp(&b.1.path)).then(a.1.root.cmp(&b.1.root)));
     timings.insert("rank_seconds", t.elapsed().as_secs_f64());
     let t = Instant::now();
     let mut results: Vec<J> = vec![];
@@ -583,25 +551,15 @@ mod tests {
     }
 
     #[test]
-    fn passage_offsets_and_scoring() {
-        let body = "intro line\nsecond\nthird\nTemporal computation here\nfifth\nsixth\nseventh\n";
-        let q: BTreeMap<String, f64> = tokens("temporal computation").into_iter().map(|w| (w, 1.0)).collect();
-        let title = counter(tokens("remote/x/notes.md"));
-        let (scored, seen) = passages(body, &title, &q);
-        assert!(seen.contains("temporal"));
-        // Windows start every 3 lines: offsets 0 and the byte offset of line 4.
-        let offsets: Vec<usize> = scored.iter().map(|p| p.offset).collect();
-        assert_eq!(offsets, vec![0, "intro line\nsecond\nthird\n".len()]);
-        // Each window's text is the exact bytes at its offset in the original.
-        for p in &scored { assert_eq!(&body.as_bytes()[p.offset..p.offset + p.text.len()], p.text.as_bytes()) }
-        let original: BTreeSet<String> = q.keys().cloned().collect();
-        let idf: BTreeMap<String, f64> = q.keys().map(|w| (w.clone(), (1.0f64 + 0.5 / 1.5).ln())).collect();
-        let sc = score(&scored[0], &q, &idf, &title, &original, "temporal computation");
-        // Both terms once in the first 6-line window (9 tokens, as Python tokens() gives):
-        // per-term c/(c+0.8+9/180); full coverage; exact phrase adds sum(idf); 2 originals x1.25.
-        let per = 1.0 / (1.0 + 0.8 + 9.0 / 180.0);
-        let want = (2.0 * idf["temporal"] * per + idf.values().sum::<f64>()) * 1.25;
-        assert!((sc - want).abs() < 1e-12, "{sc} vs {want}");
+    fn passage_offsets_and_native_ranking() {
+        let body="intro line\nsecond\nthird\nTemporal computation here\nfifth\nsixth\nseventh\n";
+        let q=counter(tokens("temporal computation"));
+        let (passages,_)=passages(body,&BTreeMap::new(),&q);
+        for p in &passages { assert_eq!(&body.as_bytes()[p.offset..p.offset+p.text.len()],p.text.as_bytes()); }
+        let input=vec![("a","temporal computation"),("b","unrelated")];
+        let results=jitk_universal_extractor::retrieval_capabilities::ranked("temporal computation",&input).unwrap();
+        assert_eq!(results[0].0,0);
+        assert!(results[0].1>0.0);
     }
 
     #[test]
@@ -611,9 +569,9 @@ mod tests {
         let body = format!("{line}x\n");
         let (scored, _) = passages(&body, &BTreeMap::new(), &q);
         // Windows at char 0 and 1000 of the 1502-char passage; offsets are byte offsets ("é" is 2 bytes).
-        assert_eq!(scored.len(), 1);
-        assert_eq!(scored[0].offset, 2000);
-        assert_eq!(&body.as_bytes()[scored[0].offset..scored[0].offset + scored[0].text.len()], scored[0].text.as_bytes());
+        assert_eq!(scored.len(), 2);
+        assert_eq!(scored[1].offset, 2000);
+        assert_eq!(&body.as_bytes()[scored[1].offset..scored[1].offset + scored[1].text.len()], scored[1].text.as_bytes());
     }
 
     #[test]
