@@ -58,7 +58,6 @@ commands:
   shared-proxy PORT       stateless stdio proxy to the owner on PORT
   create-database NAME    create one new, empty database under $JITK_HOME/databases; an existing
                           one is refused and unchanged
-  checkpoint DATABASE     checkpoint and close an existing database under its exclusive owner lock
   version                 print the server name and version
   --help                  print this help
 
@@ -84,20 +83,18 @@ fn run() -> Result<(), String> {
     if matches!(cmd, "mcp" | "shared-service") { bundle::check()?; }
     match cmd {
         "mcp" => {
-            let db = std::sync::Arc::new(db::Db::open(&database()?, true, false)?);
-            service::serve_stdio(mcp::Server { ws: workspace::Workspace::new(db), workspace })
+            service::serve_stdio(database()?, workspace)
         }
         "shared-service" => {
             let p = port(args.get(1))?;
             let path = database()?;
-            let db = std::sync::Arc::new(db::Db::open(&path, true, false)?);
             let t = service::token(&path, true)?;
             // A second, separately installed key for a remote gateway, with the same actions.
             let gateway = match std::env::var_os("JITK_READ_MCP_TOKEN_BASE") {
                 Some(base) => Some(service::token(std::path::Path::new(&base), false)?),
                 None => None,
             };
-            service::serve_http(mcp::Server { ws: workspace::Workspace::new(db), workspace }, p, t, gateway)
+            service::serve_http(path, workspace, p, t, gateway)
         }
         "shared-proxy" => {
             let p = port(args.get(1))?;
@@ -105,14 +102,6 @@ fn run() -> Result<(), String> {
             service::proxy(p, &path, db::database_binding(&path)).map_err(|e| e.to_string())
         }
         // The same creation the MCP tool runs; typing the command is the confirmation it asks for.
-        "checkpoint" => {
-            let path = args.get(1).filter(|_| args.len() == 2).ok_or("Usage: jitk-ladybug checkpoint DATABASE")?;
-            let db = db::Db::open(std::path::Path::new(path), true, false)?;
-            db.connection()?.query("CHECKPOINT").map_err(|e| e.to_string())?;
-            drop(db);
-            println!("Native checkpoint completed");
-            Ok(())
-        }
         "create-database" => {
             let name = args.get(1).filter(|_| args.len() == 2).ok_or("Usage: jitk-ladybug create-database NAME")?;
             let ws = workspace::Workspace::unopened();
