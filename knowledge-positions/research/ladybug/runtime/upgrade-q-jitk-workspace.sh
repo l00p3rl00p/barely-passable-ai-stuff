@@ -81,7 +81,7 @@ for name in jitk jitk-ladybug; do
   cp -R "$STAGE/tree/$(dirname "$path")/." "$STAGE/skills/$name/"
 done
 python3 - "$PLIST" "$BIN" "$NEW" "$GUI" "$LABEL" "$REV" "$PORT" "$BINDING" "$STAGE/skills" <<'PY'
-import fcntl, json, os, pathlib, plistlib, shlex, shutil, subprocess, sys, tempfile, time, urllib.request, urllib.error
+import json, os, pathlib, plistlib, re, signal, shutil, subprocess, sys, tempfile, time, urllib.request, urllib.error
 plist, binary, new = map(pathlib.Path, sys.argv[1:4]); gui, label, rev, port, binding, staged = sys.argv[4:]
 service = gui + "/" + label; original = plist.read_bytes(); cfg = plistlib.loads(original); env = cfg["EnvironmentVariables"]
 token = pathlib.Path(env["JITK_READ_MCP_TOKEN_BASE"] + ".mcp-token").read_text().strip()
@@ -138,17 +138,39 @@ skills = [d / n.name for d in (pathlib.Path.home() / x for x in (".agents/skills
           for n in (sorted(pathlib.Path(staged).iterdir()) if os.path.isdir(staged) else [])]
 previous = binary.read_bytes()
 previous_revision = revision.read_bytes() if revision.exists() else None
-loaded = subprocess.run(["launchctl", "print", service], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode == 0
+def service_state():
+    return subprocess.run(["launchctl", "print", service], capture_output=True, text=True)
+def listener_pids():
+    result = subprocess.run(["lsof", "-nP", "-t", f"-iTCP:{port}", "-sTCP:LISTEN"], capture_output=True, text=True)
+    return {int(x) for x in result.stdout.split() if x.isdigit()}
+def is_existing_mcp(pid):
+    result = subprocess.run(["ps", "-p", str(pid), "-o", "comm="], capture_output=True, text=True)
+    return result.returncode == 0 and result.stdout.strip() == str(binary)
+def stop_mcp():
+    state = service_state()
+    match = re.search(r"(?m)^\s*pid = (\d+)\s*$", state.stdout)
+    targets = {int(match.group(1))} if match else set()
+    targets.update(pid for pid in listener_pids() if is_existing_mcp(pid))
+    if state.returncode == 0:
+        run("launchctl", "bootout", service, check=False)
+    for sig in (signal.SIGTERM, signal.SIGKILL):
+        for _ in range(10):
+            if not any(is_existing_mcp(pid) for pid in targets) and service_state().returncode != 0 and not listener_pids(): return
+            time.sleep(1)
+        for pid in targets:
+            if is_existing_mcp(pid):
+                try: os.kill(pid, sig)
+                except ProcessLookupError: pass
+    for _ in range(10):
+        if not any(is_existing_mcp(pid) for pid in targets) and service_state().returncode != 0 and not listener_pids(): return
+        time.sleep(1)
+    raise RuntimeError("MCP service or listener still blocks installation; unrelated processes left untouched")
+loaded = service_state().returncode == 0
 stopped = False
 replaced = False
 try:
-    if loaded:
-        run("launchctl", "bootout", service)
     stopped = True
-    for _ in range(30):
-        if subprocess.run(["lsof", "-nP", f"-iTCP:{port}", "-sTCP:LISTEN"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode != 0: break
-        time.sleep(1)
-    else: raise RuntimeError("Existing MCP listener did not stop")
+    stop_mcp()
     cfg["ProgramArguments"][1] = "shared-service"
     env["JITK_MCP_WORKSPACE"] = "1"
     replaced = True
@@ -161,7 +183,7 @@ try:
     print("Installed existing MCP; database files and independent processes untouched.")
 except BaseException:
     if replaced:
-        run("launchctl", "bootout", service, check=False)
+        stop_mcp()
         atomic(binary, previous, 0o755)
         atomic(plist, original, 0o600)
         if previous_revision is None: revision.unlink(missing_ok=True)
