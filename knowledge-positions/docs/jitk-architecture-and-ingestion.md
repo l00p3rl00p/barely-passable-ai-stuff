@@ -220,9 +220,9 @@ Ingestion should be so fast and ordinary that the human never needs to think abo
 
 **Parse → Emit.**
 
-## Implementation examples — custody, scale and collective investigation
+## Implementation examples — storage location, scale and collective investigation
 
-These are analogies and implementation examples, not requirements, prescribed topologies or measured performance claims. The [SDF custody principles](../SDF/README.md#reference-versus-ingestion--choosing-custody) govern both modes.
+These are analogies and implementation examples, not requirements, prescribed topologies or measured performance claims. The [SDF storage-location distinction](../SDF/README.md#reference-versus-ingestion--storage-location) governs both modes. **Ingest:** Store native parsed information in a retrievable storage location. **Reference:** Leave native parsed information retrievable at its original location. Native means information produced by the native parser. Everything else at Touch 0 remains identical.
 
 | Decision | Personal (illustrative 1 GB) | Professional (illustrative 20 GB) | Enterprise (illustrative 10 TB) |
 |---|---|---|---|
