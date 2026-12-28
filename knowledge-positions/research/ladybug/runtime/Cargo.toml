@@ -10,6 +10,9 @@ name = "jitk-ladybug"
 path = "src/main.rs"
 
 [dependencies]
+# Native fuzzy matching; normalized Indel similarity on Unicode code points.
+rapidfuzz = "0.5"
+
 # Owner-local diagnostic controls (logging_* tools).
 tracing = "0.1"
 tracing-subscriber = { version = "0.3", features = ["json", "env-filter"] }
