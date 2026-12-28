@@ -80,8 +80,18 @@ pub async fn parse(address: &str, raw: &[u8]) -> Result<Extracted> {
     for (group, vector) in groups.iter_mut().zip(&vectors) { group.embedding = Some(vector.clone()) }
     document.chunks = Some(groups);
     // The envelope goes around the finished content, so it cannot reach the groups.
+    let before = serde_json::to_value(&document)?;
     document.content = Document::new(Frontmatter::parse(&setting("JITK_OKF_FRONTMATTER")?)?, &document.content).serialize();
-    Ok(Extracted { parser, native: serde_json::to_value(&document)?, vectors })
+    let native = serde_json::to_value(&document)?;
+    // Verify the emission boundary: every native field except the enveloped content must survive unchanged.
+    let mut expected = before.clone();
+    expected["content"] = native["content"].clone();
+    ensure!(expected == native, "OKF emission changed native parser fields");
+    let original_content = before["content"].as_str().context("native content missing")?;
+    let emitted_content = native["content"].as_str().context("OKF content missing")?;
+    ensure!(emitted_content.contains(original_content), "OKF emission lost native content");
+    tracing::trace!(native_fields = before.as_object().map_or(0, |v| v.len()), emitted_fields = native.as_object().map_or(0, |v| v.len()), "OKF emission completeness verified");
+    Ok(Extracted { parser, native, vectors })
 }
 
 /// The writer's own rule (`ingest`): a source held in this version, by this parser, is not written again.
