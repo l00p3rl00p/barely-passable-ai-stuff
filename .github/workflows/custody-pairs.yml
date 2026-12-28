@@ -55,6 +55,9 @@ jobs:
               /tmp/xberg-probe/target/release/examples/custody_pairs "$source" "$mode" 2> >(tee "$EXPERIMENT17_EVIDENCE/trace.log" >&2) | tee "$EXPERIMENT17_EVIDENCE/measurements.txt"
               cp "$JITK_LADYBUG_DATABASE" "$EXPERIMENT17_EVIDENCE/database.lbdb"
             done
+            for required in constructed-ids.json constructed-kps.txt ladybug-readback.txt; do
+              cmp "$RUNNER_TEMP/custody/$source-ingest/$required" "$RUNNER_TEMP/custody/$source-reference/$required"
+            done
             for file in constructed-ids.json constructed-kps.txt ladybug-readback.txt native-readback.txt; do
               if cmp -s "$RUNNER_TEMP/custody/$source-ingest/$file" "$RUNNER_TEMP/custody/$source-reference/$file"; then echo "$source $file IDENTICAL"; else echo "$source $file DIFFERENT"; fi
             done
