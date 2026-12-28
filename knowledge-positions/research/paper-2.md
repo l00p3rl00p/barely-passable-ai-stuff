@@ -13,6 +13,10 @@ Research draft; not submitted or peer reviewed. Author review and approval requi
 
 **Companion to:** [Just-in-Time Knowledge: Beyond the Context Window](paper.md)
 
+## Composition of established capabilities — research proposition
+
+We propose that new capabilities emerge through the composition of established capabilities rather than their unnecessary reinvention. Here, a capability means an executable function or operation supplied by an existing algorithm implementation, software library, framework, application, service, or native storage engine (for example, AST parsing, graph traversal, fuzzy matching, vector similarity, or positional lookup). We propose concentrating original development on the innovation rather than recreating these established functions, and preserving accumulated engineering knowledge unless compelling evidence supports replacement.
+
 ## Abstract
 
 Knowing what a capability was designed to do does not exhaust knowing what it can do. This paper investigates applying intelligence with JITK: whether an artificial intelligence can recognize, test and use knowledge and capabilities beyond their learned or conventional purposes, drawing on both its own learned knowledge and accessible accumulated experience rather than waiting for a human to identify the opportunity. The proposed application method deliberately elicits learned cross-field knowledge against the current work, rather than relying exclusively on spontaneous recognition.
