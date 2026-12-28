@@ -27,3 +27,7 @@ After upgrading an upstream dependency, developers must check existing integrati
 - **Ladybug:** [Windows installation adjustments](research/ladybug/windows-engineering-record-2026-12-14.md). On affected Windows installations, check whether upstream has resolved the documented platform guards and O_NOFOLLOW adjustments before reapplying them. Verify native library and extension loading, existing database access and native reads/writes after engine upgrades.
 
 Keep this index current when an integration-specific adjustment is introduced or retired. Do not treat historical workarounds as automatically necessary on newer versions.
+
+## Release packaging entry point
+
+Before preparing or installing a release, follow [RELEASE-RUNBOOK.md](RELEASE-RUNBOOK.md). Reuse its canonical workflow and existing installer; do not recreate release infrastructure.
