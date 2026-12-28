@@ -10,27 +10,8 @@ name = "jitk-ladybug"
 path = "src/main.rs"
 
 [dependencies]
-# Native fuzzy matching; normalized Indel similarity on Unicode code points.
+# Temporary direct import for existing fuzzy adapter until step 2 moves execution into the bundle.
 rapidfuzz = "0.5"
-# Ripgrep library API: literal/word matching and native span delivery, no external rg executable.
-grep = "0.3"
-# Graph algorithms over selected KP edges; no additional persistent graph store.
-petgraph = "0.8"
-# Temporal analytics over recorded KP events; use embedded computation only.
-raphtory = { version = "0.17", default-features = false }
-# Learned-use activation, associative recall and temporal reinforcement.
-lucid-core = "0.6"
-# Semble Rust port: consume dense and sparse computational modules, not its daemon or store.
-trouve-search = { version = "4.13", default-features = false }
-# Historical sequence matching and token-set similarity alongside RapidFuzz.
-difflib = "0.4"
-strsim = "0.11"
-# Parallel execution of independent retrieval capabilities.
-rayon = "1"
-# Ranked lexical retrieval using transient computation, never a shadow persistent index.
-tantivy = { version = "0.27", default-features = false }
-# Case-based nearest-neighbor retrieval over existing KP features.
-linfa-nn = "0.9"
 
 # Owner-local diagnostic controls (logging_* tools).
 tracing = "0.1"
