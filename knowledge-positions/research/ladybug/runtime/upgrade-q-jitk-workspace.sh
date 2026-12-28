@@ -116,6 +116,12 @@ def capabilities(attempts=30):
 # installation already has is the same model, so it is shown to the parser as a Hugging Face cache folder: links,
 # no second copy. The long number is the version the parser asks for; it checks the files against its own checksums.
 model = pathlib.Path(env.get("JITK_LADYBUG_MODEL_PATH", "/nonexistent"))
+if not (model / "model.safetensors").is_file():
+    home = pathlib.Path(env.get("JITK_HOME") or pathlib.Path.home() / "jitk/jit-ladybug")
+    candidates = sorted((home / "models" / "potion-base-8M").glob("*/model.safetensors"))
+    if len(candidates) == 1:
+        model = candidates[0].parent
+        env["JITK_LADYBUG_MODEL_PATH"] = str(model)
 if "HF_HUB_CACHE" in env: pass  # the host's own choice stays
 elif (model / "model.safetensors").is_file():
     hub = model.parents[1] / "huggingface"; repo = hub / "models--xberg-io--embedding-models"; version = "4b127809f88a5aa1569d1238032b5ff40e5879bc"
@@ -125,7 +131,7 @@ elif (model / "model.safetensors").is_file():
     (repo / "refs/main").write_text(version)
     env["HF_HUB_CACHE"] = str(hub)   # where the parser looks for its model
     env["HF_HUB_OFFLINE"] = "1"      # use that folder only: no download, and no waiting for one without a network
-else: print("No local copy of the embedding model: the first scan downloads it from huggingface.co (about 30 MB).")
+else: raise SystemExit("Local embedding model unavailable; no service changed.")
 # -- end local model --
 # -- backup --
 # One dated folder beside the program: the databases this service serves, the program, the service's settings and
@@ -193,6 +199,8 @@ if foreign:
     for pid in sorted(foreign):
         subprocess.run(["ps", "-p", str(pid), "-o", "pid=,comm="])
     raise SystemExit("Independent database owners detected before upgrade; existing service unchanged. Gracefully close the identified owners before retrying.")
+if "checkpoint DATABASE" not in subprocess.check_output([str(new), "--help"], text=True):
+    raise SystemExit("Candidate lacks native checkpoint capability; existing service unchanged.")
 room()
 backup = binary.parent / f"jitk-backup-{time.strftime('%Y-%m-%d-%H%M%S')}"
 run("launchctl", "bootout", service, check=False)
@@ -201,6 +209,8 @@ try:
         if subprocess.run(["lsof", "-nP", f"-iTCP:{port}", "-sTCP:LISTEN"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode != 0: break
         time.sleep(1)
     else: raise RuntimeError("Existing listener did not release port")
+    for db in databases:
+        subprocess.run([str(new), "checkpoint", str(db)], check=True, env={**os.environ, **env})
     backup.mkdir(mode=0o700); back_up(backup)
     print(f"Backup made: {backup} ({len(databases)} database(s), program, service settings, skills).")
     cfg["ProgramArguments"][1] = "shared-service"; env["JITK_MCP_WORKSPACE"] = "1"
