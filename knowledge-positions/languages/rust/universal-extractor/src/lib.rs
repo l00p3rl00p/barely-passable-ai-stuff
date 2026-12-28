@@ -42,18 +42,35 @@ fn artifact_digest(root: &Path) -> std::io::Result<String> {
 }
 
 fn load() -> Result<Semantic, String> {
-    // Same configuration contract as Python configured_model(): both values explicit, no default
-    // location and no fallback; absent means the method is unavailable.
-    let (Ok(path), Ok(expected)) = (std::env::var("JITK_LADYBUG_MODEL_PATH"), std::env::var("JITK_LADYBUG_MODEL_DIGEST")) else {
-        return Err("semantic model not configured (JITK_LADYBUG_MODEL_PATH and JITK_LADYBUG_MODEL_DIGEST)".into())
-    };
-    let path = PathBuf::from(path);
-    let path = path.canonicalize().map_err(|e| format!("model artifact unavailable: {e}"))?;
-    if !path.is_dir() { return Err("expected a local model directory".into()) }
-    let digest = artifact_digest(&path).map_err(|e| e.to_string())?;
-    if digest != expected { return Err("model artifact digest mismatch".into()) }
+    // The bundle owns its pinned model and persistent cache, independent of caller configuration.
+    const REV: &str = "bf8b056651a2c21b8d2565580b8569da283cab23";
+    const EXPECTED: &str = "e894d7bca4ea79148bc7294370eae5b1fee1e0deff4dad689c3e9729b41802b4";
+    const FILES: &[&str] = &["README.md", "config.json", "model.safetensors", "modules.json", "special_tokens_map.json", "tokenizer.json", "tokenizer_config.json"];
+    let home = PathBuf::from(std::env::var_os("HOME").ok_or("HOME unavailable")?);
+    let path = home.join("jitk/jit-ladybug/models/potion-base-8M").join(REV);
+    if !path.exists() {
+        let parent = path.parent().ok_or("model cache parent unavailable")?;
+        std::fs::create_dir_all(parent).map_err(|e| e.to_string())?;
+        let stage = parent.join(format!(".download-{}", std::process::id()));
+        std::fs::create_dir(&stage).map_err(|e| e.to_string())?;
+        let result = (|| -> Result<(), String> {
+            for file in FILES {
+                let url = format!("https://huggingface.co/minishlab/potion-base-8M/resolve/{REV}/{file}");
+                let response = ureq::get(&url).call().map_err(|e| e.to_string())?;
+                let mut out = std::fs::File::create(stage.join(file)).map_err(|e| e.to_string())?;
+                std::io::copy(&mut response.into_body().into_reader(), &mut out).map_err(|e| e.to_string())?;
+            }
+            if artifact_digest(&stage).map_err(|e| e.to_string())? != EXPECTED { return Err("downloaded model digest mismatch".into()) }
+            if let Err(e) = std::fs::rename(&stage, &path) { if !path.is_dir() { return Err(e.to_string()) } }
+            Ok(())
+        })();
+        let _ = std::fs::remove_dir_all(&stage);
+        result?;
+    }
+    let digest = artifact_digest(&path).map_err(|e| format!("model cache {}: {e}", path.display()))?;
+    if digest != EXPECTED { return Err("model artifact digest mismatch".into()) }
     let read = |f: &str| std::fs::read(path.join(f)).map_err(|e| format!("{f}: {e}"));
-    // Local bytes only; the crate is built without its hub downloader.
+    // Load the verified cached artifact.
     let model = model2vec_rs::model::StaticModel::from_bytes(read("tokenizer.json")?, read("model.safetensors")?, read("config.json")?, Some(false)).map_err(|e| e.to_string())?;
     let me = Semantic { space: format!("ladybug-model2vec-{LIBRARY_VERSION}-{digest}"), model };
     // Same dimensional validation probe as proximity_candidates._model.
