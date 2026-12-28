@@ -36,7 +36,11 @@ pub fn check() -> Result<String, String> {
     Ok(bundle::settings().map_err(|e| format!("parser settings {config}: {e:#}"))?.1)
 }
 
-pub fn omnigraph() -> bool { std::env::var("JITK_STORAGE").is_ok_and(|s| s == "omnigraph") }
+/// The default read and write provider is a single setting; an explicit read override
+/// is resolved by retrieval without mutating this process-wide write configuration.
+pub fn storage() -> String { std::env::var("JITK_STORAGE").unwrap_or_else(|_| "ladybug".into()) }
+
+pub fn omnigraph() -> bool { storage() == "omnigraph" }
 
 /// The parser ends a failed model download with a remark about its checksum list, which is not the cause.
 fn unparsed(e: &str) -> String {
@@ -64,13 +68,14 @@ pub fn source(authority: &str, key: &str, parse_as: &str, raw: &[u8], reference:
     Ok(source)
 }
 
-/// Writes to OmniGraph instead. This server searches Ladybug only, so the row says where the source went.
+/// Writes to OmniGraph using the same configured native target as retrieval.
 pub fn to_omnigraph(source: &Source) -> Result<serde_json::Value, String> {
     let status = bundle::omnigraph::write(source).map_err(|e| format!("OmniGraph: {e:#}"))?;
     let at = |k| bundle::setting(k).unwrap_or_default();
     Ok(serde_json::json!({"key": source.key, "status": status, "count": source.position.num_rows(), "removed": 0, "written_to":
-        format!("OmniGraph graph {} branch {} at {}; this server's search does not read it", at("OMNIGRAPH_GRAPH"), at("OMNIGRAPH_BRANCH"), at("OMNIGRAPH_MCP_URL"))}))
+        format!("OmniGraph graph {} branch {} at {}", at("OMNIGRAPH_GRAPH"), at("OMNIGRAPH_BRANCH"), at("OMNIGRAPH_MCP_URL"))}))
 }
 
 /// Where the writer puts its Parquet files between building and loading them.
 pub fn staging() -> PathBuf { std::env::temp_dir().join(format!("jitk-scan-{}", std::process::id())) }
+

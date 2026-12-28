@@ -25,6 +25,7 @@ mod okf;
 mod remote;
 mod reset;
 mod resolve;
+mod retrieval;
 mod schema;
 mod search;
 mod service;
@@ -121,3 +122,4 @@ fn main() {
     mcp::diagnostics::init();
     if let Err(e) = run() { eprintln!("{e}"); std::process::exit(2) }
 }
+
