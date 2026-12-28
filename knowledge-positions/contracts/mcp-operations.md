@@ -2,6 +2,23 @@
 
 Normative for all MCP implementations claiming SDF 1.3.0 or later. SDF 1.2.0 has its own pinned 26-operation contract; 1.3.0 adds the read-only answer operation (27 total) without changing existing call meanings. [SDF](../SDF/README.md) · [Public operations](public-operations.md) · [Lifecycle](../core/lifecycle.md) · [Operational template](../docs/operational-mcp-template.md). This defines the interface, not the implementation. It does not require MCP for a library-only kit or change UKC/1.
 
+## Architectural boundaries — application, work and native capabilities
+
+**The MCP is an application consumer, not the permanent owner of a database.** Implement JITK-specific innovation; discover, configure and reuse established capabilities (SDF-NATIVE-01). This applies to software, libraries, frameworks, methodologies, applications and native engines.
+
+| Boundary | Responsibility |
+|---|---|
+| MCP application | Authenticate, validate scope, invoke authorized capabilities, compose intended outcomes and return results. Retain configuration and identity, not idle database handles. |
+| Native capability | Execute its own work using its established interfaces, including storage, transactions, concurrency, durability and maintenance. |
+| Background work | Queue identifiers and arguments, not open handles. Acquire resources when execution starts, release them when execution ends, then report outcome. |
+| Installer | Prepare, quiesce, close, upgrade in place and resume the application being replaced. Preserve its endpoint, configuration, credentials and registrations. |
+
+A synchronous operation releases its acquired resources before returning its terminal result. An asynchronous submission releases the submission's resources; independently executing work may retain resources for its actual execution. Polling status does not extend the original connection lifetime. Idle applications and queued jobs must not hold databases open. Native engine constraints still apply; do not bypass native locks or transaction safeguards.
+
+An MCP-only upgrade is not a database upgrade. Do not enumerate, copy, checkpoint, reset, migrate or stop databases or independent workers merely to replace the MCP. Quiesce only the application's own work, finish or safely suspend it at a native transaction boundary, release its resources, replace the application and resume. Use existing operating-system service management and native capability interfaces. Any actual database upgrade is a separate explicitly scoped operation.
+
+These are application and operational boundaries, not changes to the Access → Parse → Emit → Write knowledge recording contract or to KP identity. Verify the boundaries by demonstrating that an idle MCP permits independent native access, completed work releases resources, and application replacement preserves existing data and client configuration.
+
 ## Identity and discovery
 
 Server name is `just-in-time-knowledge-<destination>`; tool names are `<operation>_<destination>` with a stable ASCII lower-case destination slug (hyphens normalized to underscores for tools). Declare actual identity per the public operations contract. `capabilities` MUST enumerate every canonical operation below with availability (supported, unsupported, blocked), reason when unavailable, and separately named native extensions. Expose supported operations under their exact canonical names; unavailable optional operations may be absent or return typed `unsupported_operation`. Required operations absent or unsupported are explicit conformance gaps, not a certification. A native external tool may remain available, but the framework MCP retains the canonical call boundary (delegation is sufficient). No mandatory duplicate native engine.
