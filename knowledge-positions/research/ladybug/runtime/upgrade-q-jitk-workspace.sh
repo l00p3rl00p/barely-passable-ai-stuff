@@ -21,7 +21,7 @@ git -C "$REPO" merge-base --is-ancestor "$REV" "origin/$BRANCH" || { echo "Commi
 REPOSITORY="$(git -C "$REPO" remote get-url origin | sed -E 's#^.*[:/]([^/:]+/[^/]+)$#\1#; s#\.git$##')"
 [[ -f "$PLIST" ]]
 command -v gh >/dev/null
-gh auth status --hostname github.com >/dev/null 2>&1 || { echo "Existing GitHub CLI authorization required: gh auth login" >&2; exit 1; }
+[[ "${JITK_INSTALL_MODE:-prebuilt}" == local ]] || gh auth status --hostname github.com >/dev/null 2>&1 || { echo "Existing GitHub CLI authorization required: gh auth login" >&2; exit 1; }
 # Existing installation facts come from its own LaunchAgent, not from this script.
 eval "$(python3 - "$PLIST" <<'PY'
 import hashlib, os, pathlib, plistlib, shlex, sys
@@ -38,6 +38,23 @@ PY
 [[ -x "$BIN" ]]
 STAGE="$(mktemp -d)"
 trap 'rm -rf "$STAGE"' EXIT
+if [[ "${JITK_INSTALL_MODE:-prebuilt}" == local ]]; then
+  SOURCE="$(mktemp -d)"
+  trap 'git -C "$REPO" worktree remove --force "$SOURCE" >/dev/null 2>&1 || true; rm -rf "$STAGE"' EXIT
+  git -C "$REPO" worktree add --detach "$SOURCE" "$REV"
+  RUNTIME=knowledge-positions/research/ladybug/runtime
+  export CARGO_TARGET_DIR="${CARGO_TARGET_DIR:-$REPO/$RUNTIME/target}"
+  export CARGO_INCREMENTAL=1
+  if prefix="$(brew --prefix openssl@3 2>/dev/null)"; then
+    export OPENSSL_ROOT_DIR="$prefix" OPENSSL_DIR="$prefix" CMAKE_PREFIX_PATH="$prefix"
+  fi
+  (cd "$SOURCE/$RUNTIME" && cargo build --locked --bin jitk-ladybug)
+  cp "$CARGO_TARGET_DIR/debug/jitk-ladybug" "$STAGE/jitk-ladybug"
+  NEW="$STAGE/jitk-ladybug"
+  chmod 755 "$NEW"
+  "$NEW" --version
+  python3 "$SOURCE/$RUNTIME/check-scan-and-answer.py" "$NEW" "$SOURCE/knowledge-positions/core/lifecycle.md"
+else
 RUN="$(gh run list --repo "$REPOSITORY" --workflow "$WORKFLOW" --branch "$BRANCH" --commit "$REV" --status success --limit "$RUN_SCAN_LIMIT" --json databaseId --jq '.[].databaseId' | while read -r id; do
   if grep -q . < <(gh api "repos/$REPOSITORY/actions/runs/$id/artifacts" --jq ".artifacts[] | select(.name==\"$ARTIFACT\" and .expired==false) | .id"); then echo "$id"; break; fi
 done)"
@@ -54,6 +71,7 @@ if [[ -f "$STAGE/libraries" ]]; then
   while read -r lib; do
     case "$lib" in /usr/lib/*|/System/*|@*) ;; *) [[ -e "$lib" ]] || { echo "Linked library missing on this Mac: $lib; existing installation unchanged." >&2; exit 1; } ;; esac
   done < <(awk 'NR>1 {print $1}' "$STAGE/libraries")
+fi
 fi
 # The skills of this revision; they replace the existing copies once the backup is made.
 for name in jitk jitk-ladybug; do
@@ -162,6 +180,19 @@ n=0; until launchctl bootstrap {q(gui)} {q(plist)}; do n=$((n+1)); [ $n -lt 10 ]
 echo "JITK is put back as it was: program, service settings, skills and {len(databases)} database(s)."
 """)
 # -- end backup --
+# Check for independent database owners before stopping the managed service.
+def owners(db):
+    p = subprocess.run(["lsof", "-t", str(db), str(db)+".lock", str(db)+".wal"], capture_output=True, text=True)
+    return {int(x) for x in p.stdout.split() if x.isdigit()}
+p = subprocess.run(["launchctl", "print", service], capture_output=True, text=True)
+import re
+m = re.search(r"^\s*pid = (\d+)", p.stdout, re.M)
+managed_pid = int(m.group(1)) if m else None
+foreign = set().union(*(owners(db) for db in databases)) - {managed_pid}
+if foreign:
+    for pid in sorted(foreign):
+        subprocess.run(["ps", "-p", str(pid), "-o", "pid=,comm="])
+    raise SystemExit("Independent database owners detected before upgrade; existing service unchanged. Gracefully close the identified owners before retrying.")
 room()
 backup = binary.parent / f"jitk-backup-{time.strftime('%Y-%m-%d-%H%M%S')}"
 run("launchctl", "bootout", service, check=False)
