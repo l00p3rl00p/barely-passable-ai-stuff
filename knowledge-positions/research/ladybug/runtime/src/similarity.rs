@@ -14,56 +14,10 @@ use crate::text::{identity, words};
 
 // ---------------------------------------------------------------- difflib
 
-/// Total matched length of difflib.SequenceMatcher(None, a, b, autojunk=False).
-/// Same recursion as get_matching_blocks: the longest match splits the problem into
-/// independent left/right halves, so the matched total does not depend on queue order.
-fn matched(a: &[char], b: &[char]) -> usize {
-    // __chain_b without junk or popular elements: b2j[c] = ascending indices of c in b.
-    let mut b2j: HashMap<char, Vec<usize>> = HashMap::new();
-    for (j, c) in b.iter().enumerate() { b2j.entry(*c).or_default().push(j) }
-    let mut total = 0;
-    let mut queue = vec![(0usize, a.len(), 0usize, b.len())];
-    while let Some((alo, ahi, blo, bhi)) = queue.pop() {
-        let (i, j, k) = longest(a, b, &b2j, alo, ahi, blo, bhi);
-        if k > 0 {
-            total += k;
-            if alo < i && blo < j { queue.push((alo, i, blo, j)) }
-            if i + k < ahi && j + k < bhi { queue.push((i + k, ahi, j + k, bhi)) }
-        }
-    }
-    total
-}
-
-/// difflib.SequenceMatcher.find_longest_match with no junk: earliest-in-a, then
-/// earliest-in-b longest block (ties keep the first found, exactly as Python's `k > bestsize`).
-#[allow(clippy::needless_range_loop, clippy::too_many_arguments)] // index-for-index with CPython
-fn longest(a: &[char], b: &[char], b2j: &HashMap<char, Vec<usize>>, alo: usize, ahi: usize, blo: usize, bhi: usize) -> (usize, usize, usize) {
-    let (mut besti, mut bestj, mut bestsize) = (alo, blo, 0usize);
-    let mut j2len: HashMap<usize, usize> = HashMap::new();
-    for i in alo..ahi {
-        let mut newj2len: HashMap<usize, usize> = HashMap::new();
-        if let Some(js) = b2j.get(&a[i]) {
-            for &j in js {
-                if j < blo { continue }
-                if j >= bhi { break }
-                let k = j.checked_sub(1).and_then(|p| j2len.get(&p)).copied().unwrap_or(0) + 1;
-                newj2len.insert(j, k);
-                if k > bestsize { besti = i + 1 - k; bestj = j + 1 - k; bestsize = k }
-            }
-        }
-        j2len = newj2len;
-    }
-    // Non-junk extension loops (no-ops for a maximal block, kept for exact parity).
-    while besti > alo && bestj > blo && a[besti - 1] == b[bestj - 1] { besti -= 1; bestj -= 1; bestsize += 1 }
-    while besti + bestsize < ahi && bestj + bestsize < bhi && a[besti + bestsize] == b[bestj + bestsize] { bestsize += 1 }
-    (besti, bestj, bestsize)
-}
-
-/// difflib.SequenceMatcher(None, a, b, autojunk=False).ratio() over code points.
+// Normalized Indel: Unicode scalar iterators, no byte-level matching or implicit cutoff.
+// RapidFuzz owns the matching algorithm; the caller retains the existing token policy.
 fn ratio(a: &[char], b: &[char]) -> f64 {
-    let length = a.len() + b.len();
-    if length == 0 { return 1.0 }
-    2.0 * matched(a, b) as f64 / length as f64
+    rapidfuzz::distance::indel::normalized_similarity(a.iter().copied(), b.iter().copied())
 }
 
 /// CPython >= 3.12 builtin sum() over floats: Neumaier compensated summation (exact parity).
