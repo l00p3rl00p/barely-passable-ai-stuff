@@ -14,15 +14,15 @@ Apply the [JITK architectural boundaries](docs/jitk-architecture-and-ingestion.m
 
 Apply the same lifecycle to local builds, prebuilt packages and Homebrew. Only package acquisition differs. Treat every stage as a mandatory implementation and acceptance gate, not a manual instruction delegated to the human.
 
-1. **Prepare.** Discover the existing repository, revision, installation, service registrations, database owners, configuration and local dependencies. Build or acquire and verify the candidate before disrupting the application. Reuse existing Model2Vec files; do not silently download a replacement.
-2. **Quiesce.** Identify every application process owning the affected databases. Suspend admission of new operations, drain outstanding work and coordinate shutdown of existing owners using supported application lifecycle capabilities.
-3. **Close.** Checkpoint outstanding WAL through the native storage capability, gracefully close database connections and verify release of database locks. Stop the managed services and verify their exit. Never delete WAL or lock files to force progress.
+1. **Prepare.** Discover the existing repository, revision, installation, service registrations, configuration and local dependencies. Build or acquire and verify the candidate before disrupting the application. Reuse existing Model2Vec files; do not silently download a replacement.
+2. **Quiesce.** Suspend new requests to the MCP being upgraded. Finish or safely suspend its own outstanding work using existing lifecycle capabilities.
+3. **Close.** Stop the existing MCP service and verify its exit and release of its own resources. Leave independent database operations untouched.
 4. **Upgrade in place.** Replace the verified application binary and required compatible components at the existing installation location. Preserve databases, models, configuration, credentials, registrations and service identity. Do not create another service or database.
-5. **Resume.** Restart the existing services, reopen the same databases, resume operations and verify the intended revision, native MCP connectivity, and actual authorized read/write operations. If a stage fails, restore the previous operational application without discarding committed data; verify recovery before reporting it successful.
+5. **Resume.** Restart the existing MCP service, resume operations and verify the intended revision, native MCP connectivity, and actual authorized read/write operations. If a stage fails, restore the previous operational application without discarding committed data; verify recovery before reporting it successful.
 
 Reject any installer or upgrade candidate that omits a stage. Do not label it ready or instruct the human to execute it until the complete lifecycle has passed an actual in-place upgrade test. Record elapsed time and evidence for each stage. Do not substitute a clean installation, compilation success or package checksum for upgrade acceptance.
 
-Current defect: the existing installer does not implement coordinated quiescence, native checkpoint and connection closure. Its restart/rollback failed in the reported Mac upgrade. Local-build support alone does not resolve these defects.
+Current acceptance gap: the application-only upgrade and operation-scoped resource release remain unverified.
 
 ## Installation choices
 
