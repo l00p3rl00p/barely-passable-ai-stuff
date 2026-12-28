@@ -147,7 +147,11 @@ Touch 1: 277 of 277 without a failure (257 changed, 20 with nothing to add); a s
 
 No system library is needed: HEIC photos, which need libheif, are left out. Build with `--locked`: Xberg 1.1.0 needs ZIP 8.6.0 although it also accepts 9.x, and `Cargo.lock` holds it. The same holds for the JITK runtime, which includes this bundle. In the workflow, keep the four cache paths as they are: another list is another cache.
 
-## Xberg upgrade checklist (required)
+## Post-upgrade checks (required)
+
+After upgrading a dependency, developers must verify the integration-specific decisions below still hold. Reapply an existing adjustment only if it remains necessary; record the result.
+
+### Xberg
 
 Architecture decision: Xberg extracts native information; JITK's shared pinned Model2Vec 0.6.0 computes embeddings for extraction and retrieval. Do not override Xberg's internal dependency. The embedding configuration enables JITK computation, not Xberg computation. Configure the pinned model path and digest before scanning. No Scratchpad dependency.
 
