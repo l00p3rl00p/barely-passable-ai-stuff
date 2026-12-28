@@ -84,9 +84,13 @@ pub fn capability(db: &Db, operation: &str, a: &J) -> Done {
     };
     let selected = || Value::List(lbug::LogicalType::String,ids.iter().map(|id|s(id)).collect());
     if ids.is_empty() {
-        return Ok(("completed",json!({"capability":format!("jitk.resonance.{method}"),"results":[],"coverage":{"complete":true,"limitations":[]},"meaning":"No selected KP or recorded learned use; no substitute retrieval executed."})));
+        return Ok(("completed",json!({"capability":format!("jitk.resonance.{method}"),"executed":false,"algorithm_calls":0,"result_count":0,"results":[],"coverage":{"complete":true,"limitations":[]},"meaning":"No selected KP or recorded learned use; no substitute retrieval executed."})));
     }
     let rows=db.q("MATCH (n:JItem) WHERE n.active=true AND n.id IN $ids RETURN n.id,n.sourceKey,n.version,n.kind,n.name,n.lexical,n.nativeId,n.startChar,n.endChar,n.semanticVec,n.semanticSpace ORDER BY n.id",vec![("ids",selected())]).map_err(native)?;
+    if rows.is_empty() {
+        return Ok(("partial",json!({"capability":format!("jitk.resonance.{method}"),"executed":false,"algorithm_calls":0,"result_count":0,
+            "results":[],"coverage":{"complete":false,"limitations":["Selected KP identities are inactive or unavailable"]}})));
+    }
     let observations=db.q("MATCH (u:JUse) WHERE u.item IN $ids RETURN u.item,u.cue,u.day ORDER BY u.item,u.day,u.id",vec![("ids",selected())]).map_err(native)?;
     let mut histories: HashMap<String,Vec<f64>>=HashMap::new();
     let mut cues: HashMap<String,BTreeSet<String>>=HashMap::new();
@@ -108,6 +112,7 @@ pub fn capability(db: &Db, operation: &str, a: &J) -> Done {
     let native_ids: Vec<String>=rows.iter().filter_map(|r|r[6].as_str().map(str::to_owned)).collect();
     let texts=crate::text::native_texts(db,&native_ids).map_err(native)?;
     let mut results=Vec::new();
+    let mut algorithm_calls=0usize;
     let info=|row:&Vec<J>,text:&str| json!({"id":row[0],"source":{"key":row[1],"version":row[2]},"kind":row[3],"text":text,"experience":cues.get(row[0].as_str().unwrap_or("")).map(|x|x.iter().collect::<Vec<_>>()).unwrap_or_default()});
     let text=|row:&Vec<J>| -> String {
         if let Some(v)=row[5].as_str().filter(|s|!s.trim().is_empty()){return v.to_owned()}
@@ -141,10 +146,16 @@ pub fn capability(db: &Db, operation: &str, a: &J) -> Done {
         let input=RetrievalInput{probe_embedding:&probe,memory_embeddings:&memories,access_histories_ms:&accesses,
             emotional_weights:&[],decay_rates:&[],working_memory_boosts:&[],associations:&[],current_time_ms:now};
         let config=RetrievalConfig{max_results:limit,..Default::default()};
-        for candidate in algorithms::learned_use(&input,&config) {
-            let mut kp=kps[candidate.index].clone();
-            kp["score"]=json!(candidate.total_activation);kp["activation"]=json!(candidate);
-            results.push(kp);
+        if memories.is_empty() {
+            limitations.push("No compatible memory embeddings; Lucid Core retrieval was not executed".into());
+        } else {
+            let candidates=algorithms::learned_use(&input,&config);
+            algorithm_calls+=1;
+            for candidate in candidates {
+                let mut kp=kps[candidate.index].clone();
+                kp["score"]=json!(candidate.total_activation);kp["activation"]=json!(candidate);
+                results.push(kp);
+            }
         }
     } else {
         let query:BTreeSet<String>=crate::text::words(question).into_iter().collect();
@@ -166,6 +177,7 @@ pub fn capability(db: &Db, operation: &str, a: &J) -> Done {
                 "jaccard"=>algorithms::jaccard(&query,&candidate),
                 _=>unreachable!()
             };
+            algorithm_calls+=1;
             let mut kp=info(row,&body);kp["score"]=json!(score);results.push(kp);
         }
         // Order by the library's result; no additional scoring or rank fusion.
@@ -174,6 +186,7 @@ pub fn capability(db: &Db, operation: &str, a: &J) -> Done {
     }
     let complete=limitations.is_empty();
     Ok((if complete {"completed"}else{"partial"},json!({"capability":format!("jitk.resonance.{method}"),
+        "executed":algorithm_calls>0,"algorithm_calls":algorithm_calls,"result_count":results.len(),
         "results":results,"coverage":{"complete":complete,"limitations":limitations}})))
 }
 

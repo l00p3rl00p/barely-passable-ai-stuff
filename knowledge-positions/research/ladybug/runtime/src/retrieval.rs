@@ -238,7 +238,7 @@ where F: Fn(&str, &str, J) -> Result<J,String> + Sync {
         jobs.into_iter().map(|(method, request)| {
             let (tool,job)=match request {
                 Ok(v)=>v,
-                Err(error)=>return json!({"capability":method,"complete":false,"error":error}),
+                Err(error)=>return json!({"capability":method,"complete":false,"invocation_succeeded":false,"executed":false,"algorithm_calls":0,"result_count":0,"error":error}),
             };
             match job {
                 Ok(job) => match job.join() {
@@ -248,22 +248,36 @@ where F: Fn(&str, &str, J) -> Result<J,String> + Sync {
                             .or_else(||native["structuredContent"]["data"]["capability"].as_str());
                         let valid=serde_json::from_value::<CallToolResult>(native.clone()).is_ok() && native["isError"]!=true;
                         let identified=returned==Some(expected.as_str());
-                        let complete=valid&&identified&&native["structuredContent"]["outcome"]!="partial";
-                        json!({"capability":method,"tool":tool,"complete":complete,"executed":valid&&identified,"elapsed_ms":elapsed_ms,"result":native,
+                        let structured=&native["structuredContent"];
+                        let data=if structured["capability"].as_str().is_some(){structured}else{&structured["data"]};
+                        let recognized=valid&&identified;
+                        // Only the provider can attest that its algorithm ran. Missing execution
+                        // metadata is unknown, not a fabricated execution or a zero.
+                        let calls=if recognized {data["algorithm_calls"].as_u64()}else{None};
+                        let executed=if recognized {
+                            data["executed"].as_bool().filter(|v|calls.is_none_or(|n|*v==(n>0)))
+                        }else{None};
+                        let result_count=if recognized {data["results"].as_array().map(Vec::len)}else{None};
+                        let complete=recognized&&executed.is_some()&&result_count.is_some()
+                            &&structured["outcome"]!="partial"&&data["coverage"]["complete"]!=false;
+                        json!({"capability":method,"tool":tool,"complete":complete,
+                            "invocation_succeeded":valid,"binding_confirmed":identified,
+                            "executed":executed,"algorithm_calls":calls,"result_count":result_count,
+                            "elapsed_ms":elapsed_ms,"result":native,
                             "binding_error":if identified{J::Null}else{json!("Provider did not return the bound capability identity")}})
                     }
-                    Ok((Err(error), elapsed_ms)) => json!({"capability":method,"tool":tool,"complete":false,"elapsed_ms":elapsed_ms,"error":error}),
-                    Err(_) => json!({"capability":method,"tool":tool,"complete":false,"error":"MCP worker panicked"}),
+                    Ok((Err(error), elapsed_ms)) => json!({"capability":method,"tool":tool,"complete":false,"invocation_succeeded":false,"executed":null,"algorithm_calls":null,"result_count":null,"elapsed_ms":elapsed_ms,"error":error}),
+                    Err(_) => json!({"capability":method,"tool":tool,"complete":false,"invocation_succeeded":false,"executed":null,"algorithm_calls":null,"result_count":null,"error":"MCP worker panicked"}),
                 },
-                Err(error) => json!({"capability":method,"tool":tool,"complete":false,"error":format!("Could not start MCP worker: {error}")}),
+                Err(error) => json!({"capability":method,"tool":tool,"complete":false,"invocation_succeeded":false,"executed":false,"algorithm_calls":0,"result_count":0,"error":format!("Could not start MCP worker: {error}")}),
             }
         }).collect::<Vec<_>>()
     });
     let completed=outcomes.iter().filter(|o|o["complete"]==true).count();
-    let executed=outcomes.iter().filter(|o|o["executed"]==true).count();
+    let succeeded=outcomes.iter().filter(|o|o["invocation_succeeded"]==true&&o["binding_confirmed"]==true).count();
     let result=json!({"storage":storage,"composition":"resonance","complete":completed==RESONANCE_METHODS.len(),
-        "status":if completed==RESONANCE_METHODS.len(){"completed"}else if executed==0{"failed"}else{"partial"},"results":outcomes});
-    json!({"content":[{"type":"text","text":result.to_string()}],"structuredContent":result,"isError":executed==0})
+        "status":if completed==RESONANCE_METHODS.len(){"completed"}else if succeeded==0{"failed"}else{"partial"},"results":outcomes});
+    json!({"content":[{"type":"text","text":result.to_string()}],"structuredContent":result,"isError":succeeded==0})
 }
 
 fn run_resonance(storage:&str,a:&J)->Result<J,String>{
@@ -344,7 +358,9 @@ mod tests {
         let barrier=std::sync::Barrier::new(4);
         let response=resonance_combinatrix("selected_provider",bindings,|storage,tool,arguments| {
             assert_eq!(storage,"selected_provider");barrier.wait();
-            Ok(json!({"content":[{"type":"text","text":tool}],"structuredContent":arguments,"isError":false}))
+            let mut data=arguments;
+            data["executed"]=json!(true);data["algorithm_calls"]=json!(1);data["results"]=json!([]);
+            Ok(json!({"content":[{"type":"text","text":tool}],"structuredContent":data,"isError":false}))
         });
         let combined=&response["structuredContent"];
         assert_eq!(combined["status"],"completed");
@@ -370,6 +386,29 @@ mod tests {
         assert_eq!(combined["results"][1]["complete"],false);
         assert!(combined["results"][2]["error"].as_str().unwrap().contains("does not advertise"));
         assert_eq!(combined["results"][3]["result"]["isError"],true);
+    }
+    #[test]
+    fn resonance_distinguishes_empty_selection_executed_empty_and_unknown() {
+        let a=json!({"question":"query","scope":{"project":"p"}});
+        let run=|executed:Option<bool>| resonance_combinatrix("selected_provider",resonance_bindings(&advertised_resonance(),&a),|_,tool,arguments|{
+            let mut data=json!({"capability":arguments["capability"],"results":[],"coverage":{"complete":true}});
+            if let Some(v)=executed{
+                data["executed"]=json!(v);data["algorithm_calls"]=json!(if v{1}else{0});
+            }
+            Ok(json!({"content":[{"type":"text","text":tool}],"structuredContent":{"outcome":"completed","data":data},"isError":false}))
+        });
+        for executed in [Some(false),Some(true),None] {
+            let response=run(executed);
+            assert_eq!(response["isError"],false);
+            let combined=&response["structuredContent"];
+            assert_eq!(combined["status"],if executed.is_some(){"completed"}else{"partial"});
+            for row in combined["results"].as_array().unwrap(){
+                assert_eq!(row["invocation_succeeded"],true);
+                assert_eq!(row["executed"],json!(executed));
+                assert_eq!(row["result_count"],0);
+                assert_eq!(row["algorithm_calls"],json!(executed.map(|v|if v{1}else{0})));
+            }
+        }
     }
     #[test]
     fn resonance_does_not_accept_caller_selected_tools() {
