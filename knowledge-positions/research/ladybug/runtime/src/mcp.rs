@@ -106,7 +106,7 @@ impl Server {
     fn tools_for(workspace: bool) -> J {
         let tools = &surface()["tools"];
         J::Array(surface()[if workspace { "workspace_tools" } else { "plain_tools" }].as_array().unwrap().iter().map(|v| v.as_str().unwrap().to_string()).map(|n| {
-            let t = &tools[&n];
+            let t = &tools[n.as_str()];
             let mut o = Map::new();
             let op = n.trim_end_matches("_ladybug");
             let mut input = t["input_schema"].clone();
@@ -1246,7 +1246,6 @@ pub struct IdleMcp {
     pub path: std::path::PathBuf,
     pub workspace: bool,
     pub stdio: bool,
-    pub gate: std::sync::Arc<tokio::sync::Mutex<()>>,
 }
 impl ServerHandler for IdleMcp {
     fn get_info(&self) -> ServerConfig {
@@ -1261,7 +1260,6 @@ impl ServerHandler for IdleMcp {
         model(json!({"tools":tools}))
     }
     async fn call_tool(&self, r: CallToolRequestParams, c: RequestContext<RoleServer>) -> Result<CallToolResponse, ErrorData> {
-        let _gate = self.gate.lock().await;
         let path = self.path.clone();
         let db = tokio::task::spawn_blocking(move || Db::open(&path, true, false)).await
             .map_err(|e| ErrorData::internal_error(e.to_string(), None))?
