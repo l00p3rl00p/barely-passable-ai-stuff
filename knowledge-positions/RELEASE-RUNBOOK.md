@@ -8,6 +8,29 @@
 - Resume at the failed step.
 - Avoid duplicate work.
 
+## Installation choices
+
+- Select Option 1 — local build: obtain the selected GitHub revision, compile on the Mac using the established local build procedure, and install into the existing MCP service. Use when no accepted prebuilt artifact exists or when deliberately testing local compilation. Recover and verify the canonical local command before publishing it; do not invent another installer.
+- Select Option 2 — prebuilt package: obtain the already compiled, checksum-verified GitHub Actions installation artifact for the selected revision and invoke the existing in-place upgrade script. Do not compile locally.
+- Select Option 3 — Homebrew: automate package selection, authenticated download, verification, installation and upgrades using the existing release branch as the tap. Do not claim availability until the genuine human command passes acceptance.
+
+Use the same installation location, service, configuration, credentials, registrations and storage across all three options. Keep the existing installation intact on failure. Record the exact verified command for each option separately; do not confuse a build, package verification or package download with a successful MCP installation.
+
+### Option 2 — current prebuilt candidate
+
+Run from the existing repository clone root on macOS arm64:
+
+```bash
+git fetch origin release
+WORKFLOW=jitk-release.yml bash <(git show origin/release:knowledge-positions/research/ladybug/runtime/upgrade-q-jitk-workspace.sh) "$PWD" release 4f20974a9f927ea7fc6140784813e8bd6df2ecc2
+```
+
+Use artifact 18067601742 from successful run 52330199581. Installer correction f262d818439d7fd68072107454198d25ec6157e6 permits discovery of push-triggered builds. Treat RC.1 as a rejected candidate available only for explicitly authorized investigation; Mac installation remains unverified. Preserve the existing installer rollback behavior.
+
+### Option 3 — current blocker
+
+Record Homebrew job 161921479721 as cancelled before recorded execution; logs unavailable (404 BlobNotFound). Do not rebuild the existing binary. Diagnose runner cancellation and verify normal authenticated installation without cache bypass.
+
 ## Release steps
 
 The outcome is a working Homebrew installation command, not a compiled binary.
