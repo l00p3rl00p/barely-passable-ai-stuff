@@ -146,3 +146,9 @@ Touch 1: 277 of 277 without a failure (257 changed, 20 with nothing to add); a s
 ## Build
 
 No system library is needed: HEIC photos, which need libheif, are left out. Build with `--locked`: Xberg 1.1.0 needs ZIP 8.6.0 although it also accepts 9.x, and `Cargo.lock` holds it. The same holds for the JITK runtime, which includes this bundle. In the workflow, keep the four cache paths as they are: another list is another cache.
+
+## Xberg upgrade checklist (required)
+
+Architecture decision: Xberg extracts native information; JITK's shared pinned Model2Vec 0.6.0 computes embeddings for extraction and retrieval. Do not override Xberg's internal dependency. The embedding configuration enables JITK computation, not Xberg computation. Configure the pinned model path and digest before scanning. No Scratchpad dependency.
+
+For every Xberg upgrade, verify native extraction and OKF completeness on representative Rust and document inputs, that extraction still runs with its embedding option removed, and that the shared encoder supplies the vectors. Compare dimensions (256), normalization, group-to-vector alignment, vector-space identity and retrieval against the pinned baseline, including empty/unknown-token input. Record elapsed extraction and encoding times separately. Fail acceptance on incompatible output or missing model; do not silently substitute an encoder. Historical Xberg 0.2.1 versus JITK 0.6.0 comparison on three texts (maximum difference 3e-8) is baseline evidence, not proof of a new upgrade.
