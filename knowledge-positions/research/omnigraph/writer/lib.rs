@@ -196,7 +196,6 @@ fn records(s: &Source, stored: &HashSet<String>) -> Result<Records> {
     let column = |name: &str| s.position.column_by_name(name).with_context(|| format!("column {name}"));
     let (ids, parents, kinds, units) = (column("id")?.as_string::<i32>(), column("parent_id")?.as_string::<i32>(), column("kind")?.as_string::<i32>(), column("unit")?.as_string::<i32>());
     let (starts, ends) = (column("start_byte")?.as_primitive::<Int64Type>(), column("end_byte")?.as_primitive::<Int64Type>());
-    let hashes = column("span_hash")?.as_string::<i32>();
     let (ordinals, names, lexical) = (column("ordinal")?.as_primitive::<Int64Type>(), column("name")?.as_string::<i64>(), column("lexical")?.as_string::<i64>());
     let observed = chrono::DateTime::from_timestamp_nanos(s.observed_unix_ns).to_rfc3339_opts(chrono::SecondsFormat::Millis, true);
     let digest = s.version.strip_prefix("sha256:").context("version")?;
@@ -215,7 +214,7 @@ fn records(s: &Source, stored: &HashSet<String>) -> Result<Records> {
         let name = names.is_valid(i).then(|| names.value(i));
         let text = lexical.is_valid(i).then(|| lexical.value(i));
         let own = || if span { original?.get(starts.value(i) as usize..ends.value(i) as usize) } else { None };
-        let span_sha256 = hashes.is_valid(i).then(|| hashes.value(i).to_owned());
+        let span_sha256 = if whole { Some(digest.to_string()) } else { own().map(|t| hex::encode(Sha256::digest(t))) };
         // The common record (`contracts/common-record.md` 3.3), stating what is not recorded.
         let record = json!({
             "schema": "ukc/1", "id": id, "kind": kind, "unit_key": unit, "normalization": "literal",
