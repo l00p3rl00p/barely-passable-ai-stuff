@@ -4,8 +4,7 @@
 # Usage: upgrade-q-jitk-workspace.sh <repo-clone> [branch] [commit]
 # The branch defaults to the clone's, the commit to the branch's latest. Name the accepted commit when
 # later ones (documents, for example) have been pushed on top of it.
-# Before anything is replaced it copies the databases, program, settings and skills to a dated folder beside the
-# program, and prints the one command that puts them back. If the new program does not answer, it runs that itself.
+# Replace only the existing application; restore its previous executable and settings on failure.
 set -euo pipefail
 REPO="$1"
 BRANCH="${2:-$(git -C "$REPO" rev-parse --abbrev-ref HEAD)}"
@@ -133,116 +132,42 @@ elif (model / "model.safetensors").is_file():
     env["HF_HUB_OFFLINE"] = "1"      # use that folder only: no download, and no waiting for one without a network
 else: raise SystemExit("Local embedding model unavailable; no service changed.")
 # -- end local model --
-# -- backup --
-# One dated folder beside the program: the databases this service serves, the program, the service's settings and
-# the skills, with a restore.sh that puts all of it back. This script never deletes the folder.
-def served():
-    """The databases named by the service's own settings: JITK_DB, and those managed under its JITK_HOME."""
-    home = pathlib.Path(env.get("JITK_HOME") or pathlib.Path(env.get("HOME") or pathlib.Path.home()) / "jitk/jit-ladybug")
-    managed = [d / f"{d.name}.lbdb" for d in sorted((home / "databases").glob("*"))]
-    return list(dict.fromkeys(p.resolve() for p in [pathlib.Path(env["JITK_DB"]), *managed] if p.is_file()))
-def parts(db): return [db, *sorted(x for x in db.parent.iterdir() if x.name.startswith(db.name + ".") and x.is_file())]  # with .wal, .lock and the like
-def size(p): return sum(x.stat().st_size for x in p.rglob("*") if x.is_file()) if p.is_dir() else p.stat().st_size
-databases = served(); revision = pathlib.Path(str(binary) + ".git-revision")
+# Upgrade only this application. Never enumerate, copy, checkpoint or stop databases.
+revision = pathlib.Path(str(binary) + ".git-revision")
 skills = [d / n.name for d in (pathlib.Path.home() / x for x in (".agents/skills", ".claude/skills", ".gemini/config/skills")) if d.is_dir()
           for n in (sorted(pathlib.Path(staged).iterdir()) if os.path.isdir(staged) else [])]
-single = [binary, plist, revision, *skills]
-def room():
-    need = sum(size(x) for x in single if x.exists()) + size(new) + 200_000_000
-    free = shutil.disk_usage(binary.parent).free
-    if free < need: raise SystemExit(f"Not enough free disk space for the backup: {need / 1e9:.1f} GB needed at {binary.parent}, {free / 1e9:.1f} GB free; existing installation unchanged.")
-def locked(db):
-    """The lock every JITK process takes on a database: held while it is copied, so no other one is writing."""
-    f = open(f"{db}.lock", "a")
-    for _ in range(30):
-        try: fcntl.flock(f, fcntl.LOCK_EX | fcntl.LOCK_NB); return f
-        except OSError: time.sleep(1)
-    raise RuntimeError(f"Another program has {db} open; close it (an agent's own JITK, for example) and run this again")
-def back_up(folder):
-    q = lambda x: shlex.quote(str(x)); put = []
-    for i, db in enumerate([]):
-        keep = folder / "databases" / f"{i}-{db.stem}"; keep.mkdir(parents=True)
-        with locked(db):
-            for x in parts(db): shutil.copy2(x, keep)
-        for x in keep.iterdir():
-            if x.stat().st_size != (db.parent / x.name).stat().st_size: raise RuntimeError(f"The copy of {db.parent / x.name} is not complete")
-        put.append(f'rm -f {q(db)} {q(db)}.*; cp -p "$here"/{q(keep.relative_to(folder))}/* {q(db.parent)}/')
-    for i, x in enumerate(single):
-        put.append(f"rm -rf {q(x)}")
-        if x.exists():
-            keep = folder / "program-settings-skills" / f"{i}-{x.name}"; keep.parent.mkdir(exist_ok=True)
-            shutil.copytree(x, keep) if x.is_dir() else shutil.copy2(x, keep)
-            put.append(f'cp -pR "$here"/{q(keep.relative_to(folder))} {q(x)}')
-    lines = "\n".join(put)
-    (folder / "restore.sh").write_text(f"""#!/usr/bin/env bash
-# Puts JITK back as it was when this folder was made: program, service settings, skills and databases.
-# Databases are preserved in place. This folder stays, so it can be run again.
-set -euo pipefail
-here="$(cd "$(dirname "$0")" && pwd)"
-launchctl bootout {q(service)} >/dev/null 2>&1 || true
-n=0; while lsof -nP -iTCP:{port} -sTCP:LISTEN >/dev/null 2>&1; do n=$((n+1)); [ $n -lt 30 ] || {{ echo "JITK does not stop; nothing was put back." >&2; exit 1; }}; sleep 1; done
-{lines}
-n=0; until launchctl bootstrap {q(gui)} {q(plist)}; do n=$((n+1)); [ $n -lt 10 ] || {{ echo "Everything is put back, but the service did not start." >&2; exit 1; }}; sleep 1; done
-echo "JITK is put back as it was: program, service settings and skills; databases preserved."
-""")
-# -- end backup --
-# Check for independent database owners before stopping the managed service.
-def owners(db):
-    p = subprocess.run(["lsof", "-t", str(db), str(db)+".lock", str(db)+".wal"], capture_output=True, text=True)
-    return {int(x) for x in p.stdout.split() if x.isdigit()}
-p = subprocess.run(["launchctl", "print", service], capture_output=True, text=True)
-import re
-m = re.search(r"^\s*pid = (\d+)", p.stdout, re.M)
-managed_pid = int(m.group(1)) if m else None
-foreign = set().union(*(owners(db) for db in databases)) - {managed_pid}
-# Only stop identified JITK owners; never terminate an unrelated database application.
-for pid in sorted(foreign):
-    command = subprocess.check_output(["ps", "-p", str(pid), "-o", "comm="], text=True).strip()
-    if pathlib.Path(command).name not in ("jitk-ladybug", "jitk-rust-read"):
-        raise SystemExit(f"Unrecognized database owner {pid}: {command}; no service changed.")
-if "checkpoint DATABASE" not in subprocess.check_output([str(new), "--help"], text=True):
-    raise SystemExit("Candidate lacks native checkpoint capability; existing service unchanged.")
-room()
-backup = binary.parent / f"jitk-backup-{time.strftime('%Y-%m-%d-%H%M%S')}"
+previous = binary.read_bytes()
+previous_revision = revision.read_bytes() if revision.exists() else None
+loaded = subprocess.run(["launchctl", "print", service], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode == 0
+stopped = False
+replaced = False
 try:
-    # Stop legacy direct owners gracefully, then the registered HTTP owner.
-    import signal
-    for pid in sorted(foreign):
-        try: os.kill(pid, signal.SIGTERM)
-        except ProcessLookupError: pass
-    if managed_pid is not None:
+    if loaded:
         run("launchctl", "bootout", service)
-    elif p.returncode == 0:
-        run("launchctl", "bootout", service)
-    for _ in range(60):
-        if not set().union(*(owners(db) for db in databases)): break
-        time.sleep(1)
-    else: raise RuntimeError("Database owners did not close; no binary replaced")
+    stopped = True
     for _ in range(30):
         if subprocess.run(["lsof", "-nP", f"-iTCP:{port}", "-sTCP:LISTEN"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode != 0: break
         time.sleep(1)
-    else: raise RuntimeError("Existing listener did not release port")
-    for db in databases:
-        subprocess.run([str(new), "checkpoint", str(db)], check=True, env={**os.environ, **env})
-    backup.mkdir(mode=0o700); back_up(backup)
-    print(f"Rollback package made: {backup} (program, service settings, skills; databases preserved in place).")
-    cfg["ProgramArguments"][1] = "shared-service"; env["JITK_MCP_WORKSPACE"] = "1"
-    for x in skills: shutil.copytree(pathlib.Path(staged) / x.name, x, dirs_exist_ok=True)
-    atomic(binary, new.read_bytes(), 0o755); atomic(plist, plistlib.dumps(cfg), 0o600)
+    else: raise RuntimeError("Existing MCP listener did not stop")
+    cfg["ProgramArguments"][1] = "shared-service"
+    env["JITK_MCP_WORKSPACE"] = "1"
+    replaced = True
+    atomic(binary, new.read_bytes(), 0o755)
+    atomic(plist, plistlib.dumps(cfg), 0o600)
     run("launchctl", "bootstrap", gui, str(plist))
-    capabilities()  # liveness only: the new owner answers; otherwise roll back
+    capabilities()
     atomic(revision, (rev + "\n").encode(), 0o600)
-    print(f"Installed and answering. To put everything back as it was before this update:\n  bash {shlex.quote(str(backup / 'restore.sh'))}")
+    for x in skills: shutil.copytree(pathlib.Path(staged) / x.name, x, dirs_exist_ok=True)
+    print("Installed existing MCP; database files and independent processes untouched.")
 except BaseException:
-    if (backup / "restore.sh").is_file(): subprocess.run(["bash", str(backup / "restore.sh")], stdout=sys.stderr)
-    else:  # nothing was replaced yet
-        print(f"The backup was not completed; nothing was changed.{f' {backup} is incomplete.' if backup.exists() else ''}", file=sys.stderr)
+    if replaced:
+        run("launchctl", "bootout", service, check=False)
+        atomic(binary, previous, 0o755)
+        atomic(plist, original, 0o600)
+        if previous_revision is None: revision.unlink(missing_ok=True)
+        else: atomic(revision, previous_revision, 0o600)
+    if stopped and loaded:
         run("launchctl", "bootstrap", gui, str(plist), check=False)
-    try:
-        capabilities()
-        print("Previous installation restored and answering.", file=sys.stderr)
-    except Exception as exc:
-        print(f"ROLLBACK NOT CONFIRMED: previous owner restored but not answering: {exc}", file=sys.stderr)
     raise
 PY
 printf "\nInstalled existing Q JITK native workspace at %s. Refresh the existing gateway tool catalog; no route or credential changed.\nNext (AGENTS.md): use the actual Q JITK MCP to retrieve and resolve original evidence from the intended database; this script does not.\n" "$REV"
