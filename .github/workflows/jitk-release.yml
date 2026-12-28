@@ -1,10 +1,10 @@
-name: JITK release candidate
+name: JITK release candidate verification
 on:
   push:
     branches: [release]
     paths: ['.github/workflows/jitk-release.yml']
 permissions:
-  contents: write
+  contents: read
 jobs:
   build:
     runs-on: macos-15
@@ -104,29 +104,3 @@ jobs:
           name: jitk-ladybug-macos-arm64-install
           path: knowledge-positions/research/ladybug/runtime/jitk-ladybug-macos-arm64.tar.gz
           if-no-files-found: error
-      # The bundle's own program, for storage without the JITK server (JITK_STORAGE=omnigraph).
-      - name: Build the bundle program
-        run: |
-          export CARGO_TARGET_DIR="$PWD/target"
-          cd ../../../languages/rust/universal-extractor
-          cargo build --release
-          mkdir -p bundle-payload
-          cp "$CARGO_TARGET_DIR/release/jitk-universal-extractor" bundle.env xberg.toml bundle-payload/
-          printf '%s\n' "$GITHUB_SHA" > bundle-payload/revision
-          (cd bundle-payload && shasum -a 256 jitk-universal-extractor > SHA256SUMS && otool -L jitk-universal-extractor | tee libraries)
-          tar -czf jitk-universal-extractor-macos-arm64.tar.gz -C bundle-payload .
-      - uses: actions/upload-artifact@v4
-        with:
-          name: jitk-universal-extractor-macos-arm64
-          path: knowledge-positions/languages/rust/universal-extractor/jitk-universal-extractor-macos-arm64.tar.gz
-          if-no-files-found: error
-
-      - name: Publish accepted candidate package
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          set -euo pipefail
-          tag=0.7.0-rc.1
-          asset="$RUNNER_TEMP/jitk-$tag-arm64.tar.gz"
-          (cd "$RUNNER_TEMP" && shasum -a 256 "$(basename "$asset")" > "$(basename "$asset").sha256")
-          gh release create "$tag" "$asset" "$asset.sha256" --target "$GITHUB_SHA" --prerelease --title "JITK $tag" --notes "In-memory KP construction; shared pinned Model2Vec encoder. macOS arm64 package scan/read acceptance. Commit $GITHUB_SHA."
