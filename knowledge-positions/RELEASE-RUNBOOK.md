@@ -10,26 +10,36 @@
 
 ## Installation choices
 
-- Select Option 1 — local build: obtain the selected GitHub revision, compile on the Mac using the established local build procedure, and install into the existing MCP service. Use when no accepted prebuilt artifact exists or when deliberately testing local compilation. Recover and verify the canonical local command before publishing it; do not invent another installer.
-- Select Option 2 — prebuilt package: obtain the already compiled, checksum-verified GitHub Actions installation artifact for the selected revision and invoke the existing in-place upgrade script. Do not compile locally.
-- Select Option 3 — Homebrew: automate package selection, authenticated download, verification, installation and upgrades using the existing release branch as the tap. Do not claim availability until the genuine human command passes acceptance.
+Adjust only the repository/clone location and selected Git revision or package version to match your setup. Use the same MCP service, configuration and storage locations.
 
-Use the same installation location, service, configuration, credentials, registrations and storage across all three options. Keep the existing installation intact on failure. Record the exact verified command for each option separately; do not confuse a build, package verification or package download with a successful MCP installation.
-
-### Option 2 — current prebuilt candidate
-
-Run from the existing repository clone root on macOS arm64:
+### Option 1 — Build locally and install
 
 ```bash
+cd ~/Developer/GitHub/barely-passable-ai-stuff
+git fetch origin fix/rust-kp-read-mcp
+git show origin/fix/rust-kp-read-mcp:knowledge-positions/research/ladybug/runtime/connect-chatgpt.sh | bash -s -- "$PWD"
+```
+
+Use the established local compilation and installation command above. Select the intended repository and revision. This historical command was used for the Rust LaunchAgent installation; the named script is absent from the current development branch, so do not represent it as a verified current-revision installation path.
+
+### Option 2 — Install the prebuilt GitHub package
+
+```bash
+cd ~/Developer/GitHub/barely-passable-ai-stuff
 git fetch origin release
 WORKFLOW=jitk-release.yml bash <(git show origin/release:knowledge-positions/research/ladybug/runtime/upgrade-q-jitk-workspace.sh) "$PWD" release 4f20974a9f927ea7fc6140784813e8bd6df2ecc2
 ```
 
-Use artifact 18067601742 from successful run 52330199581. Installer correction f262d818439d7fd68072107454198d25ec6157e6 permits discovery of push-triggered builds. Treat RC.1 as a rejected candidate available only for explicitly authorized investigation; Mac installation remains unverified. Preserve the existing installer rollback behavior.
+Select the repository and revision matching the desired successful build. Use artifact 18067601742 from run 52330199581 for this example. Do not compile locally. RC.1 is a rejected candidate available for explicitly authorized investigation; Mac installation remains unverified.
 
-### Option 3 — current blocker
+### Option 3 — Install or upgrade with Homebrew
 
-Record Homebrew job 161921479721 as cancelled before recorded execution; logs unavailable (404 BlobNotFound). Do not rebuild the existing binary. Diagnose runner cancellation and verify normal authenticated installation without cache bypass.
+```bash
+brew install l00p3rl00p/jitk/jitk
+brew upgrade l00p3rl00p/jitk/jitk
+```
+
+Use install for initial installation and upgrade for an existing installation. Point the tap at the intended repository. These are the intended commands, not currently verified commands: the formula has not been published and the Homebrew job was cancelled before recorded execution. Finish the authenticated installation path without rebuilding the binary or bypassing the download cache.
 
 ## Release steps
 
