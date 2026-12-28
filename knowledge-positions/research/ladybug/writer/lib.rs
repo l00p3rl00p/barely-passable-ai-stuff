@@ -193,38 +193,19 @@ fn source_text(s: &Source) -> Option<&str> {
 /// JITK also locates text by character, and finds a heading by its name, which is its own text.
 fn items(s: &Source) -> Result<RecordBatch> {
     let (p, n) = (&s.position, s.position.num_rows());
-    let text = source_text(s);
-    // Characters before each byte. Not needed when every character is one byte.
-    let before: Option<Vec<i64>> = text.filter(|t| !t.is_ascii()).map(|t| {
-        let mut count = 0;
-        let mut out: Vec<i64> = t.bytes().map(|b| { let c = count; count += i64::from(b & 0xC0 != 0x80); c }).collect();
-        out.push(count);
-        out
-    });
-    let chars = |name: &str| -> Result<ArrayRef> {
-        let bytes = column::<Int64Array>(p, name)?;
-        Ok(Arc::new(bytes.iter().map(|b| b.filter(|_| text.is_some()).map(|b| before.as_ref().map_or(b, |m| m[b as usize]))).collect::<Int64Array>()))
-    };
     let (kinds, names, lexical) = (column::<StringArray>(p, "kind")?, column::<LargeStringArray>(p, "name")?, column::<LargeStringArray>(p, "lexical")?);
     let names: LargeStringArray = (0..n).map(|i| {
         let heading = matches!(kinds.value(i), "title" | "section_header") && lexical.is_valid(i);
         if names.is_valid(i) { Some(names.value(i)) } else { heading.then(|| lexical.value(i)) }
-    }).collect();
-    // The source's own span is the whole file, which `version` already hashes.
-    let (starts, ends) = (column::<Int64Array>(p, "start_byte")?, column::<Int64Array>(p, "end_byte")?);
-    let hashes: StringArray = (0..n).map(|i| {
-        if kinds.value(i) == "source" { return s.version.strip_prefix("sha256:").map(str::to_string) }
-        let span = text.filter(|_| starts.is_valid(i) && ends.is_valid(i))?.as_bytes().get(starts.value(i) as usize..ends.value(i) as usize)?;
-        Some(hex::encode(Sha256::digest(span)))
     }).collect();
     let as_is = |name: &str| p.column_by_name(name).cloned().with_context(|| format!("column {name}"));
     let no = || Arc::new(BooleanArray::from(vec![false; n])) as ArrayRef;
     Ok(RecordBatch::try_from_iter_with_nullable([
         ("id", as_is("id")?, true), ("sourceKey", same(&s.key, n), true), ("version", same(&s.version, n), true),
         ("active", Arc::new(BooleanArray::from(vec![true; n])) as ArrayRef, true), ("kind", as_is("kind")?, true), ("unitKey", as_is("unit")?, true),
-        ("startByte", as_is("start_byte")?, true), ("endByte", as_is("end_byte")?, true), ("startChar", chars("start_byte")?, true), ("endChar", chars("end_byte")?, true),
+        ("startByte", as_is("start_byte")?, true), ("endByte", as_is("end_byte")?, true), ("startChar", as_is("start_char")?, true), ("endChar", as_is("end_char")?, true),
         ("nameFromSpan", no(), true), ("locationUnit", same("utf8-byte", n), true), ("name", Arc::new(names) as ArrayRef, true), ("lexical", as_is("lexical")?, true),
-        ("nativeId", same(&s.source_id, n), true), ("spanHash", Arc::new(hashes) as ArrayRef, true), ("touch", Arc::new(Int32Array::from(vec![0; n])) as ArrayRef, true), ("hasLink", Arc::new((0..n).map(|i| Some(s.linked.contains(&i))).collect::<BooleanArray>()) as ArrayRef, true)])?)
+        ("nativeId", same(&s.source_id, n), true), ("spanHash", as_is("span_hash")?, true), ("touch", Arc::new(Int32Array::from(vec![0; n])) as ArrayRef, true), ("hasLink", Arc::new((0..n).map(|i| Some(s.linked.contains(&i))).collect::<BooleanArray>()) as ArrayRef, true)])?)
 }
 
 /// The parser's own containment. Every row but the source itself has a parent, and only one.
