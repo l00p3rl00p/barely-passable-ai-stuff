@@ -58,6 +58,7 @@ commands:
   shared-proxy PORT       stateless stdio proxy to the owner on PORT
   create-database NAME    create one new, empty database under $JITK_HOME/databases; an existing
                           one is refused and unchanged
+  checkpoint DATABASE     checkpoint and close an existing database under its exclusive owner lock
   version                 print the server name and version
   --help                  print this help
 
@@ -104,6 +105,14 @@ fn run() -> Result<(), String> {
             service::proxy(p, &path, db::database_binding(&path)).map_err(|e| e.to_string())
         }
         // The same creation the MCP tool runs; typing the command is the confirmation it asks for.
+        "checkpoint" => {
+            let path = args.get(1).filter(|_| args.len() == 2).ok_or("Usage: jitk-ladybug checkpoint DATABASE")?;
+            let db = db::Db::open(std::path::Path::new(path), true, false)?;
+            db.connection()?.query("CHECKPOINT").map_err(|e| e.to_string())?;
+            drop(db);
+            println!("Native checkpoint completed");
+            Ok(())
+        }
         "create-database" => {
             let name = args.get(1).filter(|_| args.len() == 2).ok_or("Usage: jitk-ladybug create-database NAME")?;
             let ws = workspace::Workspace::unopened();
