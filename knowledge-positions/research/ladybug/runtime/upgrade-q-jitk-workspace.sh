@@ -36,8 +36,11 @@ PY
 )"
 [[ -x "$BIN" ]]
 # Resolve the installed model once, before build acceptance or service replacement.
-MODEL_ENV="$(python3 - "$PLIST" <<'PY'
-import pathlib, plistlib, shlex, sys
+MODEL_ENV="$(python3 - "$PLIST" "$REPO" "$REV" <<'PY'
+import pathlib, plistlib, shlex, sys, subprocess
+authority = subprocess.check_output(["git", "-C", sys.argv[2], "show", sys.argv[3] + ":knowledge-positions/research/ladybug/model_artifact.py"], text=True)
+model_api = {"__name__": "installed_model"}
+exec(compile(authority, "model_artifact.py", "exec"), model_api)
 env = plistlib.loads(pathlib.Path(sys.argv[1]).read_bytes())["EnvironmentVariables"]
 # -- local model --
 # Scan's parser fetches its embedding model (potion-base-8M) from Hugging Face at its first use. The copy this
@@ -50,6 +53,12 @@ if not (model / "model.safetensors").is_file():
     if len(candidates) == 1:
         model = candidates[0].parent
         env["JITK_LADYBUG_MODEL_PATH"] = str(model)
+try:
+    model = model_api["verify"](model)
+except (OSError, ValueError) as exc:
+    raise SystemExit(f"Installed model verification failed at {model}: {exc}; no service changed.")
+env["JITK_LADYBUG_MODEL_PATH"] = str(model)
+env["JITK_LADYBUG_MODEL_DIGEST"] = model_api["MODEL_DIGEST"]
 if "HF_HUB_CACHE" in env: pass  # the host's own choice stays
 elif (model / "model.safetensors").is_file():
     hub = model.parents[1] / "huggingface"; repo = hub / "models--xberg-io--embedding-models"; version = "4b127809f88a5aa1569d1238032b5ff40e5879bc"
