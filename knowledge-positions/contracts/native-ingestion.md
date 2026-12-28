@@ -31,6 +31,10 @@ Source discovery (human, host or LLM) identifies the authoritative resource; Uni
 
 For reference-oriented access, parse the accessible original or its ordinary transient browser, viewer, stream or native reader representation; do not require a separately retained source replica. Preserve native identity, version where available and resolvable positions. Ordinary temporary buffering is permitted. This guidance does not change the lossless native-ingestion contract below or the optional retention policy of the common knowledge record. Reuse established access libraries and native interfaces before writing substitutes. Examples (not requirements): Arrow Object Store in Rust for remote/local objects, HTTP clients, browser DOM, PDF document objects, native office interfaces and database drivers. Their actual interoperability and resource costs require experimental evidence.
 
+## Touch 0 — ingest versus reference
+
+**Ingest:** Store native parsed information in a retrievable storage location. **Reference:** Leave native parsed information retrievable at its original location. Native means information produced by the native parser. Everything else at Touch 0 remains identical.
+
 ## Functional contract: Parse → Emit
 
 There are two ingestion functions: parse and emit. Serialization is part of emitting, not a separate transformation or mapping stage. The Neuron Connector is a pass-through, not a knowledge processor.
@@ -59,7 +63,7 @@ Use the destination's established efficient native write mechanisms. Do not intr
 
 ## Knowledge Positions boundary
 
-After information is stored, the KP Writer independently creates representative Knowledge Positions from the stored information. The KP Enricher independently maintains and enriches those records. Neither participates in native ingestion; ingestion does not wait for either. The SDK's shared-identity, location, relation and proximity contracts apply to the knowledge representation, not as a filter on native parser output.
+The KP Writer independently creates representative Knowledge Positions from the native parsed information, whether retrievable at its original location or in a storage location. The KP Enricher independently maintains and enriches those records. Neither participates in native ingestion; ingestion does not wait for either. The SDK's shared-identity, location, relation and proximity contracts apply to the knowledge representation, not as a filter on native parser output.
 
 ## Different perspectives, one architecture
 
