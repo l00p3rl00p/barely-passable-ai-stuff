@@ -17,3 +17,13 @@ This is an experimental framework with a historical reference library, not a fin
 7. Submit a pull request with rationale, reproducible commands and test results. Avoid unrelated repository changes.
 
 Pre-standard status: interfaces and terminology may evolve. The existing knowledge documents are design references, not conformance certification.
+
+## Post-upgrade checks
+
+After upgrading an upstream dependency, developers must check existing integration adjustments, determine whether each remains necessary, reapply only those still required, and verify the affected operation. Record results and elapsed times. Start here:
+
+- **Xberg / Model2Vec:** [shared extractor post-upgrade checks](languages/rust/universal-extractor/README.md#post-upgrade-checks-required). Verify the independent pinned encoder, extraction completeness and vector compatibility.
+- **OmniGraph:** [upstream skill integration](research/omnigraph/skills/omnigraph-upstream-plus-quatrus/README.md). Obtain the new official skill, reapply JITK appendices and verify native commands and permissions. Check the native graph schema, including vector column compatibility, and existing batch publication behavior against the upgraded engine.
+- **Ladybug:** [Windows installation adjustments](research/ladybug/windows-engineering-record-2026-12-14.md). On affected Windows installations, check whether upstream has resolved the documented platform guards and O_NOFOLLOW adjustments before reapplying them. Verify native library and extension loading, existing database access and native reads/writes after engine upgrades.
+
+Keep this index current when an integration-specific adjustment is introduced or retired. Do not treat historical workarounds as automatically necessary on newer versions.
