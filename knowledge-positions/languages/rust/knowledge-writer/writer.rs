@@ -209,7 +209,20 @@ impl Positions {
         self.lexical.append_option(lexical);
         self.ids.len() - 1
     }
-    fn finish(mut self, source_id: &str) -> Result<RecordBatch> {
+    fn finish(mut self, source_id: &str, raw: &[u8]) -> Result<RecordBatch> {
+        let text = std::str::from_utf8(raw).ok();
+        let before: Option<Vec<i64>> = text.filter(|t| !t.is_ascii()).map(|t| {
+            let mut count = 0;
+            let mut out: Vec<i64> = t.bytes().map(|b| { let c = count; count += i64::from(b & 0xC0 != 0x80); c }).collect();
+            out.push(count); out
+        });
+        let chars = |offsets: &[Option<i64>]| -> Int64Array { offsets.iter().map(|b| b.filter(|v| text.is_some_and(|t| t.is_char_boundary(*v as usize))).map(|v| before.as_ref().map_or(v, |m| m[v as usize]))).collect() };
+        let start_chars = chars(&self.starts);
+        let end_chars = chars(&self.ends);
+        let hashes: StringArray = self.starts.iter().zip(&self.ends).map(|(a,b)| {
+            let span = raw.get((*a)? as usize..(*b)? as usize)?;
+            Some(hex::encode(Sha256::digest(span)))
+        }).collect();
         let ids: Vec<String> = self.ids.iter().map(canonical).collect();
         let parents: StringArray = self.parents.iter().map(|p| p.map(|i| ids[i].as_str())).collect();
         let names: arrow_array::LargeStringArray = self.names.into_iter().collect();
@@ -224,6 +237,7 @@ impl Positions {
             Arc::new(Int64Array::from(self.ends)),
             Arc::new(names),
             Arc::new(self.lexical.finish()),
+            Arc::new(start_chars), Arc::new(end_chars), Arc::new(hashes),
         ];
         Ok(RecordBatch::try_new(POSITION_SCHEMA.clone(), columns)?)
     }
@@ -490,7 +504,7 @@ fn observe(cfg: &Config, original: &Original, raw: &[u8], version: String) -> Re
     let observation = RecordBatch::try_new(OBSERVATION_SCHEMA.clone(), vec![
         Arc::new(StringArray::from_iter_values(std::iter::repeat_n(&source_id, n))), Arc::new(Int64Array::from(ordinals)),
         Arc::new(kinds.finish()), Arc::new(encodings.finish()), Arc::new(payloads.finish())])?;
-    let position = positions.finish(&source_id)?;
+    let position = positions.finish(&source_id, raw)?;
     Ok(Source {
         authority: cfg.authority.clone(), key: original.key.clone(), source_id, version, parser: parser.into(), extractor: cfg.parser.clone(),
         completion, diagnostic, observed_unix_ns: SystemTime::now().duration_since(UNIX_EPOCH)?.as_nanos() as i64,
@@ -879,5 +893,5 @@ pub fn from_extracted(authority:&str,key:&str,raw:&[u8],parser:&str,native:&Valu
     let kept=if std::str::from_utf8(raw).is_ok(){2}else{1};
     let mut bytes=LargeBinaryBuilder::new(); bytes.append_value(&payload); bytes.append_value(raw);
     let observation=RecordBatch::try_new(OBSERVATION_SCHEMA.clone(),vec![Arc::new(StringArray::from_iter_values([&source_id,&source_id])),Arc::new(Int64Array::from(vec![0,-1])),Arc::new(StringArray::from(vec![parser,"source"])),Arc::new(StringArray::from(vec![encoding::JSON,encoding::SOURCE_TEXT])),Arc::new(bytes.finish())])?.slice(0,kept);
-    Ok(Source{authority:authority.into(),key:key.into(),source_id:source_id.clone(),version,parser:parser.into(),extractor:parser.into(),completion:Completeness::Complete,diagnostic:None,observed_unix_ns:SystemTime::now().duration_since(UNIX_EPOCH)?.as_nanos() as i64,observation,position:positions.finish(&source_id)?,vectors,vector_space:None,linked})
+    Ok(Source{authority:authority.into(),key:key.into(),source_id:source_id.clone(),version,parser:parser.into(),extractor:parser.into(),completion:Completeness::Complete,diagnostic:None,observed_unix_ns:SystemTime::now().duration_since(UNIX_EPOCH)?.as_nanos() as i64,observation,position:positions.finish(&source_id, raw)?,vectors,vector_space:None,linked})
 }
