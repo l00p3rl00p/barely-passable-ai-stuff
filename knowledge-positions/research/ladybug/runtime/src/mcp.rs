@@ -1274,7 +1274,7 @@ impl ServerHandler for IdleMcp {
     }
     async fn read_resource(&self, r: rmcp::model::ReadResourceRequestParams, _c: RequestContext<RoleServer>) -> Result<rmcp::model::ReadResourceResponse, ErrorData> {
         let Some((uri,p,c)) = crate::tools::skill_files().into_iter().find(|(u,_,_)| *u == r.uri) else { return Err(ErrorData::resource_not_found("unknown resource",None)); };
-        let result: rmcp::model::ResourceResult = model(json!({"contents":[{"uri":uri,"mimeType":if p.ends_with(".md") {"text/markdown"} else {"text/x-shellscript"},"text":c}]}))?;
+        let result: rmcp::model::ReadResourceResult = model(json!({"contents":[{"uri":uri,"mimeType":if p.ends_with(".md") {"text/markdown"} else {"text/x-shellscript"},"text":c}]}))?;
         Ok(result.into())
     }
 }
