@@ -1,5 +1,11 @@
 # JITK release runbook
 
+## Operating rules
+
+Build once. Reuse successful results. Automate the process. Resume at the failed step. Don't duplicate work.
+
+## Release steps
+
 The outcome is a working Homebrew installation command, not a compiled binary.
 
 1. **Select:** Identify the approved source revision, version and reason for release. Use the existing permanent release branch.
