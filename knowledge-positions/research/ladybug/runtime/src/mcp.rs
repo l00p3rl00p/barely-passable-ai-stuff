@@ -101,16 +101,18 @@ impl Server {
         surface()[key].as_array().unwrap().iter().map(|v| v.as_str().unwrap().to_string()).collect()
     }
 
-    fn tools(&self) -> J {
+    fn tools(&self) -> J { Self::tools_for(self.workspace) }
+
+    fn tools_for(workspace: bool) -> J {
         let tools = &surface()["tools"];
-        J::Array(self.tool_names().iter().map(|n| {
-            let t = &tools[n];
+        J::Array(surface()[if workspace { "workspace_tools" } else { "plain_tools" }].as_array().unwrap().iter().map(|v| v.as_str().unwrap().to_string()).map(|n| {
+            let t = &tools[&n];
             let mut o = Map::new();
             let op = n.trim_end_matches("_ladybug");
             let mut input = t["input_schema"].clone();
             let mut description = t["description"].as_str().unwrap_or("").to_string();
             if op == "search" {
-                if self.workspace {
+                if workspace {
                     let single = input["properties"]["scope"].clone();
                     input["properties"]["scope"] = json!({"oneOf":[single,
                         {"type":"object","properties":{"projects":{"type":"array","items":{"type":"string","minLength":1},"minItems":1,"uniqueItems":true}},"required":["projects"],"additionalProperties":false},
@@ -121,7 +123,7 @@ impl Server {
                 input["properties"]["method"]["enum"] = json!(METHODS);
                 input["properties"]["options"]["properties"]["methods"]["items"]["enum"] = json!(METHODS.iter().filter(|m| **m != "hybrid").collect::<Vec<_>>());
                 description = format!("Discover canonical KPs from admitted knowledge. Methods: {}. Hybrid fuses selected methods (default {}). ranked searches verified original passages. Ranked and fused retrieval page with pagination.next_cursor passed back as options.cursor (same query, scope and options). Default 50, max 200 KPs. Results are leads with recorded identities; resolve an ID to verify its original.", METHODS.join(", "), crate::search::DEFAULT_HYBRID.join(", "));
-                if self.workspace { description.push_str(" Workspace search also accepts scope.projects (selected domains) or scope.all:true (all managed domains). Returns native receipts per domain, with independent pagination and coverage."); }
+                if workspace { description.push_str(" Workspace search also accepts scope.projects (selected domains) or scope.all:true (all managed domains). Returns native receipts per domain, with independent pagination and coverage."); }
             } else if !IMPLEMENTED.contains(&op) {
                 description = format!("[Unsupported in this Rust runtime release; capabilities_ladybug reports availability] {description}");
             }
@@ -1236,4 +1238,43 @@ mod audit_jobs {
         accepted
     }
 
+}
+
+/** Transport identity without a persistent native database handle. */
+#[derive(Clone)]
+pub struct IdleMcp {
+    pub path: std::path::PathBuf,
+    pub workspace: bool,
+    pub stdio: bool,
+    pub gate: std::sync::Arc<tokio::sync::Mutex<()>>,
+}
+impl ServerHandler for IdleMcp {
+    fn get_info(&self) -> ServerConfig {
+        let caps: ServerCapabilities = serde_json::from_value(json!({"tools":{"listChanged":false},"resources":{"listChanged":false,"subscribe":false}})).expect("capabilities");
+        let mut info = ServerConfig::new(caps).with_server_info(Implementation::new(SERVER_NAME, VERSION));
+        if let Some(i) = surface()["instructions"].as_str() { info = info.with_instructions(i) }
+        info
+    }
+    async fn list_tools(&self, _r: Option<PaginatedRequestParams>, _c: RequestContext<RoleServer>) -> Result<ListToolsResult, ErrorData> {
+        let mut tools = Server::tools_for(self.workspace);
+        if self.workspace && diagnostics::available() { tools.as_array_mut().unwrap().extend(diagnostics::tools()); }
+        model(json!({"tools":tools}))
+    }
+    async fn call_tool(&self, r: CallToolRequestParams, c: RequestContext<RoleServer>) -> Result<CallToolResponse, ErrorData> {
+        let _gate = self.gate.lock().await;
+        let path = self.path.clone();
+        let db = tokio::task::spawn_blocking(move || Db::open(&path, true, false)).await
+            .map_err(|e| ErrorData::internal_error(e.to_string(), None))?
+            .map_err(|e| ErrorData::internal_error(e, None))?;
+        let scoped = Mcp { server: std::sync::Arc::new(Server { ws: crate::workspace::Workspace::new(std::sync::Arc::new(db)), workspace: self.workspace }), stdio: self.stdio };
+        scoped.call_tool(r,c).await
+    }
+    async fn list_resources(&self, _r: Option<PaginatedRequestParams>, _c: RequestContext<RoleServer>) -> Result<rmcp::model::ListResourcesResult, ErrorData> {
+        model(json!({"resources": crate::tools::skill_files().into_iter().map(|(uri,p,c)| json!({"uri":uri,"name":p,"description":c,"mimeType":if p.ends_with(".md") {"text/markdown"} else {"text/x-shellscript"}})).collect::<Vec<_>>()}))
+    }
+    async fn read_resource(&self, r: rmcp::model::ReadResourceRequestParams, _c: RequestContext<RoleServer>) -> Result<rmcp::model::ReadResourceResponse, ErrorData> {
+        let Some((uri,p,c)) = crate::tools::skill_files().into_iter().find(|(u,_,_)| *u == r.uri) else { return Err(ErrorData::resource_not_found("unknown resource",None)); };
+        let result: rmcp::model::ResourceResult = model(json!({"contents":[{"uri":uri,"mimeType":if p.ends_with(".md") {"text/markdown"} else {"text/x-shellscript"},"text":c}]}))?;
+        Ok(result.into())
+    }
 }
