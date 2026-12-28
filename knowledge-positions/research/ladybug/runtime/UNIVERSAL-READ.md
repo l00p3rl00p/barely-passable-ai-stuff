@@ -1,0 +1,35 @@
+# Universal Read
+
+Read has exactly the same storage selection principle as Write. Select a configured storage and send the selected storage MCP its own command. The read boundary knows nothing of the provider's query language, schema, database, graph, ranking, embeddings or learned-use data. It does not implement, translate, or replace retrieval algorithms.
+
+## Public MCP tools
+
+- Invoke `read_capabilities` with `{"storage":"<configured-name>"}` to discover the actual advertised native read tool names and input schemas.
+- Invoke `read` with `{"storage":"<configured-name>","tool":"<exact-native-tool-name>","arguments":{...}}` to forward that tool name and argument object unchanged to the selected storage MCP.
+- Omit `storage` to select `JITK_STORAGE`, the same setting used by Write. The existing default is ladybug.
+- Discover native tools for the selected target, never infer a tool name from another provider. Send the actual required graph/branch/project/identity/options in the native arguments, as documented by that MCP.
+- Treat the returned native result and its errors as authoritative. No automatic fallback, fusion, original read, or invented retrieval receipt is performed.
+
+Both tools are exposed on the existing MCP. They are dispatched before any native database is opened by the idle handler. The independent `jitk-ladybug read-mcp` stdio entry point exposes only these two universal commands and requires no database path or parser initialization. Existing native provider tools are retained because they are the storage MCP endpoints that own their implementation, not the universal Read surface.
+
+## Configuration
+
+Set the existing `JITK_STORAGE` name and configure each provider's MCP endpoint using environment settings on the owner, not tool arguments. For a storage named `example`, use:
+
+- `EXAMPLE_MCP_URL`: its actual stateless Streamable HTTP MCP URL.
+- `EXAMPLE_MCP_TOKEN` (or the existing `EXAMPLE_TOKEN`): optional bearer token.
+- `EXAMPLE_MCP_HEADERS_JSON`: optional owner-configured string headers required by that MCP's own authorization/binding protocol.
+- `EXAMPLE_MCP_READ_TOOLS`: optional comma-separated native read tool names explicitly approved by the host when the MCP does not declare a read-only annotation. Explicitly non-read-only or destructive tools are refused.
+
+The existing OmniGraph writer connection already uses `OMNIGRAPH_MCP_URL` and `OMNIGRAPH_TOKEN`. The Ladybug MCP must likewise be addressed through its actual MCP endpoint and authorization/binding headers, never through a database handle. Keep credentials outside this document and out of caller payloads. Configure an existing authorized provider; do not create another storage instance.
+
+## Acceptance
+
+- Discover the actual native tool inventory for Ladybug and OmniGraph separately.
+- Invoke each already-proven retrieval call using its exact native MCP tool name and arguments through universal Read.
+- Switch the storage selector and use that provider's actual native tool schemas. Do not translate one provider's command or substitute another algorithm.
+- Compare direct native MCP results with the universal Read results on the same scope and inputs, including native errors.
+- Verify the standalone router starts without a database path or parser configuration.
+- Report unavailable native tools or missing evidence as such, not as a failed or successful retrieval.
+
+These are acceptance checks, not a claim that both deployed MCP endpoints have already been tested through this revision.

@@ -1,243 +1,229 @@
-//! Storage dispatch for individual retrieval capabilities. No fusion or cross-provider fallback.
-//! The configured graph, branch, authorization and native query client are the writer's own.
-//! OmniGraph results are admitted candidates, not Ladybug retrieval receipts or verified originals.
+//! Universal read boundary. JITK selects an MCP endpoint, discovers its tools and
+//! forwards an exact tool call. It does not know any storage schema, query language,
+//! index, vector profile, graph algorithm, or storage client.
+//!
+//! The native MCP remains responsible for its own arguments, authorization, results,
+//! execution and algorithms. The existing Ladybug tools are native provider tools,
+//! not the universal read implementation.
+use rmcp::model::{CallToolRequestParams, CallToolResponse, CallToolResult, Implementation, ListToolsResult, PaginatedRequestParams, ServerCapabilities, ServerConfig};
+use rmcp::service::RequestContext;
+use rmcp::{ErrorData, RoleServer, ServerHandler};
 use serde_json::{json, Value as J};
-use crate::ops::{fault, unsupported, Done, Fault};
+use std::{collections::HashSet, time::Duration};
 
-pub fn selected(a: &J) -> Result<String, Fault> {
-    let selected = match a.get("storage") {
-        Some(v) => v.as_str().ok_or_else(|| fault("invalid_input", "storage must be ladybug or omnigraph"))?.to_owned(),
-        None => crate::bundle::storage(),
+pub const NAMES: &[&str] = &["read_capabilities", "read"];
+
+pub fn tools() -> Vec<J> {
+    let storage = json!({"type":"string","minLength":1,"description":"Configured MCP provider name. Omit to use the same JITK_STORAGE setting as Write."});
+    vec![
+        json!({"name":"read_capabilities","description":"Discover the selected storage MCP's actual retrieval tools and their input schemas. No storage access by JITK.",
+            "inputSchema":{"type":"object","properties":{"storage":storage.clone()},"additionalProperties":false},
+            "annotations":{"readOnlyHint":true,"destructiveHint":false}}),
+        json!({"name":"read","description":"Invoke one exact read tool on the selected storage MCP. Discover the tool and its input schema with read_capabilities, then pass its arguments unchanged. No algorithm or storage substitution.",
+            "inputSchema":{"type":"object","properties":{"storage":storage,"tool":{"type":"string","minLength":1},"arguments":{"type":"object"}},
+                "required":["tool","arguments"],"additionalProperties":false},
+            "annotations":{"readOnlyHint":true,"destructiveHint":false}})
+    ]
+}
+
+fn selected(a: &J) -> Result<String, String> {
+    let name = match a.get("storage") {
+        Some(s) => s.as_str().ok_or("storage must be a configured provider name")?.to_owned(),
+        None => std::env::var("JITK_STORAGE").unwrap_or_else(|_| "ladybug".into()),
     };
-    match selected.as_str() {
-        "ladybug" | "omnigraph" => Ok(selected),
-        _ => Err(fault("invalid_input", format!("Unknown storage {selected}; select ladybug or omnigraph"))),
+    if name.is_empty() || !name.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_') {
+        return Err("storage must contain only letters, digits or underscores".into());
     }
+    Ok(name)
 }
 
-fn binding() -> Result<J, Fault> {
-    let get = |name| jitk_universal_extractor::setting(name).map_err(|e| fault("native_failure", e.to_string()));
-    Ok(json!({"storage":"omnigraph","graph":get("OMNIGRAPH_GRAPH")?,"branch":get("OMNIGRAPH_BRANCH")?}))
+/// Connection settings are owned by the host, never supplied as tool arguments.
+/// The prefix is data, not an enum or a storage-specific implementation.
+/// The existing writer's <NAME>_MCP_URL and <NAME>_TOKEN settings are reused.
+struct Provider {
+    name: String,
+    endpoint: String,
+    token: Option<String>,
+    headers: Vec<(String,String)>,
+    allowed: HashSet<String>,
+    agent: ureq::Agent,
+    next_id: u64,
 }
 
-fn native_error(e: impl std::fmt::Display) -> Fault {
-    fault("native_failure", format!("OmniGraph native MCP: {e}"))
-}
-
-fn native_query(query: &str, params: J) -> Result<J, Fault> {
-    jitk_universal_extractor::omnigraph::query(query, params).map_err(native_error)
-}
-
-/// These mappings describe the concrete native operations, not a claim that all profiles
-/// are populated. Discover the native query tool before declaring the provider available.
-pub fn capabilities() -> Done {
-    let target = binding()?;
-    let tools = jitk_universal_extractor::omnigraph::read_tools().map_err(native_error)?;
-    if tools.as_array().is_none_or(|v| v.is_empty()) {
-        return Err(unsupported("OmniGraph MCP did not advertise its native query tool; verify the configured connection and read grant"));
-    }
-    Ok(("completed", json!({
-        "identity":{"destination":"omnigraph","implementation_version":crate::mcp::VERSION},
-        "target":target,"storage":"omnigraph","native_tools":tools,
-        "methods":["exact","structural","lexical","graph","vector","semantic_vector","fuzzy","ranked"],
-        "method_guidance":{
-            "exact":{"required":{"query":"KP identity, full source key or heading"},"native":"equality"},
-            "structural":{"required":{"query":"complete source key"},"native":"source_id equality"},
-            "lexical":{"required":{"query":"literal case-sensitive substring"},"native":"contains on source key, heading and indexed terms, not original bytes"},
-            "graph":{"required":{"query":"KP identity"},"options":{"direction":["incoming","outgoing","both"],"hops":[1,2,3],"node_limit":"1..100"},"native":"bounded relationship traversal"},
-            "vector":{"required":{"query":"text in existing lexical-hash-512 encoder space"},"options":{"vector_metric":["cosine","distance"],"threshold":"cosine only"},"native":"nearest on stored normalized lexical-hash-512; no vectors means no matches"},
-            "semantic_vector":{"required":{"query":"text for pinned Model2Vec encoder"},"options":{"vector_metric":["cosine","distance"],"threshold":"cosine only"},"native":"nearest on stored normalized Model2Vec-256; no vectors means no matches"},
-            "fuzzy":{"required":{"query":"text"},"options":{"threshold":"0..1","candidate_limit":"1..200"},"native":"RapidFuzz normalized Indel over scoped headings and indexed terms; bounded candidates"},
-            "ranked":{"required":{"query":"text","options":{"verification":"candidate"}},"native":"BM25 over indexed terms; no original verification"}
-        },
-        "unavailable_methods":{
-            "ngram_vector":"No n-gram vector field in the deployed KP schema.",
-            "token_overlap":"No established token-overlap invocation wired to OmniGraph yet.",
-            "resonance":"No established recorded-use evidence/read interface wired to OmniGraph yet.",
-            "hybrid":"Combinatrix and cross-capability fusion are not part of this update."
-        },
-        "retrieval_boundary":"Candidates only. No automatic original read, provider substitution, profile creation or index build."
-    })))
-}
-
-fn nonempty_rows(reply: &J) -> Result<Vec<J>, Fault> {
-    reply["rows"].as_array().cloned().ok_or_else(|| native_error("query returned no rows array"))
-}
-
-/// Construct the native query with fixed identifiers and bound user values. Scope is the
-/// authorized local project's authority (the same authority used by the OmniGraph writer).
-/// Only validated numeric limits and a closed set of graph directions enter GQ syntax.
-fn plan(authority: &str, a: &J) -> Result<(String,J,usize,usize), Fault> {
-    let method = a["method"].as_str().unwrap_or("");
-    let query = a["query"].as_str().filter(|s| !s.trim().is_empty()).ok_or_else(|| fault("invalid_input","query is required"))?;
-    let opts = &a["options"];
-    let limit = opts["limit"].as_u64().unwrap_or(50) as usize;
-    if !(1..=200).contains(&limit) { return Err(fault("invalid_input","limit must be 1..200")); }
-    let supported: &[&str] = match method {
-        "exact" | "structural" | "lexical" | "ranked" => &["limit","source_prefix","kind","verification"],
-        "graph" => &["limit","source_prefix","kind","verification","direction","hops","node_limit","edge_limit","relation_types"],
-        "vector" | "semantic_vector" => &["limit","source_prefix","kind","verification","vector_metric","threshold"],
-        "fuzzy" => &["limit","source_prefix","kind","verification","threshold","candidate_limit"],
-        _ => return Err(unsupported(format!("{method} has no established OmniGraph invocation; call capabilities_ladybug with storage=omnigraph")))
-    };
-    if let Some(o) = opts.as_object() {
-        if let Some(k) = o.keys().find(|k| !supported.contains(&k.as_str())) {
-            return Err(unsupported(format!("OmniGraph {method} does not support option {k}; inspect capabilities_ladybug")));
+impl Provider {
+    fn connect(name: String) -> Result<Self,String> {
+        let prefix = name.to_ascii_uppercase();
+        let get = |key: &str| std::env::var(format!("{prefix}_{key}")).ok().filter(|v| !v.trim().is_empty());
+        let endpoint = get("MCP_URL").ok_or_else(|| format!("No MCP endpoint configured for {name}; set {prefix}_MCP_URL"))?;
+        let uri = url::Url::parse(&endpoint).map_err(|_| format!("Invalid {prefix}_MCP_URL"))?;
+        if !matches!(uri.scheme(),"http"|"https") || uri.host_str().is_none() || !uri.username().is_empty() || uri.password().is_some() || uri.fragment().is_some() {
+            return Err(format!("{prefix}_MCP_URL must be an HTTP(S) MCP endpoint without embedded credentials or fragment"));
         }
-    }
-    if opts["verification"] == "original" || (method == "ranked" && opts["verification"] != "candidate") {
-        return Err(unsupported("OmniGraph search returns admitted candidates only. Set options.verification=candidate; original verification is not wired."));
-    }
-    let mut params = json!({"authority":authority});
-    let mut decl = vec!["$authority: String".to_string()];
-    let mut filters = String::new();
-    for (key, expression) in [("source_prefix","$k.source_id starts_with $source_prefix"),("kind","$k.kind = $kind")] {
-        if let Some(v) = opts[key].as_str() {
-            decl.push(format!("${key}: String"));
-            params[key] = json!(v);
-            filters.push_str(&format!(" {expression}"));
-        }
-    }
-    let mut cap = limit;
-    let mut returns = "$k.id as id, $k.source_id as source_key, $k.kind as kind, $k.heading as heading, $k.source_version_sha256 as version".to_string();
-    let mut order = "$k.id".to_string();
-    let mut pattern = "$k: KnowledgeItem { owner_namespace: $authority, status: \"stable\" }".to_string();
-    match method {
-        "exact" | "structural" | "lexical" | "ranked" | "graph" => {
-            decl.push("$q: String".into()); params["q"] = json!(query);
-        }
-        _ => {}
-    }
-    match method {
-        "exact" => filters.push_str(" ($k.id = $q or $k.source_id = $q or $k.heading = $q)"),
-        "structural" => filters.push_str(" $k.source_id = $q"),
-        "lexical" => filters.push_str(" ($k.source_id contains $q or $k.heading contains $q or $k.terms contains $q)"),
-        "ranked" => {
-            returns.push_str(", bm25($k.terms, $q) as score");
-            order = "bm25($k.terms, $q), $k.id".into();
-        }
-        "graph" => {
-            let hops = opts["hops"].as_u64().unwrap_or(1);
-            if !(1..=3).contains(&hops) { return Err(fault("invalid_input","graph hops must be 1..3")); }
-            let direction = opts["direction"].as_str().unwrap_or("both");
-            cap = cap.min(opts["node_limit"].as_u64().unwrap_or(100) as usize);
-            let edge_filter = opts.get("relation_types").is_some() || opts.get("edge_limit").is_some();
-            if edge_filter && hops != 1 { return Err(unsupported("relation_types and edge_limit are supported for one-hop graph queries only")); }
-            let (forward, backward, both) = if hops == 1 && edge_filter {
-                cap = cap.min(opts["edge_limit"].as_u64().unwrap_or(100) as usize);
-                if let Some(types) = opts["relation_types"].as_array() {
-                    decl.push("$relation_types: [String]".into()); params["relation_types"] = json!(types);
-                    filters.push_str(" $e.relation in $relation_types");
+        let token = get("MCP_TOKEN").or_else(||get("TOKEN")).map(|v|v.trim().to_owned());
+        let mut headers = Vec::new();
+        if let Some(raw)=get("MCP_HEADERS_JSON") {
+            let map: std::collections::BTreeMap<String,String> = serde_json::from_str(&raw).map_err(|_|format!("{prefix}_MCP_HEADERS_JSON must be a JSON object of string headers"))?;
+            for (k,v) in map {
+                if matches!(k.to_ascii_lowercase().as_str(),"authorization"|"host"|"content-length"|"content-type"|"accept"|"mcp-protocol-version"|"mcp-session-id") {
+                    return Err(format!("Reserved connection header {k} in {prefix}_MCP_HEADERS_JSON"));
                 }
-                returns.push_str(", $e.relation as relation");
-                ("$a $e:relationship $k".to_string(), "$k $e:relationship $a".to_string(), "$a $e:<relationship> $k".to_string())
-            } else {
-                (format!("$a relationship{{1,{hops}}} $k"),format!("$k relationship{{1,{hops}}} $a"),format!("$a <relationship>{{1,{hops}}} $k"))
-            };
-            let edge = match direction { "incoming"=>backward,"outgoing"=>forward,"both"=>both,_=>return Err(fault("invalid_input","graph direction must be incoming, outgoing or both")) };
-            pattern.push_str(&format!(" $a: KnowledgeItem {{ id: $q, owner_namespace: $authority, status: \"stable\" }} {edge}"));
+                if ureq::http::HeaderName::from_bytes(k.as_bytes()).is_err() || ureq::http::HeaderValue::from_str(&v).is_err() {
+                    return Err(format!("Invalid connection header in {prefix}_MCP_HEADERS_JSON"));
+                }
+                headers.push((k,v));
+            }
         }
-        "vector" | "semantic_vector" => {
-            let metric=opts["vector_metric"].as_str().unwrap_or("cosine");
-            if !matches!(metric,"cosine"|"distance") { return Err(unsupported("OmniGraph nearest uses squared L2; dot_product and inner_product are unavailable")); }
-            if metric=="distance" && opts.get("threshold").is_some() {return Err(unsupported("threshold requires cosine on normalized vectors"));}
-            let (column,dim,encoded) = if method=="vector" {
-                ("vector_lexical_hash_512",512, crate::text::lexical_vector(query).map(|v|v.into_iter().map(|x|x as f32).collect::<Vec<_>>()))
-            } else {
-                ("vector_model2vec_256",256,jitk_universal_extractor::semantic::semantic_query(query).map_err(native_error)?.map(|(_,v)|v))
-            };
-            let v=encoded.ok_or_else(||fault("invalid_input","Query has no nonzero compatible vector; provide meaningful text"))?;
-            decl.push(format!("$vq: Vector({dim})")); params["vq"]=json!(v);
-            returns.push_str(&format!(", nearest($k.{column}, $vq) as distance"));
-            order=format!("nearest($k.{column}, $vq), $k.id");
-        }
-        "fuzzy" => {
-            cap = opts["candidate_limit"].as_u64().unwrap_or(200).clamp(1,200) as usize;
-            returns.push_str(", $k.terms as terms");
-        }
-        _ => unreachable!(),
+        let allowed=get("MCP_READ_TOOLS").unwrap_or_default().split(',').map(str::trim).filter(|s|!s.is_empty()).map(str::to_string).collect();
+        let agent=ureq::Agent::config_builder().timeout_global(Some(Duration::from_secs(60))).http_status_as_error(false).max_redirects(0).build().into();
+        Ok(Self{name,endpoint,token,headers,allowed,agent,next_id:0})
     }
-    let gq = format!("query retrieve({}) {{ match {{ {pattern}{filters} }} return {{ {returns} }} order {{ {order} }} limit {} }}",decl.join(", "),cap+1);
-    Ok((gq,params,limit,cap))
+
+    /// Both existing storage MCP endpoints serve stateless Streamable HTTP.
+    /// Send normal MCP JSON-RPC messages, not database/API commands. Never follow
+    /// redirects, retry another provider, or manufacture a tool result.
+    fn rpc(&mut self, method: &str, params: J) -> Result<J,String> {
+        self.next_id += 1;
+        let message = json!({"jsonrpc":"2.0","id":self.next_id,"method":method,"params":params});
+        let mut request=self.agent.post(&self.endpoint)
+            .header("Content-Type","application/json").header("Accept","application/json, text/event-stream")
+            .header("MCP-Protocol-Version","2025-06-18");
+        if let Some(token)=&self.token { request=request.header("Authorization",&format!("Bearer {token}")); }
+        for (key,value) in &self.headers { request=request.header(key.as_str(),value.as_str()); }
+        // Do not expose credentials or the endpoint in errors. The upstream response itself
+        // is retained for tool calls; network failures are explicitly not successful reads.
+        let response=request.send_json(message).map_err(|_|format!("{} MCP {method}: transport failed; verify its configured connection",self.name))?;
+        if !response.status().is_success() {return Err(format!("{} MCP {method}: HTTP {}",self.name,response.status().as_u16()));}
+        let sse=response.body().mime_type()==Some("text/event-stream");
+        let raw=response.into_body().into_with_config().limit(32*1024*1024).read_to_string().map_err(|_|format!("{} MCP {method}: unreadable or oversized response",self.name))?;
+        parse_reply(&raw,sse,self.next_id).map_err(|e|format!("{} MCP {method}: {e}",self.name))
+    }
+
+    fn advertised(&mut self) -> Result<Vec<J>,String> {
+        let mut all=Vec::new();
+        let mut params=json!({});
+        let mut cursors=HashSet::new();
+        loop {
+            let result=self.rpc("tools/list",params)?;
+            let page=result["tools"].as_array().ok_or("MCP tools/list returned no tools array")?;
+            all.extend(page.iter().cloned());
+            let Some(cursor)=result["nextCursor"].as_str() else {break};
+            if !cursors.insert(cursor.to_string()) {return Err("MCP tools/list repeated a cursor".into());}
+            params=json!({"cursor":cursor});
+        }
+        Ok(all)
+    }
+
+    /// Forward only advertised read tools. A host can authorize a native read tool
+    /// whose provider does not advertise readOnlyHint. No caller can grant itself
+    /// arbitrary mutation tools, and universal router tools cannot recursively call themselves.
+    fn is_read(&self, t: &J) -> bool {
+        t["name"].as_str().is_some_and(|name|!NAMES.contains(&name)
+            && t["annotations"]["readOnlyHint"] != false
+            && t["annotations"]["destructiveHint"] != true
+            && (self.allowed.contains(name) || t["annotations"]["readOnlyHint"] == true))
+    }
+
+    fn discover(&mut self) -> Result<J,String> {
+        let tools=self.advertised()?;
+        let reads=tools.iter().filter(|t|self.is_read(t)).cloned().collect::<Vec<_>>();
+        Ok(json!({"storage":self.name,"tools":reads,"management":"Native tool names and inputSchema are returned unchanged. A missing read-only annotation may require host authorization via the provider MCP_READ_TOOLS setting."}))
+    }
+
+    fn read(&mut self, name: &str, args: J) -> Result<J,String> {
+        let tools=self.advertised()?;
+        if !tools.iter().any(|t| t["name"].as_str()==Some(name)&&self.is_read(t)) {
+            return Err(format!("Read tool {name} is not advertised/authorized on {}; call read_capabilities for that storage",self.name));
+        }
+        // This is the complete universal Read execution: select, then invoke the
+        // provider's exact advertised MCP command with the caller's exact JSON object.
+        self.rpc("tools/call",call_params(name,args))
+    }
 }
 
-pub fn search(authority: &str, a: &J) -> Done {
-    let started=std::time::Instant::now();
-    let target=binding()?;
-    let method=a["method"].as_str().unwrap_or("");
-    let opts=&a["options"];
-    let (query,params,limit,cap)=plan(authority,a)?;
-    let reply=native_query(&query,params)?;
-    let mut rows=nonempty_rows(&reply)?;
-    let bounded=rows.len()>cap;
-    rows.truncate(cap);
-    // Direct library invocation, not a custom edit-distance implementation. The native
-    // provider supplies candidates; the receipt makes the bounded coverage explicit.
-    if method=="fuzzy" {
-        let q=a["query"].as_str().unwrap_or("").to_lowercase();
-        let threshold=opts["threshold"].as_f64().unwrap_or(0.7);
-        for row in &mut rows {
-            let score=["heading","terms"].iter().filter_map(|k|row[*k].as_str())
-                .map(|s|rapidfuzz::distance::indel::normalized_similarity(q.chars(),s.to_lowercase().chars()))
-                .fold(0.0_f64,f64::max);
-            row["score"]=json!(score);
-            if let Some(o)=row.as_object_mut(){o.remove("terms");}
-        }
-        rows.retain(|r|r["score"].as_f64().unwrap_or(0.0)>=threshold);
-        rows.sort_by(|a,b|b["score"].as_f64().unwrap_or(0.0).total_cmp(&a["score"].as_f64().unwrap_or(0.0)));
+fn call_params(name: &str, args: J) -> J { json!({"name":name,"arguments":args}) }
+
+/// JSON and the standard SSE response framing, matching the request id. Notifications
+/// are never interpreted as a result. A JSON-RPC error cannot become an empty success.
+fn parse_reply(raw: &str,sse: bool,id: u64) -> Result<J,String> {
+    let reply=if sse {
+        raw.replace("\r\n","\n").split("\n\n").filter_map(|event|{
+            let data=event.lines().filter_map(|l|l.strip_prefix("data:")).map(|l|l.strip_prefix(' ').unwrap_or(l)).collect::<Vec<_>>().join("\n");
+            serde_json::from_str::<J>(&data).ok()
+        }).find(|v|v["id"]==json!(id)).ok_or("MCP SSE response did not contain the matching reply")?
+    } else {
+        serde_json::from_str::<J>(raw).map_err(|_|"Invalid MCP JSON response")?
+    };
+    if reply["id"]!=json!(id) || reply["jsonrpc"]!="2.0" {return Err("MCP response identity mismatch".into());}
+    if let Some(error)=reply.get("error"){return Err(format!("Native MCP JSON-RPC error: {error}"));}
+    reply.get("result").cloned().ok_or_else(||"MCP response omitted result".into())
+}
+
+pub async fn invoke(r: CallToolRequestParams) -> Result<CallToolResponse,ErrorData> {
+    let name=r.name.to_string();
+    let args=r.arguments.map(J::Object).unwrap_or_else(||json!({}));
+    let result=tokio::task::spawn_blocking(move || -> Result<J,String>{
+        let declared=tools().into_iter().find(|t|t["name"].as_str()==Some(name.as_str())).ok_or("Unknown universal read tool")?;
+        let schema=jsonschema::validator_for(&declared["inputSchema"]).map_err(|e|e.to_string())?;
+        if !schema.is_valid(&args){return Err("Invalid read arguments; inspect the MCP tool schema".into());}
+        let storage=selected(&args)?;
+        let mut provider=Provider::connect(storage)?;
+        let started=std::time::Instant::now();
+        let result=if name=="read_capabilities" {
+            provider.discover().map(|d|json!({"content":[{"type":"text","text": d.to_string()}],"structuredContent":d,"isError":false}))
+        } else {
+            provider.read(args["tool"].as_str().ok_or("tool is required")?,args["arguments"].clone())
+        };
+        tracing::debug!(storage=%provider.name,operation=%name,elapsed_ms=started.elapsed().as_millis() as u64,answered=result.is_ok());
+        result
+    }).await.map_err(|e|ErrorData::internal_error(e.to_string(),None))?
+      .map_err(|e|ErrorData::internal_error(e,None))?;
+    // Preserve the native MCP result (including its result content, structuredContent
+    // and isError); do not invent JITK records or attach a Ladybug receipt.
+    let result: CallToolResult=serde_json::from_value(result).map_err(|e|ErrorData::internal_error(format!("Invalid native MCP tool result: {e}"),None))?;
+    Ok(result.into())
+}
+
+/// An independent universal MCP can run with no database open or configured.
+#[derive(Clone)]
+pub struct ReadMcp;
+impl ServerHandler for ReadMcp {
+    fn get_info(&self) -> ServerConfig {
+        let caps:ServerCapabilities=serde_json::from_value(json!({"tools":{"listChanged":false}})).expect("capabilities");
+        ServerConfig::new(caps).with_server_info(Implementation::new("just-in-time-knowledge-read",crate::mcp::VERSION))
     }
-    if matches!(method,"vector"|"semantic_vector") {
-        let cosine=opts["vector_metric"]!="distance";
-        for row in &mut rows {
-            let d=row["distance"].as_f64().ok_or_else(||native_error("nearest returned no numeric distance"))?;
-            // Squared L2 and cosine are equivalent only for the declared normalized profiles.
-            row["score"]=json!(if cosine { (1.0-d/2.0).clamp(-1.0,1.0) } else { d });
-        }
-        if let Some(t)=opts["threshold"].as_f64(){rows.retain(|r|r["score"].as_f64().is_some_and(|s|s>=t));}
+    async fn list_tools(&self,_r:Option<PaginatedRequestParams>,_c:RequestContext<RoleServer>)->Result<ListToolsResult,ErrorData>{
+        serde_json::from_value(json!({"tools":tools()})).map_err(|e|ErrorData::internal_error(e.to_string(),None))
     }
-    let truncated=rows.len()>limit;
-    rows.truncate(limit);
-    let limitations=if matches!(method,"vector"|"semantic_vector"){
-        vec!["Only recorded compatible vectors participate; missing profile coverage has not been assessed."]
-    } else if method=="fuzzy" {vec!["Candidates are bounded by candidate_limit; only recorded headings and indexed terms are compared."]}
-    else if method=="lexical" {vec!["Native literal case-sensitive matching on source key, heading and indexed terms; original text is not searched."]}
-    else if method=="ranked" {vec!["Native BM25 ranks indexed terms, not verified original passages."]}
-    else {vec![]};
-    let complete=!bounded&&!truncated&&limitations.is_empty();
-    Ok((if complete {"completed"}else{"partial"},json!({
-        "target":target,"storage":"omnigraph","method":method,"results":rows,
-        "coverage":{"complete":complete,"result_bound_reached":bounded||truncated,"limitations":limitations,"verification":"candidate"},
-        "native_ranking":reply["ranking"],"elapsed_ms":started.elapsed().as_millis()
-    })))
+    async fn call_tool(&self,r:CallToolRequestParams,_c:RequestContext<RoleServer>)->Result<CallToolResponse,ErrorData>{invoke(r).await}
+}
+
+pub fn serve_stdio() -> Result<(),String> {
+    use rmcp::ServiceExt;
+    tokio::runtime::Builder::new_multi_thread().enable_all().build().map_err(|e|e.to_string())?.block_on(async{
+        let running=ReadMcp.serve(rmcp::transport::stdio()).await.map_err(|e|e.to_string())?;
+        running.waiting().await.map(|_|()).map_err(|e|e.to_string())
+    })
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
     #[test]
-    fn exact_scope_is_bound_not_interpolated() {
-        let (q,p,_,_)=plan("authority", &json!({"query":"a\" } mutate","method":"exact","options":{"limit":3}})).unwrap();
-        assert!(q.contains("owner_namespace: $authority"));
-        assert!(!q.contains("mutate")); assert_eq!(p["q"],"a\" } mutate");
-        assert!(q.ends_with("limit 4 }"));
+    fn exact_provider_payload_is_not_interpreted() {
+        let args=json!({"query":"literal","options":{"threshold":0.7},"scope":{"project":"p"}});
+        assert_eq!(call_params("any_provider_tool",args.clone()),json!({"name":"any_provider_tool","arguments":args}));
     }
     #[test]
-    fn unsupported_options_fail_closed() {
-        assert!(plan("a",&json!({"query":"x","method":"graph","options":{"hops":2,"relation_types":["contains"]}})).is_err());
-        assert!(plan("a",&json!({"query":"x","method":"ranked"})).is_err());
-        assert!(plan("a",&json!({"query":"x","method":"resonance"})).is_err());
-        assert!(plan("a",&json!({"query":"x","method":"lexical","options":{"cursor":"abc"}})).is_err());
+    fn native_result_and_error_are_not_rewritten() {
+        let native=json!({"content":[{"type":"text","text":"native output"}],"structuredContent":{"native":[1,2]},"isError":true});
+        let wire=json!({"jsonrpc":"2.0","id":1,"result":native});
+        assert_eq!(parse_reply(&wire.to_string(),false,1).unwrap(),wire["result"]);
+        assert!(parse_reply(&wire.to_string(),false,2).is_err());
+        assert!(parse_reply(&json!({"jsonrpc":"2.0","id":1,"error":{"code":-32602,"message":"invalid args"}}).to_string(),false,1).is_err());
     }
     #[test]
-    fn provider_selection_is_explicit() {
-        assert_eq!(selected(&json!({"storage":"omnigraph"})).unwrap(),"omnigraph");
-        assert!(selected(&json!({"storage":"other"})).is_err());
-    }
-    #[test]
-    fn graph_selects_direction_and_scope() {
-        let (q,p,_,_)=plan("a",&json!({"query":"kp","method":"graph","options":{"direction":"incoming","hops":2,"source_prefix":"src"}})).unwrap();
-        assert!(q.contains("$k relationship{1,2} $a"));
-        assert!(q.contains("$k.source_id starts_with $source_prefix"));
-        assert_eq!(p["authority"],"a");
+    fn storage_names_are_not_a_provider_enum() {
+        assert_eq!(selected(&json!({"storage":"future_provider"})).unwrap(),"future_provider");
+        assert!(selected(&json!({"storage":"http://caller-endpoint"})).is_err());
     }
 }

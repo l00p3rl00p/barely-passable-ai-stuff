@@ -114,27 +114,6 @@ impl OmniGraph {
         Ok(())
     }
 
-    /// Read through the very same authenticated graph/branch connection as publication.
-    /// Only the native query tool is exposed to retrieval callers, not load or mutate.
-    pub fn read_query(&mut self, query: &str, params: Value) -> Result<Value> {
-        self.call("query", json!({"query": query, "params": params}))
-            .map_err(|e| anyhow!("{e:?}"))
-    }
-
-    /// Discover the actual read tool from the configured MCP, rather than inferring
-    /// reachability from the presence of an installed writer.
-    pub fn read_tools(&mut self) -> Result<Value> {
-        self.calls += 1;
-        let mut response = self.agent.post(&self.url)
-            .header("Authorization", &format!("Bearer {}", self.token))
-            .header("Accept", "application/json, text/event-stream")
-            .send_json(json!({"jsonrpc": "2.0", "id": self.calls, "method": "tools/list", "params": {}}))?;
-        anyhow::ensure!(response.status().is_success(), "OmniGraph tools/list HTTP {}", response.status());
-        let reply: Value = response.body_mut().read_json()?;
-        let tools = reply["result"]["tools"].as_array().context("OmniGraph tools/list returned no tools")?;
-        Ok(json!(tools.iter().filter(|t| t["name"] == "query").collect::<Vec<_>>()))
-    }
-
     /// One tool call. Never retried: an unanswered write is `Unknown`.
     fn call(&mut self, tool: &str, mut arguments: Value) -> std::result::Result<Value, PublishError> {
         arguments["graph"] = json!(self.graph);
@@ -347,4 +326,3 @@ impl Store for OmniGraph {
         Ok(())
     }
 }
-

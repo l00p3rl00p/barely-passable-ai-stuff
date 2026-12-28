@@ -56,6 +56,7 @@ const USAGE: &str = "usage: jitk-ladybug <command>
 commands:
   mcp                     MCP over stdio, owning the database (default when no command is given)
   shared-service PORT     loopback HTTP MCP owner on 127.0.0.1:PORT (bounded drain on SIGTERM)
+  read-mcp               universal read-only MCP, no database required
   shared-proxy PORT       stateless stdio proxy to the owner on PORT
   create-database NAME    create one new, empty database under $JITK_HOME/databases; an existing
                           one is refused and unchanged
@@ -83,6 +84,7 @@ fn run() -> Result<(), String> {
     // Admission's settings are checked before anything is served: a wrong one stops the start, with its reason.
     if matches!(cmd, "mcp" | "shared-service") { bundle::check()?; }
     match cmd {
+        "read-mcp" => retrieval::serve_stdio(),
         "mcp" => {
             service::serve_stdio(database()?, workspace)
         }
@@ -122,4 +124,3 @@ fn main() {
     mcp::diagnostics::init();
     if let Err(e) = run() { eprintln!("{e}"); std::process::exit(2) }
 }
-

@@ -111,10 +111,6 @@ impl Server {
             let op = n.trim_end_matches("_ladybug");
             let mut input = t["input_schema"].clone();
             let mut description = t["description"].as_str().unwrap_or("").to_string();
-            if matches!(op, "search" | "capabilities") {
-                // Same configured storage as scan, with an explicit per-read override.
-                input["properties"]["storage"] = json!({"type":"string","enum":["ladybug","omnigraph"],"description":"Explicit retrieval target; omitted uses JITK_STORAGE."});
-            }
             if op == "search" {
                 if workspace {
                     let single = input["properties"]["scope"].clone();
@@ -126,7 +122,7 @@ impl Server {
                 // Callable schema offers exactly the implemented methods (agrees with capabilities).
                 input["properties"]["method"]["enum"] = json!(METHODS);
                 input["properties"]["options"]["properties"]["methods"]["items"]["enum"] = json!(METHODS.iter().filter(|m| **m != "hybrid").collect::<Vec<_>>());
-                description = format!("Discover canonical KPs from admitted knowledge. Select storage explicitly or use JITK_STORAGE. Call capabilities_ladybug with the same storage to discover provider-specific options and availability. Ladybug methods: {}. Hybrid fuses selected methods (default {}). ranked searches verified original passages. Ranked and fused retrieval page with pagination.next_cursor passed back as options.cursor (same query, scope and options). Default 50, max 200 KPs. Results are leads with recorded identities; resolve an ID to verify its original.", METHODS.join(", "), crate::search::DEFAULT_HYBRID.join(", "));
+                description = format!("Discover canonical KPs from admitted knowledge. Methods: {}. Hybrid fuses selected methods (default {}). ranked searches verified original passages. Ranked and fused retrieval page with pagination.next_cursor passed back as options.cursor (same query, scope and options). Default 50, max 200 KPs. Results are leads with recorded identities; resolve an ID to verify its original.", METHODS.join(", "), crate::search::DEFAULT_HYBRID.join(", "));
                 if workspace { description.push_str(" Workspace search also accepts scope.projects (selected domains) or scope.all:true (all managed domains). Returns native receipts per domain, with independent pagination and coverage."); }
             } else if !IMPLEMENTED.contains(&op) {
                 description = format!("[Unsupported in this Rust runtime release; capabilities_ladybug reports availability] {description}");
@@ -361,15 +357,7 @@ impl Server {
     }
 
     pub fn call(&self, name: &str, a: &J) -> J {
-        if name == "search_ladybug" && (a["scope"].get("projects").is_some() || a["scope"].get("all").is_some()) {
-            if crate::retrieval::selected(a).is_ok_and(|s| s == "omnigraph") {
-                let mut r = self.envelope(None, "search", a["scope"].clone(), "unsupported", json!({"storage":"omnigraph"}),
-                    json!([{"code":"unsupported_operation","message":"OmniGraph requires one explicit authorized scope.project per call"}]));
-                r["destination"] = json!("omnigraph");
-                return r;
-            }
-            return self.search_domains(a);
-        }
+        if name == "search_ladybug" && (a["scope"].get("projects").is_some() || a["scope"].get("all").is_some()) { return self.search_domains(a); }
         let op = name.strip_suffix("_ladybug").unwrap_or(name);
         if let Some(env) = self.via_owner(name, op, a) { return env }
         // Explicit selections are resolved before any wait (request registry, writer) and compared after.
@@ -594,15 +582,6 @@ Choose \"export first\" to delete nothing now and save the source list first. Ch
                 return Err(ops::fault("unsupported_operation", format!("unknown tool {name}; tools/list and capabilities_ladybug name the available tools")))
             }
             self.validate(name, a)?;
-            // Dispatch native OmniGraph read before any Ladybug search or local source filtering.
-            // Resolve the authorized workspace scope first; the writer uses this same authority.
-            if matches!(op, "search" | "capabilities") && crate::retrieval::selected(a)? == "omnigraph" {
-                return if op == "capabilities" { crate::retrieval::capabilities() }
-                else {
-                    let db = self.route(op, a)?;
-                    crate::retrieval::search(&db.authority, a)
-                };
-            }
             let db = self.route(op, a).map_err(|f| if f.code == "invalid_scope" { self.scope_fault(f.message.trim_end_matches('.').to_string()) } else { f })?;
             used = Some(db.clone());
             let db = &*db;
@@ -674,8 +653,7 @@ Choose \"export first\" to delete nothing now and save the source list first. Ch
         // Focus Scan awaits its remaining stages here; they take the writer themselves, per batch.
         let result = match (result, &used) { (Ok((o, d)), Some(db)) if op == "rescan" => Ok(crate::tools::focus_scan(db, o, d)), (r, _) => r };
         let scope = if UNSCOPED.contains(&op) { J::Null } else { scope };
-        let native_storage = if matches!(op, "search" | "capabilities") { crate::retrieval::selected(a).ok() } else { None };
-        let mut env = match result {
+        match result {
             Ok((outcome, mut data)) => {
                 // Touch 1 after a committed intake (lifecycle.md:70), queued to the hosted owner's worker.
                 if let (Some(db), true) = (used.as_ref(), matches!(outcome, "completed" | "partial")) {
@@ -710,12 +688,7 @@ Choose \"export first\" to delete nothing now and save the source list first. Ch
             Err(f) => self.envelope(used.as_deref(), op, scope, f.outcome,
                 if f.outcome == "unknown" { json!({"recovery": {"automatic_retry": false, "reconcile": "inspect status_ladybug or read the target, then repeat the same call; a repeat of an applied write is a no-op"}}) } else { json!({}) },
                 json!([{"code": if f.code == "native_error" { "native_failure" } else { f.code }, "message": f.message}])),
-        };
-        if let Some(storage) = native_storage {
-            env["destination"] = json!(storage);
-            env["data"]["storage"] = json!(storage);
         }
-        env
     }
 }
 
@@ -765,6 +738,7 @@ impl ServerHandler for Mcp {
 
     async fn list_tools(&self, _r: Option<PaginatedRequestParams>, _c: RequestContext<RoleServer>) -> Result<ListToolsResult, ErrorData> {
         let mut tools = self.server.tools();
+        tools.as_array_mut().unwrap().extend(crate::retrieval::tools());
         if self.server.workspace && diagnostics::available() {
             tools.as_array_mut().unwrap().extend(diagnostics::tools());
         }
@@ -772,6 +746,8 @@ impl ServerHandler for Mcp {
     }
 
     async fn call_tool(&self, r: CallToolRequestParams, c: RequestContext<RoleServer>) -> Result<CallToolResponse, ErrorData> {
+        // Universal Read uses only the selected provider MCP. Never enter native Ladybug dispatch.
+        if crate::retrieval::NAMES.contains(&r.name.as_ref()) { return crate::retrieval::invoke(r).await; }
         let server = self.server.clone();
         let name = r.name.to_string();
         let args = r.arguments.map(J::Object).unwrap_or(J::Null);
@@ -1283,10 +1259,13 @@ impl ServerHandler for IdleMcp {
     }
     async fn list_tools(&self, _r: Option<PaginatedRequestParams>, _c: RequestContext<RoleServer>) -> Result<ListToolsResult, ErrorData> {
         let mut tools = Server::tools_for(self.workspace);
+        tools.as_array_mut().unwrap().extend(crate::retrieval::tools());
         if self.workspace && diagnostics::available() { tools.as_array_mut().unwrap().extend(diagnostics::tools()); }
         model(json!({"tools":tools}))
     }
     async fn call_tool(&self, r: CallToolRequestParams, c: RequestContext<RoleServer>) -> Result<CallToolResponse, ErrorData> {
+        // Route universal read before opening any Ladybug database.
+        if crate::retrieval::NAMES.contains(&r.name.as_ref()) { return crate::retrieval::invoke(r).await; }
         let path = self.path.clone();
         let db = tokio::task::spawn_blocking(move || Db::open(&path, true, false)).await
             .map_err(|e| ErrorData::internal_error(e.to_string(), None))?
@@ -1303,4 +1282,3 @@ impl ServerHandler for IdleMcp {
         Ok(result.into())
     }
 }
-
