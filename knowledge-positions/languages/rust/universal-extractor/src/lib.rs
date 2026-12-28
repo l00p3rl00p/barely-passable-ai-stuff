@@ -8,6 +8,85 @@ use xberg::{extract, ExtractInput, ExtractionConfig};
 
 pub mod omnigraph;
 
+pub mod semantic {
+use std::{path::{Path, PathBuf}, sync::OnceLock};
+use sha2::{Digest, Sha256};
+const LIBRARY_VERSION: &str = "0.11.0";
+
+struct Semantic { space: String, model: model2vec_rs::model::StaticModel }
+
+/// proximity_candidates.StaticSemantic digest: sorted recursive regular files (no dot parts),
+/// each as 8-byte big-endian path length + relative POSIX path + sha256(file bytes).
+fn artifact_digest(root: &Path) -> std::io::Result<String> {
+    fn walk(dir: &Path, rel: &mut Vec<String>, out: &mut Vec<Vec<String>>) -> std::io::Result<()> {
+        for e in std::fs::read_dir(dir)? {
+            let e = e?;
+            rel.push(e.file_name().to_string_lossy().into_owned());
+            let ft = e.file_type()?;
+            if ft.is_dir() { walk(&e.path(), rel, out)? } else if std::fs::metadata(e.path()).map(|m| m.is_file()).unwrap_or(false) { out.push(rel.clone()) }
+            rel.pop();
+        }
+        Ok(())
+    }
+    let mut files = vec![];
+    walk(root, &mut vec![], &mut files)?;
+    files.sort(); // PurePath ordering compares path parts
+    let mut h = Sha256::new();
+    for parts in files.iter().filter(|p| !p.iter().any(|x| x.starts_with('.'))) {
+        let rel = parts.join("/");
+        h.update((rel.len() as u64).to_be_bytes());
+        h.update(rel.as_bytes());
+        h.update(Sha256::digest(std::fs::read(root.join(&rel))?));
+    }
+    Ok(hex::encode(h.finalize()))
+}
+
+fn load() -> Result<Semantic, String> {
+    // Same configuration contract as Python configured_model(): both values explicit, no default
+    // location and no fallback; absent means the method is unavailable.
+    let (Ok(path), Ok(expected)) = (std::env::var("JITK_LADYBUG_MODEL_PATH"), std::env::var("JITK_LADYBUG_MODEL_DIGEST")) else {
+        return Err("semantic model not configured (JITK_LADYBUG_MODEL_PATH and JITK_LADYBUG_MODEL_DIGEST)".into())
+    };
+    let path = PathBuf::from(path);
+    let path = path.canonicalize().map_err(|e| format!("model artifact unavailable: {e}"))?;
+    if !path.is_dir() { return Err("expected a local model directory".into()) }
+    let digest = artifact_digest(&path).map_err(|e| e.to_string())?;
+    if digest != expected { return Err("model artifact digest mismatch".into()) }
+    let read = |f: &str| std::fs::read(path.join(f)).map_err(|e| format!("{f}: {e}"));
+    // Local bytes only; the crate is built without its hub downloader.
+    let model = model2vec_rs::model::StaticModel::from_bytes(read("tokenizer.json")?, read("model.safetensors")?, read("config.json")?, Some(false)).map_err(|e| e.to_string())?;
+    let me = Semantic { space: format!("ladybug-model2vec-{LIBRARY_VERSION}-{digest}"), model };
+    // Same dimensional validation probe as proximity_candidates._model.
+    let probe = me.model.encode_with_args(&["semantic model dimensional validation".to_string()], None, 1, Some(false));
+    if probe.first().map(|v| v.len()) != Some(256) { return Err("unsupported Model2Vec dimensions".into()) }
+    Ok(me)
+}
+
+fn model() -> Result<&'static Semantic, String> {
+    static M: OnceLock<Result<Semantic, String>> = OnceLock::new();
+    M.get_or_init(load).as_ref().map_err(|e| format!("semantic_vector encoder unavailable: {e}"))
+}
+
+/// The loaded model's vector space, or None without a model (loading validates it once).
+pub fn semantic_space() -> Option<&'static str> { model().ok().map(|m| m.space.as_str()) }
+
+/// Query embedding for semantic_vector: Some((space, l2-normalized vector)) or None if the
+/// encoder yields a zero vector (no known tokens). Normalized in f64 then stored as f32,
+/// as proximity_candidates._normalize does before float32 storage.
+pub fn semantic_query(query: &str) -> Result<Option<(String, Vec<f32>)>, String> {
+    let m = model()?;
+    let raw = m.model.encode_with_args(&[query.to_string()], None, 1, Some(false)).into_iter().next().unwrap_or_default();
+    if raw.len() != 256 { return Err("unsupported Model2Vec dimensions".into()) }
+    let norm = raw.iter().map(|v| (*v as f64) * (*v as f64)).sum::<f64>().sqrt();
+    if norm == 0.0 { return Ok(None) }
+    let v: Vec<f64> = raw.iter().map(|x| *x as f64 / norm).collect();
+    if !v.iter().all(|x| x.is_finite()) { return Err("nonfinite embedding".into()) }
+    Ok(Some((m.space.clone(), v.into_iter().map(|x| x as f32).collect())))
+}
+
+
+}
+
 /// A setting from the environment (`bundle.env`). There are no defaults in code.
 pub fn setting(name: &str) -> Result<String> {
     std::env::var(name).with_context(|| format!("{name} is not set; see bundle.env"))
@@ -73,7 +152,10 @@ pub async fn parse(address: &str, raw: &[u8]) -> Result<Extracted> {
     let vectors = match embedding {
         Some(embedding) if !groups.is_empty() => {
             let texts: Vec<&str> = groups.iter().map(|g| g.content.as_str()).collect();
-            xberg::embeddings::embed_texts(&texts, &embedding)?
+            {
+                let _ = embedding;
+                texts.iter().map(|text| semantic::semantic_query(text).map_err(anyhow::Error::msg).map(|v| v.map(|(_, vector)| vector).unwrap_or_else(|| vec![0.0; 256]))).collect::<Result<Vec<_>>>()?
+            }
         }
         _ => vec![],
     };
