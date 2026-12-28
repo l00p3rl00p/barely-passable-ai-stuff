@@ -52,6 +52,8 @@ jobs:
         run: |
           set -o pipefail
           cargo build --release --bin jitk-ladybug --timings 2>&1 | tee build.log
+      - name: Test native fuzzy capability
+        run: cargo test --release --bin jitk-ladybug similarity:: -- --nocapture
       - name: Verify executable
         run: |
           file target/release/jitk-ladybug
@@ -61,6 +63,7 @@ jobs:
         with:
           name: rust-build-diagnostics
           path: |
+            knowledge-positions/research/ladybug/runtime/Cargo.lock
             knowledge-positions/research/ladybug/runtime/build.log
             knowledge-positions/research/ladybug/runtime/target/cargo-timings/
           if-no-files-found: warn
