@@ -1,0 +1,20 @@
+
+Q1: Which constituent mechanisms of receding horizon control over agent recursion are already demonstrated?
+expected 6ffcf666e1c4
+  vector: ['6ffcf666e1c4', '7f4df1457e93', 'f875881d9904', '7230668f7c93', '8f301ace7a4e'] expected at 1
+  ngram: ['6ffcf666e1c4', '969ba452a712', 'b8a226bb8800', '843766e14a9a', 'fcd3bc68c039'] expected at 1
+  neighbours-6ffcf666e1c4: ['a06f31163baf', '11a9f1dccb26', '574c8f5f28a7', 'd48eea2d7b59'] expected at None
+  neighbours-7f4df1457e93: ['561e2c828d84', 'b4eaf0832a30', '7fad477e489f'] expected at None
+  neighbours-f875881d9904: ['c15eb70c83a0', '6b6daf1cb78e', 'fcd3bc68c039', '86fdb5e92dc2', '7b305e804fd4'] expected at None
+  word: ['6ffcf666e1c4', 'f875881d9904', '969ba452a712', '4434f832e8b1', '102d903c253c'] expected at 1
+  one entry per KP: 22; expected found by ['vector', 'ngram', 'word']
+
+Q2: operational batching transaction boundaries canonical identity
+expected 8a07efe0db4a
+  vector: ['26c3e499701a', '8a07efe0db4a', '3ad9eb91617a', 'bcf8fa80809e', 'b8a226bb8800'] expected at 2
+  ngram: ['8a07efe0db4a', '26c3e499701a', '45be8ad5a51c', '65289429f44b', '0f454be8ae8f'] expected at 1
+  neighbours-26c3e499701a: ['9dc5354444e7', 'a1c39ad5b3e9'] expected at None
+  neighbours-8a07efe0db4a: ['79d67a5ab9e1', 'bcf8fa80809e', '708e5dc3cd30'] expected at None
+  neighbours-3ad9eb91617a: ['7910ac865148', 'aaa8b90865f9', '9de311cabca5'] expected at None
+  word: ['8a07efe0db4a', '26c3e499701a', 'bcf8fa80809e', 'b8a226bb8800', '3ad9eb91617a'] expected at 1
+  one entry per KP: 15; expected found by ['vector', 'ngram', 'word']
