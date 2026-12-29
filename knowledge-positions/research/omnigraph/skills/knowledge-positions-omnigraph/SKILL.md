@@ -79,7 +79,16 @@ Native agent coordination can update the knowledge available at any of gates 1â€
 
 #### When several agents work at the same time
 
-These rules apply without being asked for again.
+**Use the OmniGraph developer's method: agents coordinate through shared work, not by messaging each other.** Their design notes say shared structured state coordinates better than messages passed between agents ([workload](https://github.com/ModernRelay/omnigraph/blob/main/docs/dev/workload.md)). Their recipe is the [Agent work queue cookbook](https://github.com/ModernRelay/omnigraph-cookbooks/tree/main/beads) (`beads`); read its current version before setting it up. In short:
+
+1. **Ask what is ready** (`ready`): open work that nothing unfinished blocks.
+2. **Claim it** (`claim`): one conditional update, so exactly one agent wins. A lease lets a crashed agent's work be reclaimed.
+3. **Work, and comment on that issue.** File newly found work as its own issue, linked to the one it came from.
+4. **Close it** (`close`), which makes the work waiting on it ready, or give it back (`release`).
+5. **Plans and larger changes go on a branch** that a person reviews. Claims and closes go straight to `main`.
+6. **Never blindly repeat a write** whose result is unknown: read the issue first.
+
+As of 2026-12-28 the `beads` graph is not installed here; `dev` has `ready` but no `claim`. Until it is, use the rules and channel below, which are our own stopgap and not the developer's method.
 
 - **Label:** agents may share one login, so each uses a short label named for its work, such as `agent:branchsync`, not a model or session name.
 - **No interference:** give each agent its own branch, worktree and output folder. Name the files, services and databases it must not touch. One writer per set of files.
