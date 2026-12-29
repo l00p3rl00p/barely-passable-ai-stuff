@@ -103,13 +103,15 @@ impl OmniGraph {
     }
 
     /// Gives stored positions the record's values, many positions per commit. No duplicate: each is found
-    /// by its id. The common record is replaced only while nothing has enriched it.
+    /// by its id. The common record is replaced only while nothing has enriched it, and a vector is written
+    /// only together with it: that record is where its space is named. `verify` reports what was left out.
     fn fill(&mut self, fill: &[(&str, Map<String, Value>)]) -> std::result::Result<(), PublishError> {
         let (mut declared, mut updates, mut params, mut size) = (vec![], String::new(), Map::new(), 1024);
         for (id, fields) in fill {
+            let spaced = |k: &str| k == "x_ukc_record_json" || k.starts_with("vector_");
             let groups = [
-                (fields.iter().filter(|(k, _)| !KEPT.contains(&k.as_str())).collect::<Vec<_>>(), ""),
-                (fields.iter().filter(|(k, _)| *k == "x_ukc_record_json").collect(), " and enrichment_touches = 0")];
+                (fields.iter().filter(|(k, _)| !KEPT.contains(&k.as_str()) && !spaced(k)).collect::<Vec<_>>(), ""),
+                (fields.iter().filter(|(k, _)| spaced(k)).collect(), " and enrichment_touches = 0")];
             for (group, only) in groups.into_iter().filter(|g| !g.0.is_empty()) {
                 let bytes = group.iter().map(|(k, v)| 2 * k.len() + json!(v.to_string()).to_string().len() + 64).sum::<usize>() + 128;
                 if !declared.is_empty() && size + bytes > self.request_bytes {
