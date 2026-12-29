@@ -83,6 +83,24 @@ is old. `research/omnigraph/graph.policy.yaml` is a different policy from the li
 
 ## Log
 
+- 2026-12-29, about 12:05 UTC: RESONANCE, PARTIAL. Throwaway stores on the Mac, same 236 ids, queries only.
+  - Ladybug: overlap, jaccard and tversky run as plain Cypher. Both stores: cosine over the KPs found, and a
+    one to two hop walk from them, return the same KPs in both.
+  - OmniGraph's query language cannot express overlap, jaccard or tversky (no string splitting, list
+    intersection or arithmetic); two attempts each, errors in `resonance/queries.log`. Its schema also has
+    nowhere to record learned use. Until the owner says otherwise these count as not available there; no
+    substitute was built.
+  - Learned use: no recorded uses in either throwaway store, so those methods returned nothing. `lucid_core`
+    is a Rust library that neither store can call. The RC2 resonance tools were not run for comparison.
+  - N-gram on Ladybug works on stored values: `wip-r3-mvp`, `ladybug/results-search-order.txt`, expected KP
+    1st for both questions. The values are absent in a scan that has only had touch 0.
+  - Fault of the present Ladybug writer: 32 sections have words in OmniGraph (`terms`) but an empty `lexical`
+    in Ladybug (worker's count). It belongs to `iss-r3-06`; one writer would remove it.
+  - Details: `cmt-r3-res-01` to `-04`. Scripts and raw output are now in `resonance/` and `live-rescan/`.
+  - Mac job of run 52500020082: attempts end with "not acquired by Runner" (GitHub capacity); attempt 5 queued.
+  - What is left needs the owner: `ladybug-mcp` rows and parameters (`cmt-r3-06-12`), and the two older live
+    groups (`cmt-r3-rescan-05`). `iss-r3-07` and `iss-r3-09` follow from the first.
+
 - 2026-12-29, about 11:50 UTC: LIVE RESCAN, PARTIAL. 3,190 of 102,141 current rows on `knowledge` main have a
   vector (before: 0). Merged from branch `r3-rescan`; counts checked again on main by the coordinator.
   - 57 sources rescanned. The worker's id-by-id comparison found no KP row added, removed or emptied; it did

@@ -1,0 +1,61 @@
+python3-stable: using /Users/almowplay/.pyenv/versions/3.13.13-ssl/bin/python3 (pyenv version 3.13.13-ssl)
+todo 55 done 2
+1 097875a0 first-law.md 0 1.8 rows 15 15 vec 12
+2 0c78292d agent-knowledge-access.md 0 1.5 rows 12 12 vec 8
+3 159b5537 kp-writer-cookbook.md 0 9.1 rows 130 130 vec 123
+4 17d54420 resonance.md 0 2.8 rows 33 33 vec 27
+5 1805a2a3 implementer-guide.md 0 8.2 rows 98 98 vec 85
+6 22955d9b requirements.md 0 10.7 rows 296 296 vec 134 STOP ids changed or rows deprecated
+admitted positions=148 vectors=134 access_us=54 parse_us=68808 build_us=2587 write_us=10606749 elapsed_us=10678199
+python3-stable: using /Users/almowplay/.pyenv/versions/3.13.13-ssl/bin/python3 (pyenv version 3.13.13-ssl)
+todo 49 done 8
+1 2823c87d CORE_HANDOFF.md 0 3.7 rows 41 41 vec 36
+2 324d17bb retrieval.md 0 4.8 rows 117 117 vec 53
+3 3789c976 TOKEN-NOMICS-OF-AGENTIC-ORCHESTRATION.md 0 8.8 rows 115 115 vec 105
+4 3d414465 relations-and-enrichment.md 0 1.5 rows 10 10 vec 7
+5 3f489590 positions.md 0 1.9 rows 16 16 vec 12
+6 4ed472ab README.md 0 3.0 rows 31 31 vec 22
+7 500e9d36 SKILL.md 0 2.8 rows 29 29 vec 25
+8 5101589e KP-SDK-GAP-PLAN.md 0 15.8 rows 208 208 vec 168
+9 527a6551 ARCHITECTURE.md 0 5.4 rows 61 61 vec 57
+10 5bda5bd0 on-touch-recovery.md 0 1.5 rows 10 10 vec 7
+11 6562313c operational-mcp-template.md 0 5.8 rows 67 67 vec 57
+12 6bfdeb53 INGESTION-ARCHITECTURE.md 0 2.4 rows 19 19 vec 16
+13 72dbfc00 agent-capabilities.md 0 2.7 rows 24 24 vec 18
+14 75d91a18 identity.md 0 2.0 rows 16 16 vec 12
+15 773fcf43 jitk-orchestration.md 0 2.6 rows 22 22 vec 18
+16 77ee4315 graph-contract.md 0 1.5 rows 9 9 vec 5
+17 80852765 README.md 0 2.0 rows 14 14 vec 10
+18 868f5cac paper-3.md 0 24.4 rows 582 582 vec 273
+19 8815f5cf local-discovery-priority.md 0 1.6 rows 8 8 vec 5
+20 8923b673 lifecycle.md 0 10.7 rows 121 121 vec 110
+21 89c3038c REALIZATION-AND-BOOTSTRAP.md 0 3.9 rows 37 37 vec 33
+22 909b5647 paper-2.md 0 24.8 rows 572 572 vec 271
+23 959f953a SKILL.md 0 4.6 rows 44 44 vec 38
+24 9f83ae0a EXECUTING-WITH-JITK.md 0 4.3 rows 40 40 vec 39
+25 a2581379 CONTRIBUTING.md 0 4.2 rows 39 39 vec 35
+26 ad3acec2 README.md 0 14.8 rows 158 158 vec 147
+27 b19624f8 STREAMING-INGESTION-DECISION.md 0 3.3 rows 27 27 vec 24
+28 b1ff3018 SKILL.md 0 8.7 rows 91 91 vec 81
+29 b49d4301 proximity.md 0 1.8 rows 9 9 vec 6
+30 b9fe8686 README.md 0 2.1 rows 13 13 vec 9
+31 be80540e SKILL.md 0 3.7 rows 32 32 vec 28
+32 c1f2175b SKILL.md 0 7.7 rows 148 148 vec 66
+33 c65d2a7b README.md 0 3.0 rows 22 22 vec 17
+34 ca0a557d component-and-capability-map.md 0 2.8 rows 21 21 vec 15
+35 cbcf556c authority-and-evidence.md 0 8.7 rows 87 87 vec 79
+36 dc95c071 public-operations.md 0 2.7 rows 20 20 vec 15
+37 dd33e05e README.md 0 2.4 rows 17 17 vec 13
+38 e3e34be2 README.md 0 2.4 rows 17 17 vec 12
+39 e43f18ca LESSONS-LEARNED-AND-APPLIED.md 0 22.2 rows 229 229 vec 226
+40 e7809cf3 aliases.md 0 2.1 rows 12 12 vec 11
+41 e7c44497 common-record.md 0 17.1 rows 162 162 vec 129
+42 e9a39783 SKILL.md 0 8.9 rows 166 166 vec 76
+43 f0aff67c agent-knowledge-overview.md 0 1.9 rows 9 9 vec 6
+44 f4f621ca AGENTS.md 0 2.4 rows 16 16 vec 13
+45 f97a50ab SKILL.md 0 2.2 rows 12 12 vec 9
+46 fddd4bb8 paper.md 0 39.4 rows 387 387 vec 367
+47 Users release3-any-storage-proof-final.md 0 1.6 rows 5 5 vec 4
+48 Users release3-any-storage-proof-v3.md 0 1.5 rows 5 5 vec 4
+49 Users release3-any-storage-proof.md 0 1.6 rows 5 5 vec 4
+BATCH COMPLETE
