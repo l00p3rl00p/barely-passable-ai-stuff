@@ -200,6 +200,12 @@ pub async fn parse(address: &str, raw: &[u8]) -> Result<Extracted> {
     Ok(Extracted { parser, native: serde_json::to_value(&document)?, vectors })
 }
 
+/// Vectors for every position of the emit, made as the text groups' are. No embedding configured: none.
+pub fn embed(source: &mut Source, raw: &[u8], extracted: &Extracted) -> Result<()> {
+    if extracted.vectors.is_empty() { return Ok(()) }
+    source.add_vectors(raw, |text| Ok(semantic::semantic_query(text).map_err(anyhow::Error::msg)?.map(|(_, vector)| vector)))
+}
+
 /// The writer's own rule (`ingest`): a source held in this version, by this parser, is not written again.
 pub fn publish(store: &mut impl Store, source: &Source) -> Result<&'static str> {
     if let Some(held) = store.held(&source.authority, &source.key)? {

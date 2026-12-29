@@ -66,11 +66,11 @@ Neither writer creates tables. To add a storage area, use the existing destinati
 
 ## Vectors
 
-Writing is touch 0: vectors the parser supplies are kept. Touch 1 is a separate, later step in the JITK reader (`enrich_deterministic_ladybug`) that fills in only what is missing: fingerprints and vectors. See the [KP Writer Cookbook](../../../docs/kp-writer-cookbook.md), sections 6 and 7.
+Writing is touch 0: every KP with words gets a vector (its name and text, the same input as touch 1), the text groups the parser's own. Touch 1 is a separate, later step in the JITK reader (`enrich_deterministic_ladybug`) that fills in only what is missing: fingerprints and vectors. See the [KP Writer Cookbook](../../../docs/kp-writer-cookbook.md), sections 6 and 7.
 
 | | Ladybug | OmniGraph |
 |---|---|---|
-| Touch 0 | The parser's vector goes on a text group's KP only when that KP holds exactly the text the vector was made from, and `JITK_VECTOR_SPACE` is set | The same record as Ladybug: the vector in `vector_model2vec_256`, its space in `x_ukc_record_json`. Without `JITK_VECTOR_SPACE`, a source with vectors is refused |
+| Touch 0 | Every KP with words, when the parser settings embed and `JITK_VECTOR_SPACE` is set | The same record as Ladybug: the vector in `vector_model2vec_256`, its space in `x_ukc_record_json`. Without `JITK_VECTOR_SPACE`, a source with vectors is refused |
 | Touch 1 | Makes the missing word, n-gram and Model2Vec vectors | Not in this repository |
 | Also search words (`terms`) | no | written at touch 0 |
 

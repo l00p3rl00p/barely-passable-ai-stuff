@@ -7,7 +7,7 @@
 //! A storage whose entry names a write tool gets the location; its server does the rest itself.
 use anyhow::{bail, ensure, Context, Result};
 use jitk_knowledge_writer::{from_extracted, Completeness};
-use jitk_universal_extractor::{access, parse, read, records, setting, storages, write};
+use jitk_universal_extractor::{access, embed, parse, read, records, setting, storages, write};
 use serde_json::Value;
 use std::time::Instant;
 
@@ -38,12 +38,13 @@ async fn main() -> Result<()> {
     let extracted = parse(&address, &original.raw).await?;
     let parsed = start.elapsed();
     let mut source = from_extracted(&setting("JITK_AUTHORITY")?, &address, &original.raw, &extracted.parser, &extracted.native)?;
+    embed(&mut source, &original.raw, &extracted)?;
     // Unset: the parser's vectors stay in its stored output, and search does not compare them.
     source.vector_space = setting("JITK_VECTOR_SPACE").ok();
     let built = start.elapsed();
     let outcome = records::write(&name, &source)?;
     let written = start.elapsed();
-    println!("{outcome} positions={} vectors={} access_us={} parse_us={} build_us={} write_us={} elapsed_us={}", source.position.num_rows(), extracted.vectors.len(),
+    println!("{outcome} positions={} vectors={} access_us={} parse_us={} build_us={} write_us={} elapsed_us={}", source.position.num_rows(), source.vectors.len(),
         accessed.as_micros(), (parsed - accessed).as_micros(), (built - parsed).as_micros(), (written - built).as_micros(), written.as_micros());
     ensure!(source.completion == Completeness::Complete, "storage {name}: the source is not complete: {} {}", source.completion.as_str(), source.diagnostic.unwrap_or_default());
     Ok(())
