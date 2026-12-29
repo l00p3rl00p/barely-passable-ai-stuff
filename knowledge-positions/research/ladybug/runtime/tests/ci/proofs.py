@@ -431,7 +431,8 @@ def _():
         hello = owner.rpc("initialize", {"protocolVersion": "2025-06-18", "capabilities": {}, "clientInfo": {"name": "ci", "version": "1"}})["result"]
         assert "does not have to be number one: expect it within the top five" in hello["instructions"], hello["instructions"]
         search = next(t for t in owner.rpc("tools/list", {})["result"]["tools"] if t["name"] == "search_ladybug")
-        assert "within the top five" in search["description"], search["description"]
+        assert "within the top five" in search["description"] and "Do not reorder" in search["description"], search["description"]
+        assert "Do not reorder results" in hello["instructions"]
         print("advertised")
     finally:
         owner.stop()

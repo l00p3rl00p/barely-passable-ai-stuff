@@ -20,7 +20,7 @@ pub fn tools() -> Vec<J> {
         json!({"name":"read_capabilities","description":"Discover the selected storage MCP's actual retrieval tools and their input schemas. No storage access by JITK.",
             "inputSchema":{"type":"object","properties":{"storage":storage.clone()},"additionalProperties":false},
             "annotations":{"readOnlyHint":true,"destructiveHint":false}}),
-        json!({"name":"read","description":"Invoke one exact read tool on the selected storage MCP. Discover the tool and its input schema with read_capabilities, then pass its arguments unchanged. No algorithm or storage substitution. When the tool searches: expect the answer within the top five, not necessarily first; read at least five results; none there is a miss, so requery.",
+        json!({"name":"read","description":"Invoke one exact read tool on the selected storage MCP. Discover the tool and its input schema with read_capabilities, then pass its arguments unchanged. No algorithm or storage substitution. When the tool searches: always ask for at least the top five and expect the answer within the top five, not necessarily first; if it is not there, that is a miss: requery. Do not reorder results toward an answer you presume.",
             "inputSchema":{"type":"object","properties":{"storage":storage.clone(),"tool":{"type":"string","minLength":1},"arguments":{"type":"object"}},
                 "required":["tool","arguments"],"additionalProperties":false},
             "annotations":{"readOnlyHint":true,"destructiveHint":false}}),
