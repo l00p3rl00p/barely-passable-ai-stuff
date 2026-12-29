@@ -424,6 +424,19 @@ def _():
         owner.stop()
 
 
+@check("12: initialize and tools/list advertise that the answer belongs in the top five")
+def _():
+    owner = Owner(SERVER).start()
+    try:
+        hello = owner.rpc("initialize", {"protocolVersion": "2025-06-18", "capabilities": {}, "clientInfo": {"name": "ci", "version": "1"}})["result"]
+        assert "does not have to be number one: expect it within the top five" in hello["instructions"], hello["instructions"]
+        search = next(t for t in owner.rpc("tools/list", {})["result"]["tools"] if t["name"] == "search_ladybug")
+        assert "within the top five" in search["description"], search["description"]
+        print("advertised")
+    finally:
+        owner.stop()
+
+
 print("\n=== SUMMARY")
 for name, result in RESULTS:
     print(f"{result[:4]}  {name}" + ("" if result == "PASS" else f"  [{result}]"))
