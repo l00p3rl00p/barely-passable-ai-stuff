@@ -4,7 +4,7 @@ import hashlib, json, math, os, pathlib, subprocess, sys, time
 from og import q, mcp, HELPER
 M = pathlib.Path(__file__).resolve().parent; S = M.parent
 BRANCH = "r3-rescan"
-BIN = M / "bin/jitk-universal-extractor-macos-arm64"
+BIN = M / "bin/jitk-capture-macos-arm64"
 SPACE = "ladybug-model2vec-0.11.0-e894d7bca4ea79148bc7294370eae5b1fee1e0deff4dad689c3e9729b41802b4"
 
 def originals():
@@ -40,7 +40,7 @@ def write(authority, key):
            "HF_HUB_CACHE": str(S / "r3-mac/models/huggingface"), "HF_HUB_OFFLINE": "1", "JITK_VECTOR_SPACE": SPACE,
            "JITK_STORAGE": "omnigraph", "JITK_STORAGES": str(listing), "JITK_AUTHORITY": authority, "JITK_PARSER": "xberg-1.1.0",
            "JITK_PARSER_CONFIG": str(BIN / "xberg.toml"), "JITK_OKF_FRONTMATTER": "type: Document"}
-    r = subprocess.run([str(BIN / "jitk-universal-extractor"), key], env=env, cwd=M / "src", capture_output=True, text=True, timeout=900)
+    r = subprocess.run([str(BIN / "jitk-capture"), key], env=env, cwd=M / "src", capture_output=True, text=True, timeout=900)
     return r.returncode, (r.stdout + ("\nSTDERR: " + r.stderr[-1500:] if r.stderr.strip() else "")).strip()
 
 FIELDS = ("status", "kind", "start_byte", "end_byte", "span_sha256", "enrichment_touches", "enrichment", "generated_at", "source_version_sha256", "vector_model2vec_256_status")

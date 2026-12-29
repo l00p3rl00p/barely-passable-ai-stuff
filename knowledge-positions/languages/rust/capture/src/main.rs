@@ -1,21 +1,21 @@
-//! JITK's universal Read and Write. It links no storage engine: every store is reached through its own MCP
+//! JITK Capture coordinates Access, Parse, Emit and Write. It also serves universal Read. It links no storage engine: every store is reached through its own MCP
 //! server, named in the storage list.
-//!   jitk-universal-extractor PATH_OR_URL   Access it. Parse it. Emit it. Write KP. Done.
-//!   jitk-universal-extractor read-mcp      the universal read-only MCP server, over stdio
-//!   jitk-universal-extractor retire ID     retire one position with the storage's own recipe
-//! Settings: `bundle.env` (identity, storage name), `xberg.toml` (parser) and the storage list.
+//!   jitk-capture PATH_OR_URL   Access it. Parse it. Emit it. Write KP. Done.
+//!   jitk-capture read-mcp      the universal read-only MCP server, over stdio
+//!   jitk-capture retire ID     retire one position with the storage's own recipe
+//! Settings: `capture.env` (identity, storage name), `xberg.toml` (parser) and the storage list.
 use anyhow::{bail, ensure, Context, Result};
 use jitk_knowledge_writer::{from_extracted, Completeness};
-use jitk_universal_extractor::{access, embed, parse, read, records, setting, storages, write};
+use jitk_capture::{access, embed, parse, read, records, setting, storages, write};
 use std::time::Instant;
 
 #[tokio::main]
 async fn main() -> Result<()> {
-    let address = std::env::args().nth(1).context("usage: jitk-universal-extractor PATH_OR_URL | read-mcp | retire ID")?;
+    let address = std::env::args().nth(1).context("usage: jitk-capture PATH_OR_URL | read-mcp | retire ID")?;
     if address == "read-mcp" { return read::serve_stdio().await.map_err(anyhow::Error::msg) }
     let name = setting("JITK_STORAGE")?;
     if address == "retire" {
-        let id = std::env::args().nth(2).context("usage: jitk-universal-extractor retire ID")?;
+        let id = std::env::args().nth(2).context("usage: jitk-capture retire ID")?;
         println!("{}", write::retire(&name, &id)?);
         return Ok(());
     }

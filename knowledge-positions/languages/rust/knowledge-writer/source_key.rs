@@ -1,5 +1,5 @@
 //! The recorded key of a remote source. Part of every KP's identity, so there is one derivation: the
-//! JITK runtime compiles this same file (`research/ladybug/runtime/src/text.rs`).
+//! Shared source identity logic.
 use sha2::{Digest, Sha256};
 
 /// `remote/<sha256(locator)>/<sanitized last path segment>` of a remote locator. None for a local file,

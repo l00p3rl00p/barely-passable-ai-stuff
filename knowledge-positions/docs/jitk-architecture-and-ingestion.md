@@ -4,6 +4,8 @@ title: "Understanding Just-in-Time Knowledge — architecture, ingestion and ind
 ---
 # Understanding Just-in-Time Knowledge — architecture, ingestion and independent retrieval
 
+**Current architectural name:** [JITK Capture](../SDF/README.md#jitk-capture--architectural-naming-decision-2026-12-29) is the source-to-knowledge coordinator (Access → Parse → Emit → Write). Reference and ingestion use Capture; retrieval remains Read. The executable is `jitk-capture`.
+
 ## Architectural boundaries — application, work and native capabilities
 
 **The MCP is an application consumer, not the permanent owner of a database.** Implement JITK-specific innovation; discover, configure and reuse established capabilities (SDF-NATIVE-01). This applies to software, libraries, frameworks, methodologies, applications and native engines.

@@ -30,7 +30,7 @@ arrow-cast = { version = "60.2.0", optional = true }
 
 [features]
 default = ["reader"]
-# `ingest`: reads originals with the earlier extractor. Off in the universal bundle and the JITK runtime.
+# `ingest`: reads originals with the earlier extractor. Off in JITK Capture.
 reader = ["dep:jitk-extractor", "dep:jitk-native-serialization", "dep:tree-sitter"]
 adbc = ["dep:adbc_core", "dep:arrow-cast"]
 mcp = ["dep:base64", "dep:jitk-storages"]

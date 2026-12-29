@@ -1,6 +1,6 @@
 # Other JITK destinations
 
-Use the existing [SDF](../../SDF/README.md), [universal bundle](../../languages/rust/universal-extractor/README.md) and [contribution guide](../../../CONTRIBUTING.md). This is guidance for contributing a destination, not a new application or a claim of implemented support.
+Use the existing [SDF](../../SDF/README.md), [JITK Capture](../../languages/rust/capture/README.md) and [contribution guide](../../../CONTRIBUTING.md). This is guidance for contributing a destination, not a new application or a claim of implemented support.
 
 Configure the existing destination switch and native write interface as applicable. Try the target's existing schema and write operations against the shared OKF-compatible KP output; if necessary and supported, offer an isolated JITK schema or equivalent configuration without modifying the user's existing data. Do not reshape the universal KPs to fit arbitrary storage constraints.
 

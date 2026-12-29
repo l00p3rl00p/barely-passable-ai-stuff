@@ -7,8 +7,8 @@ This applies to Claude and any other agent, in every repo. Do not wait to be ask
 - **After every code change:** RUN the matching check before reporting the work: Python `ruff` and `ty`, TypeScript `tsc`, Rust `cargo clippy`, shell `shellcheck`.
 - **If a tool that fits the task is missing or fails:** say so. Do not skip it silently.
 
-## Native Ladybug Rust deployment
+## RC3 Capture and storage-native MCP deployment
 
-- The existing manual validation workflow is [`.github/workflows/ladybug-rust-read-build.yml`](.github/workflows/ladybug-rust-read-build.yml). Keep it `workflow_dispatch` only: intermediate implementation pushes must not launch builds.
-- When a candidate is ready to deploy, dispatch that exact branch/revision and inspect the lockfile gate, successful build, focused tests, warm rebuild and binary artifact. Do not skip the workflow or give the human an installation command for an unvalidated candidate. If the lock is stale, commit the generated repair and validate the corrected revision first.
-- Reuse the established upgrade script and build cache. After installation, use the actual Q JITK MCP to verify native capabilities and retrieve/resolve original evidence from the intended knowledge database. Report incomplete validation or source admission explicitly; do not substitute a different provider.
+- The manual Capture validation workflow is [`.github/workflows/jitk-capture.yml`](.github/workflows/jitk-capture.yml). Keep it `workflow_dispatch` only: intermediate implementation pushes must not launch Capture builds.
+- When a candidate is ready to deploy, dispatch that exact branch/revision and inspect locked resolution, successful build, focused tests, warm rebuild, dependency isolation, and the binary artifact. If the lock is stale, commit the generated repair and validate the corrected revision first. Do not give the human installation instructions for an unvalidated candidate.
+- The native Ladybug MCP has its own [workflow](.github/workflows/ladybug-mcp.yml), independent of Capture. Do not build or install the retired RC2 `jitk-ladybug` Rust runtime on RC3. Preserve RC2 and its existing installation. After an authorized installation, verify through the actual intended MCP connection and retrieve/resolve original evidence from the intended knowledge storage; do not substitute another provider. Report incomplete validation or source admission explicitly.

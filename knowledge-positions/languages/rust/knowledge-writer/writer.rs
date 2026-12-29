@@ -820,15 +820,15 @@ mod tests {
 }
 
 /// Bump when `from_extracted` makes other KPs from the same parser output: part of the recorded parser
-/// identity (universal-extractor, `parse`), so that sources already held are written again once.
+/// identity (JITK Capture, `parse`), so that sources already held are written again once.
 pub const EXTRACTED: &str = "3";
 
 /// Construct from an already extracted native document, without invoking another parser.
 /// Native groups and structure become positions; the entire native result remains an observation.
 impl Source {
     /// One emit for every store: each position that can be found by its words gets a vector, not only the text
-    /// groups. What is embedded, "name text", and the limits are those of Ladybug's touch 1
-    /// (`research/ladybug/runtime/src/enrich.rs`), which keeps a vector it is given.
+    /// groups. What is embedded, "name text", and the limits preserve the earlier verified Touch 1 behavior,
+    /// which keeps a vector it is given.
     pub fn add_vectors(&mut self, raw: &[u8], mut embed: impl FnMut(&str) -> Result<Option<Vec<f32>>>) -> Result<()> {
         use arrow_array::{cast::AsArray, Array};
         let column = |name: &str| self.position.column_by_name(name).ok_or_else(|| anyhow::anyhow!("column {name}"));

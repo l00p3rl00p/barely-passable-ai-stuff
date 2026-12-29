@@ -1,8 +1,8 @@
-# Universal JITK bundle
+# JITK Capture
 
 Access it. Parse it (Xberg). Emit it (okf-core). Write KPs. Done.
 
-One command takes one file or web address and writes its Knowledge Positions (KPs): one for the source, one for each text group, and one for each heading, paragraph, list and table of a document, or each module, type and function of code. The parser's whole result is kept with the source.
+Capture coordinates Access, Parse, Emit and Write. One command takes one file or web address and writes its Knowledge Positions (KPs): one for the source, one for each text group, and one for each heading, paragraph, list and table of a document, or each module, type and function of code. The parser's whole result is kept with the source.
 
 A KP has a position in the original only when the original proves it: the parser's span holds the text, or the text occurs exactly once in the file.
 
@@ -10,28 +10,28 @@ Handoff for the next session: [HANDOFF.md](HANDOFF.md).
 
 ## Quick start
 
-Build here, then run here (`bundle.env` names `xberg.toml` relative to this folder):
+Build here, then run here (`capture.env` names `xberg.toml` relative to this folder):
 
 ```sh
 cargo build --release --locked
-set -a; . ./bundle.env; set +a
-target/release/jitk-universal-extractor PATH_OR_URL
+set -a; . ./capture.env; set +a
+target/release/jitk-capture PATH_OR_URL
 ```
 
 The output starts with `admitted` or `unchanged`. `vectors=` counts the vectors the parser made, `on_kps=` those that go onto KPs. An `unchanged` run writes nothing, but still shows these counts.
 
-Set the named storage entry in `storages.json` and `JITK_STORAGE` in `bundle.env`. The storage MCP must already be running, with the configured schema. The OmniGraph example supplies Write statements; Ladybug's native MCP exists, but its Write entry still needs completion. There is no fallback to the RC2 scanner.
+Set the named storage entry in `storages.json` and `JITK_STORAGE` in `capture.env`. The storage MCP must already be running, with the configured schema. The OmniGraph example supplies Write statements; Ladybug's native MCP exists, but its Write entry still needs completion. There is no fallback to the RC2 scanner.
 
 ## Settings
 
 | File | What is in it |
 |---|---|
-| `bundle.env` | Who the knowledge belongs to, the parser's name, and the storage switch |
+| `capture.env` | Who the knowledge belongs to, the parser's name, and the storage switch |
 | `xberg.toml` | Every parser setting. Xberg reads it itself; a change needs no rebuild |
 
 **A fix is a setting first.** Change code only when no setting can do it, and say next to each setting why it has its value.
 
-A source already stored in the same version, by the same `JITK_PARSER` with the same settings, is not written again. A changed setting is applied the next time the source is given to the bundle; read [Limits](#limits) first.
+A source already stored in the same version, by the same `JITK_PARSER` with the same settings, is not written again. A changed setting is applied the next time the source is given to Capture; read [Limits](#limits) first.
 
 ## Storage switch
 
@@ -47,7 +47,7 @@ Writing is touch 0: every KP with words gets a vector (its name and text, the sa
 | Touch 1 | Makes the missing word, n-gram and Model2Vec vectors | Not in this repository |
 | Also search words (`terms`) | no | written at touch 0 |
 
-An installed OmniGraph graph needs the `vector_model2vec_256` change from [schema.pg](../../../research/omnigraph/schema.pg) applied first: until then the write is refused and names what is missing. A source stored before this is filled when it is given to the bundle again.
+An installed OmniGraph graph needs the `vector_model2vec_256` change from [schema.pg](../../../research/omnigraph/schema.pg) applied first: until then the write is refused and names what is missing. A source stored before this is filled when it is given to Capture again.
 
 **`JITK_VECTOR_SPACE` is on in the Ladybug block**, by owner decision. Vectors from different models must never be compared ([proximity](../../../methods/proximity.md)), so:
 
@@ -76,25 +76,25 @@ Xberg looks for the same model in a Hugging Face cache folder. The [upgrade scri
 
 ## Reading and searching
 
-The bundle only writes. Ladybug is read through the [JITK runtime](../../../research/ladybug/runtime/README.md), OmniGraph through its own [MCP server and queries](../../../research/omnigraph/README.md). Run touch 1 after writing to Ladybug. What each search method returned is in [What has been checked](#what-has-been-checked).
+Capture only writes. Ladybug is read through the [JITK runtime](../../../research/ladybug/runtime/README.md), OmniGraph through its own [MCP server and queries](../../../research/omnigraph/README.md). Run touch 1 after writing to Ladybug. What each search method returned is in [What has been checked](#what-has-been-checked).
 
 ## Limits
 
 - One file or address per call.
-- JITK's `scan` and `rescan` report a source written here as unchanged and keep its KPs, as long as the file is the same. They cannot see changed settings in `xberg.toml`: give the source to the bundle again for that. Once the file itself has changed, they read it with JITK's own parser.
+- JITK's `scan` and `rescan` report a source written here as unchanged and keep its KPs, as long as the file is the same. They cannot see changed settings in `xberg.toml`: give the source to Capture again for that. Once the file itself has changed, they read it with JITK's own parser.
 - Ladybug: a source stored by an older bundle under an absolute path or a web address keeps that name. JITK cannot read its original. Write it again: it gets the right name; the old record stays until it is removed.
 - Web addresses are read directly, without the server's address checks. Only give addresses you trust. A page that needs a login is not supported.
 - OmniGraph: the source is recorded under the address exactly as given.
 - Pictures are refused by the parser without OCR. Nothing is written for them.
 - A text group over 8192 bytes gets no word or n-gram vector at touch 1. `max_characters` counts characters, so this affects text that is not English.
-- Turning `JITK_VECTOR_SPACE` on reaches a source already stored when it is given to the bundle again.
+- Turning `JITK_VECTOR_SPACE` on reaches a source already stored when it is given to Capture again.
 - A new `JITK_PARSER` name or setting does not rewrite KPs that OmniGraph already holds for the same file content.
 - Ladybug: a source that is written again loses what touch 1 computed for it. Run touch 1 again.
 - Ladybug: when a KP carries an accepted discovery, writing that same file content again (a file changed back, or a new `JITK_PARSER` name or setting) is refused and nothing changes.
 
 ## What has been checked
 
-2026-12-26: the JITK reader on a Ladybug database written by this bundle, 5 sources, 277 KPs. A small stand-in model was used; the real potion-base-8M has not been run here. The full list of outcomes, with what is accomplished and why not, is the [outcome checklist](../../../research/ladybug/runtime/OUTCOME-CHECKLIST.md). OmniGraph was not part of this check.
+2026-12-26: the JITK reader on a Ladybug database written by Capture, 5 sources, 277 KPs. A small stand-in model was used; the real potion-base-8M has not been run here. The full list of outcomes, with what is accomplished and why not, is the [outcome checklist](../../../research/ladybug/runtime/OUTCOME-CHECKLIST.md). OmniGraph was not part of this check.
 
 GitHub run 51967910751 (commit d8ce897d): the parser's own vectors landed on their KPs, 3 of 3 for a code file.
 
@@ -114,11 +114,11 @@ Touch 1: 277 of 277 without a failure (257 changed, 20 with nothing to add); a s
 
 ## In the JITK server
 
-`scan`, `rescan` and `reset_knowledge` of the Ladybug MCP server use this bundle, with the same settings; `bundle.env` says what the server sets itself. The parser settings are `$JITK_HOME/xberg.toml` there, made at the first start and never overwritten. A change applies at the next scan, without a rebuild, and each source is read again once.
+Capture owns the shared source workflow; the storage-native MCP executes its configured storage operations. The old JITK Ladybug runtime is retired in RC3.
 
 ## Build
 
-No system library is needed: HEIC photos, which need libheif, are left out. Build with `--locked`: Xberg 1.1.0 needs ZIP 8.6.0 although it also accepts 9.x, and `Cargo.lock` holds it. The same holds for the JITK runtime, which includes this bundle. In the workflow, keep the four cache paths as they are: another list is another cache.
+No system library is needed: HEIC photos, which need libheif, are left out. Build with `--locked`: Xberg 1.1.0 needs ZIP 8.6.0 although it also accepts 9.x, and `Cargo.lock` holds it. The manual Capture build workflow validates this package without linking a storage engine.
 
 ## Post-upgrade checks (required)
 
@@ -135,7 +135,7 @@ For every Xberg upgrade, verify native extraction and OKF completeness on repres
 `JITK_STORAGE` is a name in the storage list, `$JITK_STORAGES` or else `$JITK_HOME/storages.json`. The list is in the `mcpServers` shape: `url` (with `headers`, and `headersHelper` or `tokenFile` for the login) or `command`, `args`, `env`, `cwd`. It holds no secrets. [Example](../storages/storages.example.json). Read uses the same list through the same module ([storages](../storages/src/lib.rs)). Every write goes through the storage's own MCP server; this program opens no database.
 
 ```sh
-JITK_STORAGE=<name> target/release/jitk-universal-extractor PATH_OR_URL
+JITK_STORAGE=<name> target/release/jitk-capture PATH_OR_URL
 ```
 
 | `write` in the entry | What happens |
@@ -146,6 +146,6 @@ A location-only write tool is not supported. A missing Write entry stops the ope
 
 ## Release 3 (2026-12-28): read server and retiring a position
 
-This program links no storage engine. It now also serves Read (`jitk-universal-extractor read-mcp`), and retires one position: `jitk-universal-extractor retire ID`, against the storage named by `JITK_STORAGE`.
+This program links no storage engine. It now also serves Read (`jitk-capture read-mcp`), and retires one position: `jitk-capture retire ID`, against the storage named by `JITK_STORAGE`.
 
 `retire` runs the entry's `retire` recipe, written in that store's own language ([example](../storages/storages.example.json)): a tool, its arguments and, where the tool's answer does not name the id, a `confirm` read. `$id` as a whole string is passed as a value (a query parameter). `${id}` inside query text is for a tool that takes text only; it takes letters, digits and `_-:`, and belongs inside a quoted literal. Success means the store's answer holds the id as a whole value; anything else exits non-zero. Retirement is logical ([lifecycle](../../../core/lifecycle.md)): nothing is deleted. The recipe does not append `status_history`.

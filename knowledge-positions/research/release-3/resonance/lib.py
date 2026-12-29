@@ -1,4 +1,4 @@
-"""Shared by the Mac comparison: throwaway OmniGraph server, universal extractor, ladybug-mcp. Scratch only."""
+"""Shared by the Mac comparison: throwaway OmniGraph server, JITK Capture, ladybug-mcp. Scratch only."""
 import glob, json, os, pathlib, secrets, shutil, socket, subprocess, sys, time, urllib.request
 M = pathlib.Path(__file__).resolve().parent
 S = M.parent
@@ -6,7 +6,7 @@ REPO = S / "r3-ci/knowledge-positions"
 SPACE = "ladybug-model2vec-0.11.0-e894d7bca4ea79148bc7294370eae5b1fee1e0deff4dad689c3e9729b41802b4"
 BASE = {"HOME": str(M / "home"), "TMPDIR": str(M / "tmp"), "PATH": "/usr/bin:/bin:/usr/sbin:/sbin", "LANG": "en_US.UTF-8",
         "HF_HUB_CACHE": str(S / "r3-mac/models/huggingface"), "HF_HUB_OFFLINE": "1", "JITK_VECTOR_SPACE": SPACE, "JITK_LADYBUG_BUFFER_MB": "1500"}
-EXE = next((M / "bin").rglob("jitk-universal-extractor"), None)
+EXE = next((M / "bin").rglob("jitk-capture"), None)
 AT = {"graph": "knowledge", "branch": "release3-proof"}
 
 def free():

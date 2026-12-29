@@ -1,3 +1,5 @@
+> RC3 update: the universal application is now JITK Capture. The old runtime described here is retired; current invocation is `jitk-capture read-mcp`. See [the SDF](../../../SDF/README.md#jitk-capture--architectural-naming-decision-2026-12-29).
+
 # Universal Read
 
 Read has exactly the same storage selection principle as Write. Select a configured storage and send the selected storage MCP its own command. The read boundary knows nothing of the provider's query language, schema, database, graph, ranking, embeddings or learned-use data. It does not implement, translate, or replace retrieval algorithms.
@@ -44,4 +46,4 @@ The `<NAME>_MCP_*` environment settings are gone. A storage is an entry of the s
 
 ## Release 3 (2026-12-28): the universal program is separate (supersedes the `jitk-ladybug read-mcp` entry point above)
 
-`jitk-ladybug read-mcp` is removed. The same three tools are served by `jitk-universal-extractor read-mcp`, a program that links no storage engine, so turning Ladybug off or reinstalling it does not stop Read or Write. Host entries that start `jitk-ladybug read-mcp` must be changed to it.
+`jitk-ladybug read-mcp` is removed. The same three tools are served by `jitk-capture read-mcp`, a program that links no storage engine, so turning Ladybug off or reinstalling it does not stop Read or Write. Host entries that start `jitk-ladybug read-mcp` must be changed to it.

@@ -1,3 +1,5 @@
+> **Retired RC2 Rust application — 2026-12-29.** The executable and its build/install sources are removed from RC3. This directory holds historical documentation, test/evidence records and the engine-fetch helper still used by native `ladybug-mcp` CI. The exact pre-retirement source is preserved in Git at `5664a5a3fcb2b25312bc9cb09a800000e08baae0`; use that revision or the RC2 release to reproduce its historical tests. The current application is [JITK Capture](../../../languages/rust/capture/README.md), using the native storage MCP. Do not revive the retired runtime or treat the historical instructions below as RC3 instructions.
+
 # Ladybug JITK — Rust runtime (in progress)
 
 Native Rust implementation of the Ladybug JITK MCP, per the

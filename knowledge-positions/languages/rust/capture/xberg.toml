@@ -38,7 +38,7 @@ chunk_max_size = 8192
 content_mode = "raw"
 
 # One vector per group. Remove this block and the next to write without vectors.
-# They go on the KPs of every storage; JITK_VECTOR_SPACE (bundle.env) names their space.
+# They go on the KPs of every storage; JITK_VECTOR_SPACE (capture.env) names their space.
 # Xberg has no setting for a local model folder, so it fetches its own copy once.
 [chunking.embedding]
 # Vectors of length 1, so that similarity does not depend on text length.

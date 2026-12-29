@@ -15,7 +15,8 @@ Mac on throwaway stores. The newest entry in "Log" replaces older statements in 
 - Delete the two former storage-specific writer directories; RC2 remains the recoverable baseline.
 - Remove source-location delegation and the count-based post-write verification. No fallback to the RC2 scanner.
 - Ladybug's Write configuration is unfinished; do not invent a separate Write implementation.
-- This is a paused source cleanup, not a release or a runtime acceptance claim. The legacy `jitk-ladybug` executable still references the deleted implementation; disposition of that executable and its build targets is a separate decision.
+- Owner approved retiring the legacy `jitk-ladybug` Rust executable in RC3. Its source, build, package and installer targets are removed; RC2 and historical evidence remain intact.
+- Owner named the shared orchestrator **JITK Capture**: `jitk-capture`, `languages/rust/capture/`, `capture.env`. See the [SDF naming decision](../../SDF/README.md#jitk-capture--architectural-naming-decision-2026-12-29). The shared Read command remains available under the renamed executable. This is a paused source cleanup, not a release or runtime acceptance claim.
 
 ## STOPPED on the owner's word, 2026-12-29, 14:25 UTC: read this first
 
@@ -30,7 +31,7 @@ least custom code, shown by running the wire on Ladybug and OmniGraph with live 
 | Ladybug MCP in Rust | DONE, checked on this Mac (15 of 15) and in CI. Not installed | `languages/rust/ladybug-mcp`, 1a34f6cc |
 | One emit, same KPs and vectors in both stores | Shown on throwaway stores with the old Ladybug writer | log below |
 | Rule: separation of work | In the SDF | `SDF/README.md`, "Separation of work"; ee7c88b0 |
-| General Touch 1 (agent:r3-touch1) | HALF DONE, never run. The program does not compile yet: `universal-extractor/src/main.rs:68`, fix in `TOUCH-1.md`. Rule and version decide, not the touch number | `wip-r3-touch1`, `TOUCH-1.md`, board `cmt-r3-touch1-*` |
+| General Touch 1 (agent:r3-touch1) | HALF DONE, never run. The program does not compile yet: `universal-extractor/src/main.rs:68` on the paused historical WIP branch (port to `capture` when resumed), fix in `TOUCH-1.md`. Rule and version decide, not the touch number | `wip-r3-touch1`, `TOUCH-1.md`, board `cmt-r3-touch1-*` |
 | Library to reach many databases (agent:r3-writerlib) | Stopped early; see how far it got | `TOUCH-1-WRITER.md` if present, `cmt-r3-writerlib-01` |
 | Ladybug by settings (agent:r3-lbstore) | HALF DONE, just begun. JITK cannot write to Ladybug by settings yet | `wip-r3-lbstore`, `cmt-r3-lbstore-*` |
 | OmniGraph companion MCP for upkeep | NOT STARTED | goes in `research/omnigraph/` |

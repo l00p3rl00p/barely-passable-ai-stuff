@@ -1,3 +1,5 @@
+> This is the paused WIP branch report. On RC3 the owner renamed the orchestrator to `jitk-capture`; the old path below is the exact location in the paused branch and must be ported to `languages/rust/capture/` when work resumes.
+
 # Touch 1: what the SDF asks, who does it, and what the older rows lack
 
 Written 2026-12-29 by agent:r3-touch1, before the command. "Older rows" are the two live OmniGraph `knowledge`

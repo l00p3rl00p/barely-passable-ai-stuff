@@ -25,9 +25,9 @@ This does not change the base rule for every release: [JITK is operational at ac
 - [ ] Demonstrate multiple independent sources (e.g. seven) submitted through the existing MCP interface and/or one selected batch. Show overlapping Access/Parse/Emit/construction and immediate availability of acknowledged KPs. Use existing native batching or safe serialized commits if necessary; do not prescribe a worker count or parallel database writes.
 - [ ] Compare serial and concurrent execution on identical real inputs/target: actual per-source stage and total wall times, separate startup/compilation/queue overhead, memory, native commits, exact equivalent KPs/values/identity/provenance, unchanged repeat, isolated source failure, and safe interruption/retry. Verify scope, cancellation and honest status. Adopt the economical native strategy from evidence; document genuine native limits. Do not delay the current bootstrap or install solely to implement this roadmap item.
 
-## What the earlier extractor did and the Universal Bundle does not — 2026-12-27
+## What the earlier extractor did and the JITK Capture does not — 2026-12-27
 
-Scan uses the [Universal Bundle](languages/rust/universal-extractor/README.md) alone. The earlier extractor, reader and row writer left the runtime; `ad0d671` is the last commit that has them (`git show ad0d671:<file>`). "Setting" says whether the bundle can give it back by configuration.
+Scan uses the [JITK Capture](languages/rust/capture/README.md) alone. The earlier extractor, reader and row writer left the runtime; `ad0d671` is the last commit that has them (`git show ad0d671:<file>`). "Setting" says whether the bundle can give it back by configuration.
 
 | Lost | Why it was useful | Where it is at `ad0d671` | Setting |
 |---|---|---|---|

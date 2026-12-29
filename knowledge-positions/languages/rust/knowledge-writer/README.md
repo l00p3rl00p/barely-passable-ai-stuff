@@ -11,7 +11,7 @@ The shared Write implementation builds touch-0 Knowledge Positions and persists 
 | Piece | Use |
 |---|---|
 | `writer.rs` (this crate) | `ingest` parses with the [extractor](../extractor/README.md); `from_extracted` takes a result that is already parsed |
-| [Universal bundle](../universal-extractor/README.md) | Parses with Xberg and calls `from_extracted` |
+| [JITK Capture](../capture/README.md) | Parses with Xberg and calls `from_extracted` |
 | [`record.rs`](record.rs) | Constructs the common record from the emitted source |
 | [`mcp.rs`](mcp.rs) | The one configuration-driven Write implementation; calls the storage MCP through `storages` |
 | [Storage list](../storages/storages.example.json) | Per-storage MCP connection and statements; not per-storage Rust code |

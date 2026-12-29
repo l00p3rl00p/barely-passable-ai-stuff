@@ -45,7 +45,7 @@ fn artifact_digest(root: &Path) -> std::io::Result<String> {
 }
 
 fn load() -> Result<Semantic, String> {
-    // The bundle owns its pinned model and persistent cache, independent of caller configuration.
+    // Capture owns its pinned model and persistent cache, independent of caller configuration.
     const REV: &str = "bf8b056651a2c21b8d2565580b8569da283cab23";
     const EXPECTED: &str = "e894d7bca4ea79148bc7294370eae5b1fee1e0deff4dad689c3e9729b41802b4";
     const FILES: &[&str] = &["README.md", "config.json", "model.safetensors", "modules.json", "special_tokens_map.json", "tokenizer.json", "tokenizer_config.json"];
@@ -107,9 +107,9 @@ pub fn semantic_query(query: &str) -> Result<Option<(String, Vec<f32>)>, String>
 
 }
 
-/// A setting from the environment (`bundle.env`). There are no defaults in code.
+/// A setting from the environment (`capture.env`). There are no defaults in code.
 pub fn setting(name: &str) -> Result<String> {
-    std::env::var(name).with_context(|| format!("{name} is not set; see bundle.env"))
+    std::env::var(name).with_context(|| format!("{name} is not set; see capture.env"))
 }
 
 pub struct Original {

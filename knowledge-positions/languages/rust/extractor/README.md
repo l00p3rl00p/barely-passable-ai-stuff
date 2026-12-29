@@ -1,6 +1,6 @@
 # Universal native extractor
 
-The `jitk-extractor` crate: source bytes in, native parser output out. It creates no KPs and chooses no database. It is used by the [JITK runtime](../../../research/ladybug/runtime/README.md), the [knowledge writer](../knowledge-writer/README.md) and the [serialization crate](../serialization/README.md). The [universal bundle](../universal-extractor/README.md) parses with Xberg instead.
+The `jitk-extractor` crate: source bytes in, native parser output out. It creates no KPs and chooses no database. It is used by the [knowledge writer](../knowledge-writer/README.md) and the [serialization crate](../serialization/README.md). The [JITK Capture](../capture/README.md) parses with Xberg instead.
 
 It reads code (Tree-sitter), documents (Docling), Office and ODF packages, images, RTF and plain text. Container signatures are checked before the file name, and unknown binary input is reported as unsupported.
 

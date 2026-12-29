@@ -1,3 +1,5 @@
+> Historical handoff, preserved as written. The owner renamed the orchestrator **JITK Capture** on 2026-12-29. See the [current Capture README](README.md) and [SDF decision](../../../SDF/README.md#jitk-capture--architectural-naming-decision-2026-12-29). The old product-specific writer and runtime references below describe earlier revisions only.
+
 # Handoff: universal JITK bundle
 
 Date 2026-12-26. State at commit `962df709` of branch `claude/writer-efficiency-advice`. The bundle now continues on PR #30's branch, `codex/reconcile-rust-kp-writer`; the points below that it has since settled are in the [corrected outcome register](../../../research/ladybug/runtime/JITK-CORRECTED-OUTCOME-REGISTER.md).
