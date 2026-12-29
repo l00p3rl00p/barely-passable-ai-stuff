@@ -6,7 +6,8 @@ Add newer entries at the top of "Log"; leave older ones.
 **Outcome wanted:** JITK reads and writes through each storage's own MCP, separate from the code,
 with the least custom code, shown working on Ladybug and OmniGraph with live searches on the Mac.
 
-**State: PARTIAL.** Writing and reading back work on the Mac. No Release 3 search is confirmed there yet.
+**State: PARTIAL** (updated 2026-12-29, about 11:20 UTC). Writing, reading back, vectors and searches work on the
+Mac on throwaway stores. The newest entry in "Log" replaces older statements in the sections below.
 
 ## Start here
 
@@ -69,7 +70,7 @@ with the least custom code, shown working on Ladybug and OmniGraph with live sea
 
 ## Waiting for the owner (none of it stops the work above)
 
-- The live schema upgrade: yes or no (`cmt-handover-08`).
+- (Answered: the live schema upgrade was approved and is done.)
 - Does "dirty" KPs mean everything the custom Rust code wrote?
 - May `~/.lbdb/extension/0.24.0` be deleted? A worker created it by mistake.
 
@@ -81,6 +82,24 @@ is old. `research/omnigraph/graph.policy.yaml` is a different policy from the li
 `cluster.yaml` is a variable name, not a value.
 
 ## Log
+
+- 2026-12-29, about 11:20 UTC: ONE EMIT GIVES BOTH STORES THE SAME VECTORS (f4d43f49, fixed by 83d696ce).
+  - On the Mac, with the binaries CI built from 83d696ce, throwaway stores, before touch 1: 236 KPs in each,
+    same ids; 215 with a vector in both (OmniGraph had 16); largest difference 0.0; rescan changed nothing.
+  - Search in the owner's order on the throwaway OmniGraph, two questions. Place of the expected KP: question
+    vector 1st and 2nd; word search last, only within the 21 and 24 KPs found, 1st and 1st. The "graph" step
+    there was neighbours in document order, not relationship edges; edges are still to be run, and so is
+    the same order on Ladybug.
+  - CI run 52500020082: `proofs` and `ladybug-mcp` pass; `tests` 55 passed, 5 failed (the set in `iss-r3-04`).
+    f4d43f49 alone broke 7 more tests; do not use its binary. The Mac job built its binaries, then failed in
+    the installer step (403 fetching the engine digest); attempt 4 is queued. The installer's storage-list
+    change has therefore not run on a Mac.
+  - One writer for Ladybug: `ladybug-mcp` takes query text only. Whether that needs new code is NOT settled:
+    the storage list has `${name}` for such tools, `research/ladybug/schema.cypher` has the KnowledgeItem
+    tables, and `cmt-vectors-07` wrote a page as plain query text. Settings are tried first.
+  - Started next: rescan of the live rows without vectors (owner: "Set the rescan running"), two documents
+    first; and Ladybug: search order, then the settings-only write.
+  - Scripts, on this Mac only: `/private/tmp/claude-501/s/523216809936/scratchpad/r3cmp/`.
 
 - 2026-12-29, 05:12 local time: LIVE SCHEMA UPGRADE DONE, with the owner's yes. The live OmniGraph `knowledge`
   graph can now take a Release 3 write, vectors included. This replaces every "not applied" further down.
