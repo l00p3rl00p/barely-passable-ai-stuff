@@ -126,6 +126,12 @@ fn transaction<'db>(
             }
         }
     }
+    if cancel.is_cancelled() {
+        let _ = connection.query("ROLLBACK");
+        return Err("cancelled\nNothing was changed: the transaction was rolled back.".into());
+    }
+    // The last statement's time limit must not cut the commit short.
+    connection.set_query_timeout(0);
     connection.query("COMMIT").map_err(|e| format!("COMMIT failed: {e}\nWhether anything was changed is not known: read before trying again."))?;
     last.ok_or_else(|| "no statements".into())
 }

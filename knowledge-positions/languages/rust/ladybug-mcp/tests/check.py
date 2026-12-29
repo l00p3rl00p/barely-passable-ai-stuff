@@ -218,6 +218,11 @@ def every_type():
     assert got == want, {k: (got.get(k), want.get(k)) for k in got.keys() | want.keys() if got.get(k) != want.get(k)}
     kinds = {c["name"][2:]: c["type"] for c in answer["columns"]}
     assert (kinds["v"], kinds["m"], kinds["st"], kinds["h"]) == ("FLOAT[3]", "MAP(STRING, INT64)", "STRUCT(z INT64, a STRING)", "INT128"), kinds
+    # nothing says what type these are: an empty list, and a field that is null in every row
+    ok("write", "MATCH (p:P) SET p.l = $none, p.e = $none, p.ll = $none", params={"none": []})
+    ok("write", "UNWIND $rows AS r CREATE (:P {id: r.id, i: r.i, d: r.d, dt: r.dt, v: r.v, l: r.l, st: r.st})",
+       params={"rows": [{"id": k, "i": None, "d": None, "dt": None, "v": None, "l": [], "st": None} for k in ("n1", "n2")]})
+    assert rows("MATCH (p:P) WHERE p.id STARTS WITH 'n' RETURN p.i AS i, p.l AS l, p.v AS v")[0] == {"i": None, "l": [], "v": None}
     odd = rows("UNWIND $rows AS r RETURN r.x AS x, r.y AS y", params={"rows": [{"y": []}, {"x": None, "y": [1]}]})
     assert odd == [{"x": None, "y": []}, {"x": None, "y": [1]}], odd
     assert rows("UNWIND $rows AS r RETURN r", params={"rows": []}) == []
