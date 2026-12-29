@@ -1,3 +1,4 @@
+# The Ladybug MCP alone: Linux and the Mac build side by side, neither waiting for the other or for JITK.
 name: ladybug-mcp
 on:
   push:
@@ -6,13 +7,33 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+defaults:
+  run:
+    working-directory: knowledge-positions/languages/rust/ladybug-mcp
 jobs:
-  probe:
+  linux:
     runs-on: ubuntu-latest
     timeout-minutes: 40
-    defaults:
-      run:
-        working-directory: knowledge-positions/languages/rust/ladybug-mcp
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy, rustfmt
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: knowledge-positions/languages/rust/ladybug-mcp
+          cache-on-failure: true
+          cache-workspace-crates: true
+      - run: cargo fmt --check
+      - run: pipx run ruff check --line-length 200 tests/check.py
+      - run: cargo build --release --locked
+      - run: cargo clippy --release --locked -- -D warnings
+      - run: timeout 600 python3 tests/check.py target/release/ladybug-mcp
+  macos:
+    runs-on: macos-15
+    timeout-minutes: 40
+    env:
+      LBUG_PREBUILT_CACHE_DIR: ${{ github.workspace }}/.lbug-prebuilt
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
@@ -21,4 +42,21 @@ jobs:
           workspaces: knowledge-positions/languages/rust/ladybug-mcp
           cache-on-failure: true
           cache-workspace-crates: true
-      - run: RUSTFLAGS="-C link-arg=-rdynamic" timeout 900 cargo run --release --locked --example probe
+      - name: Newest engine (published digest) and OpenSSL
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(uname -m)" = arm64
+          bash "$GITHUB_WORKSPACE/knowledge-positions/research/ladybug/runtime/tests/ci/engine.sh" >> "$GITHUB_ENV"
+          brew list --versions openssl@3 || brew install openssl@3
+          prefix="$(brew --prefix openssl@3)"
+          echo "OPENSSL_ROOT_DIR=$prefix" >> "$GITHUB_ENV"
+          echo "OPENSSL_DIR=$prefix" >> "$GITHUB_ENV"
+      - run: cargo build --release --locked
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ladybug-mcp-macos-arm64
+          path: knowledge-positions/languages/rust/ladybug-mcp/target/release/ladybug-mcp
+          if-no-files-found: error
+      - run: python3 tests/check.py target/release/ladybug-mcp
