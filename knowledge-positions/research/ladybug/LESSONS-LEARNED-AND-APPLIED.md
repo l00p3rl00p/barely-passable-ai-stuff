@@ -293,3 +293,12 @@ The following legacy headings remain as navigation anchors for existing reposito
 ## 2026-12-19 — Q JITK gateway 0.6.29 deployment
 
 [Historical evidence](https://github.com/l00p3rl00p/barely-passable-ai-stuff/blob/d5785225048b3ac696905b635c8a18abfe90ca11/knowledge-positions/research/ladybug/LESSONS-LEARNED-AND-APPLIED.md#L863).
+
+## 2026-12-28 — 0.7.0-rc.2: database_locked when two calls overlap
+
+- **Observed:** RC2 installed and reported ready, but the first ordinary client calls failed with `database_locked: another native owner holds this database`. The installer's single readiness call could not show this.
+- **Cause:** To avoid owning the database while idle, each MCP call opened the database for itself (`IdleMcp::call_tool`, from commit 7410bac7) and took an exclusive lock that does not wait (`Db::open`). Any call arriving during another was refused. Here the holder was a `lexical` search whose client had gone away; it was still running after more than 10 minutes. Alpha 1 kept one shared database open.
+- **Applied:** Commit [bf55732a](https://github.com/l00p3rl00p/barely-passable-ai-stuff/commit/bf55732a). Overlapping calls share the one open database, and the last call to finish closes it, so nothing is held while idle. A call that arrives during closing waits up to 2 seconds, then reports the lock. Do not delete the `.lock` file: it is not the fault, and removing it could let two owners write one database.
+- **Verified:** On the live MCP, two rounds of four simultaneous calls succeeded, and `resonance_search` ran its four branches.
+- **Still open:** A `lexical` search can outlive its client and run for many minutes. From the source, the background enrichment worker still opens the database separately, so calls may be refused while it runs; this has not been tested.
+- **Lesson:** Ready is not usable. Accept a release only after several clients call it at the same time, and check that before changing how a database is opened or owned.
