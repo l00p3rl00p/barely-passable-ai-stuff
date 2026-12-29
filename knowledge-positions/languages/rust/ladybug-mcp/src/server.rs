@@ -50,7 +50,7 @@ The answer's rows are those of the last statement.",
                 "Upkeep of a LadybugDB database, one Cypher statement per call; answers are kept short. CHECKPOINT; ANALYZE; \
 INSTALL fts / LOAD EXTENSION fts (also vector, json); CALL CREATE_FTS_INDEX('T','name',['prop']) / CALL DROP_FTS_INDEX('T','name'); \
 CALL CREATE_VECTOR_INDEX('T','name','prop', metric := 'cosine') / CALL DROP_VECTOR_INDEX('T','name'); CALL show_indexes() / show_tables() / table_info('T') / \
-stats_info('T') / storage_info('T') / db_version() / show_loaded_extensions() RETURN *; EXPORT DATABASE '/dir' (format=\"csv\") (the default, parquet, lacks some types); IMPORT DATABASE '/dir' into an empty database.",
+stats_info('T') / storage_info('T') / db_version() / show_loaded_extensions() RETURN *; EXPORT DATABASE '/dir' (parquet: the engine refuses column types parquet lacks, such as INT128); IMPORT DATABASE '/dir' into an empty database.",
                 false, true, true,
             ),
         };

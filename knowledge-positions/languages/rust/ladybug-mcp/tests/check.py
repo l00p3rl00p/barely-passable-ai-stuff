@@ -337,11 +337,12 @@ def upkeep():
                   "CALL db_version() RETURN *", "CALL show_loaded_extensions() RETURN *", "CALL DROP_VECTOR_INDEX('KnowledgeItem','kv')",
                   "CALL DROP_FTS_INDEX('KnowledgeItem','kt')"):
         ok("maintain", query)
-    # the engine's default export (parquet) has no INT128 (table P has one): its own error arrives, and CSV takes it
-    refused("maintain", f"EXPORT DATABASE '{TMP / 'parquet'}'", says="INT128")
-    ok("maintain", f"EXPORT DATABASE '{TMP / 'export'}' (format=\"csv\")")
-    assert (TMP / "export" / "schema.cypher").exists()
-
+    # the engine exports parquet only, which has no INT128 (table P has one): its own error arrives
+    refused("maintain", f"EXPORT DATABASE '{TMP / 'refused'}'", says="INT128")
+    ok("write", "DROP TABLE P")
+    ok("maintain", f"EXPORT DATABASE '{TMP / 'export'}'")
+    taken = over_stdio(TMP / "imported.lbdb", ("maintain", f"IMPORT DATABASE '{TMP / 'export'}'"), ("read", "MATCH (n:Copy) RETURN count(n) AS c"))
+    assert taken[-1]["structuredContent"]["rows"] == [{"c": 121}], taken
 
 def restart():
     global server
@@ -355,16 +356,23 @@ def restart():
     assert second.returncode != 0
 
 
-def stdio():
-    p = subprocess.Popen([BINARY, "--db-path", str(TMP / "stdio.lbdb"), "--stdio"], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
+def over_stdio(database, *calls):
+    """A server on stdin and stdout for these calls; their results."""
+    p = subprocess.Popen([BINARY, "--db-path", str(database), "--stdio"], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
+    results = []
     try:
-        p.stdin.write(message("tools/call", {"name": "read", "arguments": {"query": "RETURN $x AS x", "params": {"x": 5}}}) + b"\n")
-        p.stdin.flush()
-        assert json.loads(p.stdout.readline())["result"]["structuredContent"]["rows"] == [{"x": 5}]
+        for tool, query in calls:
+            p.stdin.write(message("tools/call", {"name": tool, "arguments": {"query": query}}) + b"\n")
+            p.stdin.flush()
+            results.append(json.loads(p.stdout.readline())["result"])
     finally:
         p.stdin.close()
         p.wait(30)
+    return results
 
+
+def stdio():
+    assert over_stdio(TMP / "stdio.lbdb", ("read", "RETURN 5 AS x"))[0]["structuredContent"]["rows"] == [{"x": 5}]
 
 def trace():
     global server
