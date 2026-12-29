@@ -3,10 +3,10 @@
 //! Arrow batches in memory become one line per record in the request; nothing is staged on disk.
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 
-use anyhow::{anyhow, Context, Result};
+use anyhow::{anyhow, ensure, Context, Result};
 use arrow_array::{cast::AsArray, Array};
 use base64::{engine::general_purpose::STANDARD, Engine};
-use jitk_knowledge_writer::{record::record, touch1, Completeness, Held, PublishError, Source, Store};
+use jitk_knowledge_writer::{record::record, Completeness, Held, PublishError, Source, Store};
 use jitk_storages::{self as storages, Session};
 use serde_json::{json, Map, Value};
 
@@ -124,85 +124,34 @@ impl Writer {
     fn fill(&mut self, fill: &[(&str, Map<String, Value>)]) -> std::result::Result<(), PublishError> {
         if fill.is_empty() { return Ok(()) }
         let (keep, spaced) = (self.list("/fill/keep")?, self.list("/fill/spaced")?);
-        let mut rows = vec![];
-        for (id, fields) in fill {
-            rows.push((*id, fields.iter().filter(|(k, _)| !keep.contains(k) && !spaced.contains(k)).collect(), "/fill/always"));
-            rows.push((*id, fields.iter().filter(|(k, _)| spaced.contains(k)).collect(), "/fill/untouched"));
-        }
-        self.update(rows)
-    }
-
-    /// Updates by id, many per call: each is a position, its new values and the entry's guard for them.
-    fn update(&mut self, rows: Vec<(&str, Vec<(&String, &Value)>, &str)>) -> std::result::Result<(), PublishError> {
         let (mut declared, mut updates, mut params, mut size) = (vec![], String::new(), Map::new(), 1024);
-        for (id, group, only) in rows.into_iter().filter(|r| !r.1.is_empty()) {
-            let bytes = group.iter().map(|(k, v)| 2 * k.len() + json!(v.to_string()).to_string().len() + 64).sum::<usize>() + 128;
-            if !declared.is_empty() && size + bytes > self.request_bytes {
-                let values = json!({"declared": std::mem::take(&mut declared).join(", "), "updates": std::mem::take(&mut updates), "params": std::mem::take(&mut params)});
-                self.step("fill", values)?;
-                size = 1024;
+        for (id, fields) in fill {
+            let groups = [
+                (fields.iter().filter(|(k, _)| !keep.contains(k) && !spaced.contains(k)).collect::<Vec<_>>(), "/fill/always"),
+                (fields.iter().filter(|(k, _)| spaced.contains(k)).collect(), "/fill/untouched")];
+            for (group, only) in groups.into_iter().filter(|g| !g.0.is_empty()) {
+                let bytes = group.iter().map(|(k, v)| 2 * k.len() + json!(v.to_string()).to_string().len() + 64).sum::<usize>() + 128;
+                if !declared.is_empty() && size + bytes > self.request_bytes {
+                    let values = json!({"declared": std::mem::take(&mut declared).join(", "), "updates": std::mem::take(&mut updates), "params": std::mem::take(&mut params)});
+                    self.step("fill", values)?;
+                    size = 1024;
+                }
+                size += bytes;
+                let mut set = vec![];
+                for (name, value) in group {
+                    let p = format!("v{}", declared.len());
+                    let kind = match value { Value::Bool(_) => "boolean", Value::Number(_) => "integer", Value::Array(_) => "vector", _ => "string" };
+                    let kind = self.text(&format!("/fill/types/{kind}"), json!({"size": value.as_array().map(Vec::len)}))?;
+                    declared.push(self.text("/fill/declare", json!({"param": p, "type": kind}))?);
+                    set.push(self.text("/fill/set", json!({"name": name, "param": p}))?);
+                    params.insert(p, value.clone());
+                }
+                let only = self.entry(only)?.clone();
+                updates += &self.text("/fill/update", json!({"set": set.join(", "), "id": json!(id).to_string(), "only": only}))?;
             }
-            size += bytes;
-            let mut set = vec![];
-            for (name, value) in group {
-                let p = format!("v{}", declared.len());
-                let kind = match value { Value::Bool(_) => "boolean", Value::Number(_) => "integer", Value::Array(_) => "vector", _ => "string" };
-                // A column whose type differs from its JSON kind's is named in the entry's types.
-                let typed = if self.statements.pointer(&format!("/fill/types/{name}")).is_some() { name.as_str() } else { kind };
-                let kind = self.text(&format!("/fill/types/{typed}"), json!({"size": value.as_array().map(Vec::len)}))?;
-                declared.push(self.text("/fill/declare", json!({"param": p, "type": kind}))?);
-                set.push(self.text("/fill/set", json!({"name": name, "param": p}))?);
-                params.insert(p, value.clone());
-            }
-            let only = self.entry(only)?.clone();
-            updates += &self.text("/fill/update", json!({"set": set.join(", "), "id": json!(id).to_string(), "only": only}))?;
         }
         if !declared.is_empty() { self.step("fill", json!({"declared": declared.join(", "), "updates": updates, "params": params}))?; }
         Ok(())
-    }
-
-    /// Touch 1 (`touch1::delta`) on the current positions of `scope` that have blanks, page by page, written
-    /// back where they are. With `originals` (source version to bytes), only on the positions of those versions.
-    /// A repeat writes nothing; after a stop, run it again.
-    pub fn enrich(&mut self, scope: &str, originals: &HashMap<String, Vec<u8>>, space: &str,
-                  embed: &mut dyn FnMut(&str) -> Result<Option<Vec<f32>>>) -> Result<Value> {
-        let failed = |e: PublishError| anyhow!("{e:?}");
-        let (pointers, keys, most) = (self.list("/enrich/text").map_err(failed)?, self.number("/limits/keys").map_err(failed)?, self.number("/enrich/page").map_err(failed)?);
-        let versions: Vec<&String> = originals.keys().collect();
-        // A stored version is the digest, with or without its algorithm's name.
-        let scopes: Vec<Value> = versions.chunks(keys.max(1)).map(|c| json!(c.iter().flat_map(|v| [v.to_string(), format!("sha256:{v}")]).collect::<Vec<_>>())).collect();
-        let (step, scopes) = if scopes.is_empty() { ("enrich/rows", vec![Value::Null]) } else { ("enrich/rowsOf", scopes) };
-        let (mut looked, mut written, mut filled, mut blank, mut seen) = (0, 0, BTreeMap::<String, u64>::new(), BTreeMap::<&str, u64>::new(), HashSet::new());
-        for versions in scopes {
-            let (mut after, mut page) = (String::new(), most);
-            loop {
-                let rows = match self.rows(step, json!({"scope": scope, "after": after, "limit": page, "versions": versions}), &["id"]) {
-                    Ok(rows) => rows,
-                    // More than one answer may hold: a smaller page. Reading again changes nothing.
-                    Err(_) if page > 1 => { page /= 2; continue }
-                    Err(e) => return Err(failed(e)),
-                };
-                let Some(last) = rows.last().and_then(|r| r["id"].as_str()) else { break };
-                after = last.to_string();
-                let mut deltas = vec![];
-                for row in &rows {
-                    let version = row["version"].as_str().unwrap_or("").trim_start_matches("sha256:");
-                    seen.insert(version.to_string());
-                    let d = touch1::delta(row, &pointers, originals.get(version).map(Vec::as_slice), space, embed)?;
-                    looked += 1;
-                    for why in d.blank { *blank.entry(why).or_insert(0) += 1 }
-                    for name in d.fields.keys() { *filled.entry(name.clone()).or_insert(0) += 1 }
-                    if !d.fields.is_empty() { deltas.push((row["id"].as_str().context("a row without an id")?.to_string(), d.fields)) }
-                }
-                self.update(deltas.iter().map(|(id, f)| (id.as_str(), f.iter().collect(), "/fill/always")).collect()).map_err(failed)?;
-                written += deltas.len();
-                eprintln!("looked_at={looked} written={written} calls={} after={after}", self.calls);
-                page = (page * 2).min(most);
-            }
-        }
-        let unmatched = originals.keys().filter(|v| !seen.contains(*v)).count();
-        Ok(json!({"looked_at": looked, "written": written, "filled": filled, "still_blank": blank,
-            "files_matching_no_row_with_blanks": unmatched, "calls": self.calls}))
     }
 
     /// Refuses, before anything is written, a value this storage has no place for: a store's loader may drop

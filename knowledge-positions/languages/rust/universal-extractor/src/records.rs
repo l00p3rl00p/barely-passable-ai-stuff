@@ -1,7 +1,7 @@
 //! Writing as KnowledgeItem records, for a storage whose list entry says so: the existing writer, with its own
 //! version handling. Nothing is mapped here.
 use jitk_knowledge_writer::Source;
-pub use jitk_omnigraph_writer::Writer;
+use jitk_omnigraph_writer::Writer;
 
 pub fn write(storage: &str, source: &Source) -> anyhow::Result<&'static str> {
     let mut store = Writer::open(storage)?;
