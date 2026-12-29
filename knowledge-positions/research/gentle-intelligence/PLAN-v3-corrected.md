@@ -320,10 +320,42 @@ Reuse the project's existing Guardian and its established baseline and verificat
 
 **Canonical Guardian reminder**
 
-> Run Guardian before and after writing code. Did the obstacle exist before your implementation? Does your proposed fix restore the human's original objective, or merely accommodate something you introduced? Remove the rocks before asking the human to change the flowers.
+> Run Guardian, the project's guardrail baseline and post-change verification mechanism, before and after writing code. Apply its Flower Garden of Rocks / Recursive Intent Subversion check. Did the obstacle exist before your implementation? Does your proposed fix restore the human's original objective, or merely accommodate something you introduced? Remove the rocks before asking the human to change the flowers.
 
 - Deliver the fixed reminder at existing observable pre-write and post-write code tool boundaries (PreToolUse and PostToolUse), where the installed host supports model-visible delivery. Match native code-writing tool identities or existing explicit workflow boundaries; do not infer writes from arbitrary shell commands or agent reasoning. If pre-write delivery cannot reach the intelligence before the write, report that limitation rather than claim a baseline was obtained.
 - Reuse the existing event identity and deduplication mechanism, once per write phase; coalesce with coincident scheduled messages without changing their wording, order or cadence. Do not add knowledge lookups, counter increments solely for the reminder, continuations, permission gates or a semantic evaluator.
 - Run the existing Guardian baseline before writing code and its verification after writing code. Apply the original human objective and the two Section 11 definitions when reviewing introduced constraints and proposed corrections. Challenge unjustified implementation, restore the intended outcome and preserve genuine external constraints and authorization boundaries. A passing deterministic scan alone does not establish intent alignment.
 - Discover the existing project's Guardian entry point rather than create or copy a replacement. The known original is [AgentFixes Guardian](https://github.com/l00p3rl00p/AgentFixes/blob/main/rules/guardrails/guardian.py); the current Scratchpad/QDocker location is not yet verified. Report missing Guardian or unsupported delivery honestly; do not invent a successful check or add a repair task to the hook.
 - Verify actual pre/post delivery and Guardian execution against a real code-writing action, duplicate callbacks, coincident scheduled reminders, non-writing actions and unsupported host boundaries. Preserve the existing campaign and Section 11 verbatim. Distinguish reminder delivery, Guardian execution and actual restoration of the human outcome; none proves the others. Runtime acceptance remains NOT RUN.
+### Guardian identity and execution contract
+
+**Guardian — Flower Garden of Rocks / Recursive Intent Subversion**
+
+**Proposed rule identifier:** `GR-AGENT-NO-SELF-INDUCED-CONSTRAINTS`.
+
+**What Guardian is:** The existing project guardrail verification mechanism, used to establish a real pre-change baseline and check the resulting implementation against governing requirements after changes. Its original executable is [AgentFixes rules/guardrails/guardian.py](https://github.com/l00p3rl00p/AgentFixes/blob/main/rules/guardrails/guardian.py), which scans repository files against configured signatures. Its complementary reasoning guidance is [Strategic Execution Guardrails — Anti Intent Subversion](https://github.com/l00p3rl00p/AgentFixes/blob/main/skills/strategic-execution-guardrails/SKILL.md). The scanner alone cannot evaluate semantic intent. Apply the following named check through the existing Guardian workflow and strategic execution guidance; do not claim the proposed identifier is already an implemented scanner signature.
+
+**Why:** Prevent agent-created implementation constraints from displacing the human's intended outcome, and prevent corrective work from preserving the original subversion. The flowers are the requirement. The rocks are not.
+
+**When and what to run:**
+
+1. Locate the project's existing Guardian entry point and applicable guardrail configuration. Run its documented baseline invocation before writing code. For the original AgentFixes executable, the invocation from its repository root is `python3 rules/guardrails/guardian.py`; it scans that repository, not an arbitrary consumer project. Use the actual consumer project's installed Guardian invocation when different. Do not bootstrap or substitute another scanner merely to obtain a pass.
+2. Recover the original human objective, authorized scope and accepted outcome. Record the baseline constraints and existing verification result. Apply the three questions below before introducing or preserving a constraint.
+3. Run the same applicable Guardian verification after writing code. Compare the change with the baseline, inspect the actual implementation and exercise the existing outcome acceptance checks. Apply the three questions again before proposing remediation, declaring a blocker or escalating a corrective decision. These are agent review responsibilities, not additional JITK hook triggers.
+
+| Diagnostic question | Required evidence |
+|---|---|
+| What did the human originally want? | Original instruction, accepted requirements and intended outcome. |
+| Did this obstacle exist before our implementation? | Baseline, source/configuration diff or native capability evidence identifying the origin and necessity of the constraint. |
+| Does the proposed fix restore the original objective or accommodate our implementation? | Actual change and outcome-level verification against the original requirements, not merely a passing local implementation test. |
+
+**Disposition:**
+
+- PASS: Demonstrate that introduced constraints are necessary or explicitly authorized, the original outcome remains governing, and applicable post-change checks verify the intended outcome. Preserve legitimate external constraints and intentionally accepted MVP scope.
+- FAIL — Flower Garden of Rocks: Claim completion despite an implementation-induced material failure of the intended outcome. Reject completion, remove unjustified constraints and verify the original outcome.
+- FAIL — Recursive Intent Subversion: Treat an agent-created obstruction as an external constraint, preserve it in proposed fixes or escalate its consequences without acknowledging the displaced objective. Reject that corrective path, challenge the obstruction's necessity, remove it within authorized scope and continue execution. Escalate only genuine unresolved human decisions or authorization boundaries.
+- UNVERIFIED: Report missing Guardian, missing baseline, unsupported delivery or insufficient outcome evidence. Do not fabricate a pass or convert the reminder into a JITK permission gate.
+
+**Discriminating example:** If the human authorizes an existing RCMP or a stateless native-library MCP, absence of a vendor Rust MCP is a genuine initial condition. Introducing inferior custom functionality and then asking the human to accept reduced capabilities is not. Reject fixes that preserve unnecessary custom functionality; use the authorized native-capability path and verify the requested outcome. Do not presume all custom code is unjustified without checking necessity.
+
+**Knowledge delivery:** Make this named Guardian contract available through the existing project skill/Guardian documentation and reference it from the pre/post reminder. Reuse existing context delivery; do not add an automatic lookup or evaluator. The reminder must identify Guardian as the project's guardrail baseline and post-change verification mechanism so an intelligence unfamiliar with the name can locate and apply it. Verify actual access to the applicable Guardian instructions and invocation, not merely delivery of the word Guardian.
