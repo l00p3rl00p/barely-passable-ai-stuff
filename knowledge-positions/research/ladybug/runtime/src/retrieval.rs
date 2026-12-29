@@ -102,7 +102,7 @@ impl Provider {
         for (key,value) in &self.headers { request=request.header(key.as_str(),value.as_str()); }
         // Do not expose credentials or the endpoint in errors. The upstream response itself
         // is retained for tool calls; network failures are explicitly not successful reads.
-        let response=request.send_json(message).map_err(|_|format!("{} MCP {method}: transport failed; verify its configured connection",self.name))?;
+        let response=request.send_json(message).map_err(|e|format!("{} MCP {method}: transport failed: {e}; verify its configured connection",self.name))?;
         if !response.status().is_success() {return Err(format!("{} MCP {method}: HTTP {}",self.name,response.status().as_u16()));}
         let sse=response.body().mime_type()==Some("text/event-stream");
         let raw=response.into_body().into_with_config().limit(32*1024*1024).read_to_string().map_err(|_|format!("{} MCP {method}: unreadable or oversized response",self.name))?;

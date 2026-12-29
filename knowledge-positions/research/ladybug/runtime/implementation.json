@@ -3,6 +3,6 @@
   "implementation_version": "0.7.0-rc.2",
   "implementation_language": "Rust",
   "destination": "ladybug",
-  "native_destination": "lbug==0.23.1",
+  "native_destination": "lbug",
   "conformance": {"status": "in_progress", "evidence": "README.md"}
 }

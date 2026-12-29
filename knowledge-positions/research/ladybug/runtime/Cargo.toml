@@ -18,7 +18,7 @@ tracing-opentelemetry = { version = "0.34.0", default-features = false }
 opentelemetry = { version = "0.33", default-features = false, features = ["trace"] }
 opentelemetry_sdk = { version = "0.33", default-features = false, features = ["trace"] }
 # Newest released lbug (user rule: always the newest version; no exact pins).
-lbug = "0.23.1"
+lbug = "0.24.1"
 # float_roundtrip: exported vector values re-import bit-exact (values_sha256 is checked on import).
 serde_json = { version = "1.0.157", features = ["preserve_order", "float_roundtrip"] }
 serde = "1.0.230"

@@ -95,7 +95,7 @@ pub fn identity() -> J {
     json!({"framework_id": "jitk-kp-sdf", "sdf_version": SDF_VERSION, "spec_revision": SPEC_REVISION, "record_contract": "ukc/1",
         "implementation_id": "l00p3rl00p/barely-passable-ai-stuff/knowledge-positions/research/ladybug/runtime",
         "implementation_version": VERSION, "implementation_language": "Rust", "destination": DEST,
-        "runtime_dependencies": {"native_destination": "lbug==0.23.1 (same storage engine as ladybug==0.23.1)", "python": false},
+        "runtime_dependencies": {"native_destination": format!("lbug=={}", lbug::VERSION), "python": false},
         "conformance": {"status": "in_progress", "evidence": "see runtime/README.md; Phase 1 not established"}})
 }
 

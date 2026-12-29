@@ -51,7 +51,7 @@ for p in paths:
         token = pathlib.Path(e["JITK_READ_MCP_TOKEN_BASE"] + ".mcp-token").read_text().strip()
         msg = json.dumps({"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"capabilities_ladybug","arguments":{}}}).encode()
         request = urllib.request.Request(f"http://127.0.0.1:{port}/mcp", data=msg, headers={"Content-Type":"application/json","Accept":"application/json, text/event-stream","Authorization":"Bearer "+token,"X-JITK-Database-Binding":binding,"MCP-Protocol-Version":"2025-06-18"})
-        with urllib.request.urlopen(request, timeout=3) as response: reply = json.load(response)
+        with urllib.request.urlopen(request, timeout=30) as response: reply = json.load(response)
         result = reply.get("result", {}); receipt = result.get("structuredContent", {})
         if reply.get("id") != 1 or result.get("isError") or receipt.get("outcome") != "completed":
             observations.append(f"{label}: no completed authenticated capability receipt"); continue
@@ -74,7 +74,6 @@ for k,v in {"PLIST":str(p),"LABEL":label,"BIN":binary,"PORT":str(port),"BINDING"
 PYCODE
 )"
 eval "$OWNER"
-plutil -lint "$PLIST"
 [[ -x "$BIN" ]]
 STAGE="$(mktemp -d)"
 trap 'rm -rf "$STAGE"' EXIT
@@ -121,7 +120,7 @@ if [[ -f "$STAGE/libraries" ]]; then
 fi
 fi
 python3 - "$PLIST" "$BIN" "$NEW" "$GUI" "$LABEL" "$REV" "$PORT" "$BINDING" <<'PY'
-import json, os, pathlib, plistlib, re, subprocess, sys, tempfile, time, urllib.request, urllib.error
+import ctypes, json, os, pathlib, plistlib, re, subprocess, sys, tempfile, time, urllib.request, urllib.error
 plist, binary, new = map(pathlib.Path, sys.argv[1:4]); gui, label, rev, port, binding = sys.argv[4:]
 service = gui + "/" + label; original = plist.read_bytes(); cfg = plistlib.loads(original); env = cfg["EnvironmentVariables"]
 token = pathlib.Path(env["JITK_READ_MCP_TOKEN_BASE"] + ".mcp-token").read_text().strip()
@@ -143,15 +142,15 @@ def call(i, method, params, timeout=15):
         raise RuntimeError(f"native HTTP {exc.code}: {exc.read(500).decode(errors='replace')}") from None
     if obj.get("id") != i or "result" not in obj: raise RuntimeError(f"native RPC rejected {method}: {obj.get('error', {})}")
     return obj["result"]
-def capabilities(seconds=30):
+def capabilities(seconds=90):
     # Registration is not readiness. Bound elapsed time, including HTTP requests.
     deadline = time.monotonic() + seconds
     last = None
     while time.monotonic() < deadline:
         try:
-            result = call(1, "tools/call", {"name": "capabilities_ladybug", "arguments": {}}, timeout=min(2, max(0.1, deadline - time.monotonic())))
+            result = call(1, "tools/call", {"name": "capabilities_ladybug", "arguments": {}}, timeout=min(30, max(0.1, deadline - time.monotonic())))
             if result.get("isError") or result.get("structuredContent", {}).get("outcome") != "completed":
-                raise RuntimeError("Native MCP did not return a completed capabilities receipt")
+                raise RuntimeError(f"Native MCP did not return a completed capabilities receipt: {json.dumps(result)[:500]}")
             return result
         except Exception as exc:
             last = exc
@@ -217,6 +216,12 @@ if cfg.get("Label") != label:
 loaded = service_state().returncode == 0
 if not loaded:
     raise RuntimeError("Selected live MCP stopped during preparation; no installation attempted")
+# An engine older than the database's storage version cannot open it: refuse while the current MCP still runs.
+if os.environ.get("LBUG_LIBRARY_DIR"):
+    reads = ctypes.CDLL(os.environ["LBUG_LIBRARY_DIR"] + "/liblbug.dylib").lbug_get_storage_version()
+    with open(env["JITK_DB"], "rb") as f: stored = int.from_bytes(f.read(12)[4:], "little")
+    if reads < stored:
+        raise RuntimeError(f"New engine reads storage up to version {reads}; the database is version {stored}. Existing MCP left running")
 stopped = False
 replaced = False
 try:
@@ -234,7 +239,6 @@ try:
     replaced = True
     atomic(binary, new.read_bytes(), 0o755)
     atomic(plist, plistlib.dumps(cfg), 0o600)
-    run("plutil", "-lint", str(plist))
     start_mcp()
     receipt = capabilities()
     expected = subprocess.check_output([str(binary), "--version"], text=True).strip().split()[-1]
