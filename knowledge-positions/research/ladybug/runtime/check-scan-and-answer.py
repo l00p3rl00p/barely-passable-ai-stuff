@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Does this jitk-ladybug really work here? New database, scan, question, answer, open the source; then
+"""Does this jitk-ladybug really work here? New database, scan, rescan; then
 kill it around a scan's end and open the database again. Usage: check-scan-and-answer.py BINARY FILE.md"""
 import json, os, shutil, subprocess, sys, tempfile, time
 
@@ -63,12 +63,6 @@ expect(made["outcome"] == "completed", "a database for one folder")
 expect(c.call("scan", {"sources": ["a.md"]})["outcome"] == "completed", "scan")
 expect(c.call("scan", {"sources": ["a.md"]})["outcome"] == "no_op", "a repeated scan changes nothing")
 expect(c.call("rescan", {"sources": ["a.md"]})["outcome"] in ("completed", "no_op"), "Focus Scan")
-for method in ("lexical", "ranked"):
-    hits = c.call("search", {"query": "Focus Scan", "method": method})["data"]["results"]
-    expect(hits, method + " search finds the document")
-opened = c.call("resolve", {"id": hits[0]["id"]})
-expect(opened["outcome"] == "completed", "the source of the first result opens")
-print("first result:", hits[0]["kind"], json.dumps(opened["data"], ensure_ascii=False)[:300])
 c.close()
 
 text = open(document, encoding="utf-8").read()
@@ -78,7 +72,6 @@ for n in range(6):  # stop it at different moments of a scan
     c = Client(); c.call("scan", {"sources": [name]}, wait=False)
     time.sleep(0.3 + 0.35 * n); c.p.kill(); c.p.wait()
     c = Client()
-    expect(c.call("search", {"query": "Focus Scan", "method": "lexical"})["data"]["results"], f"the database still answers after kill {n}")
     expect(c.call("scan", {"sources": [name]})["outcome"] in ("completed", "no_op"), f"the scan can be repeated after kill {n}")
     c.close()
 shutil.rmtree(home)

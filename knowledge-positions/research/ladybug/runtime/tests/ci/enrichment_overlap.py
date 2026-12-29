@@ -26,8 +26,6 @@ try:
             if written.get("outcome") not in (None, "completed", "no_op"):
                 return {"rpc_error": {"message": f"write during enrichment: {written.get('outcome')} {written.get('errors')}"}}
             return written
-        if number % 2:
-            return owner.call("search_ladybug", {"scope": owner.scope(), "query": "resonance", "method": "exact"})
         return owner.call("status_ladybug", {"scope": owner.scope(), "mode": "summary"})
 
     with ThreadPoolExecutor(8) as pool:

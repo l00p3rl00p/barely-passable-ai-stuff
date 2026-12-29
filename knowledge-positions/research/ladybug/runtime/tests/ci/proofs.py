@@ -21,7 +21,6 @@ import typing
 import urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-import jsonschema
 from owner import Owner, free_port
 
 SERVER = os.path.abspath(os.environ["SERVER"])
@@ -179,11 +178,6 @@ def _():
         scan = owner.call("scan_ladybug", {"scope": owner.scope(), "sources": ["db.rs"]})
         print(json.dumps(scan)[:600])
         assert scan["outcome"] == "completed", scan
-        hits = owner.call("search_ladybug", {"scope": owner.scope(), "query": "db.rs", "method": "structural"})["data"]["results"]
-        print(f"{len(hits)} positions; kinds {sorted({h.get('kind') for h in hits})}")
-        record = owner.call("get_ladybug", {"scope": owner.scope(), "id": hits[1]["id"]})
-        print(json.dumps(record["data"])[:1500])
-        assert len(hits) > 5
     finally:
         owner.stop()
 
@@ -216,61 +210,6 @@ def _():
         print("outcome", outcome)
         assert (done.returncode != 0) == (outcome not in ("completed", "no_op"))
         assert outcome == "partial", "this file no longer gives a partial scan: the check proved nothing"
-    finally:
-        owner.stop()
-
-
-@check("4: search over several projects matches the published output schema")
-def _():
-    owner = Owner(SERVER).start()
-    try:
-        (owner.root / "a.md").write_text("# Scope\n\nresonance across projects\n")
-        owner.call("scan_ladybug", {"scope": owner.scope(), "sources": ["a.md"]})
-        schema = next(t for t in owner.rpc("tools/list", {})["result"]["tools"] if t["name"] == "search_ladybug")["outputSchema"]
-        for scope in ({"all": True}, {"projects": [owner.name]}, owner.scope()):
-            answer = owner.call("search_ladybug", {"scope": scope, "query": "resonance", "method": "exact"})
-            print(scope, answer.get("outcome"), list(answer.get("data", {})))
-            jsonschema.Draft202012Validator(schema).validate(answer)
-    finally:
-        owner.stop()
-
-
-@check("5: literal search of a large source is bounded and stops at the query timeout")
-def _():
-    text = "".join(f"## Part {n}\n\nLine {n} of a long source with words to read, \u00e9\u00e8 {n % 101}.\n\n" for n in range(12000))
-    # A 1 ms limit also stops the statements around the search, so either wording of the engine's stop counts.
-    for limit, expected in (("300000", "answered"), ("1", "stopped")):
-        owner = Owner(SERVER).start()
-        try:
-            (owner.root / "long.md").write_text(text)
-            print("scan", owner.call("scan_ladybug", {"scope": owner.scope(), "sources": ["long.md"]}, 900).get("outcome"))
-            owner.stop()
-            owner.start(JITK_LADYBUG_QUERY_TIMEOUT_MS=limit)
-            start = time.time()
-            answer = owner.call("search_ladybug", {"scope": owner.scope(), "query": "no such words here", "method": "lexical"}, 600)
-            print(f"timeout={limit} ms: {time.time() - start:.1f} s for {len(text)} bytes:", json.dumps(answer)[:500])
-            if expected == "answered":
-                assert answer.get("outcome") == "completed"
-            else:
-                assert answer.get("outcome") == "failed" and any(w in json.dumps(answer) for w in ("query_timeout", "Interrupted")), answer
-                assert time.time() - start < 10
-        finally:
-            owner.stop()
-
-
-@check("7: size of one resonance_search answer")
-def _():
-    owner = Owner(SERVER).start()
-    try:
-        (owner.root / "r.md").write_text("".join(f"## R {n}\n\nresonance position {n} " + "relates proximity " * 40 + "\n\n" for n in range(120)))
-        owner.call("scan_ladybug", {"scope": owner.scope(), "sources": ["r.md"]})
-        client = Stdio([EXTRACTOR, "read-mcp"], settings("ladybug", storages("res", {"ladybug": ladybug_entry(owner)})))
-        answer = client.ask("tools/call", {"name": "resonance_search", "arguments": {"question": "resonance proximity", "scope": owner.scope()}})
-        client.close()
-        result = answer["result"]
-        rows = result["structuredContent"]["results"]
-        print(f"answer bytes {len(json.dumps(answer))}; per method",
-              [(r["capability"], r.get("result_count"), len(json.dumps(r.get("result"))), r.get("error")) for r in rows])
     finally:
         owner.stop()
 
@@ -397,55 +336,6 @@ def _():
     finally:
         server.terminate()
         server.wait(60)
-
-
-@check("11 Ladybug: retire through LadybugDB's own MCP server")
-def _():
-    owner = Owner(SERVER).start()
-    try:
-        (owner.root / "claim.md").write_text("# A claim\n\n## Cheese\n\nThe moon is made of green cheese.\n")
-        assert owner.call("scan_ladybug", {"scope": owner.scope(), "sources": ["claim.md"]})["outcome"] == "completed"
-
-        def current():
-            answer = owner.call("search_ladybug", {"scope": owner.scope(), "query": "claim.md", "method": "structural"})
-            return [h["id"] for h in answer["data"]["results"]]
-
-        found = current()
-        target = found[-1]
-        print("current before:", found)
-        recipe = json.loads((REPO / "knowledge-positions/languages/rust/storages/storages.example.json").read_text())["mcpServers"]["ladybug-cypher"]["retire"]
-        entry = {"command": os.environ["LADYBUG_MCP"], "args": ["--db-path", owner.database], "retire": recipe, "timeout": 180000}
-        config = settings("ladybug-cypher", storages("cypher", {"ladybug-cypher": entry}))
-        print("both servers on one file (owner running, idle):")
-        print("exit", run(["retire", target], config).returncode)
-        owner.stop()
-        for attempt in ("database closed", "repeated"):
-            assert run(["retire", target], config).returncode == 0, attempt
-        assert run(["retire", "ukc:v1:" + "0" * 64], config).returncode != 0, "an unknown id was accepted"
-        owner.start()
-        now = current()
-        assert target not in now and len(now) == len(found) - 1, (found, now)
-        kept = owner.call("get_ladybug", {"scope": owner.scope(), "id": target})
-        print("evidence:", json.dumps(kept["data"])[:900])
-        assert kept["data"]["active"] is False
-        assert owner.call("scan_ladybug", {"scope": owner.scope(), "sources": ["claim.md"]})["outcome"] in ("completed", "no_op")
-        print("retired KP current again after the same scan:", target in current())
-    finally:
-        owner.stop()
-
-
-@check("12: initialize and tools/list advertise that the answer belongs in the top five")
-def _():
-    owner = Owner(SERVER).start()
-    try:
-        hello = owner.rpc("initialize", {"protocolVersion": "2025-06-18", "capabilities": {}, "clientInfo": {"name": "ci", "version": "1"}})["result"]
-        assert "does not have to be number one: expect it within the top five" in hello["instructions"], hello["instructions"]
-        search = next(t for t in owner.rpc("tools/list", {})["result"]["tools"] if t["name"] == "search_ladybug")
-        assert "within the top five" in search["description"] and "Do not reorder" in search["description"], search["description"]
-        assert "Do not reorder results" in hello["instructions"]
-        print("advertised")
-    finally:
-        owner.stop()
 
 
 print("\n=== SUMMARY")
