@@ -151,6 +151,7 @@ pub(crate) fn admit_one(db: &Db, key: &str, raw: &[u8], reference: Option<&str>)
     let tx=db.begin()?;
     let live = live_accepted(&tx, key)?;
     let kept = replace(&tx, key, &version, &native_id)?;
+    tracing::trace!(phase="write", source_key=key, kp_payload=?source.position);
     tx.insert(std::slice::from_ref(&source), &kept)?;
     restore(&tx, &source, &kept)?;
     // A changed source: its earlier version stops being current in this same transaction.
