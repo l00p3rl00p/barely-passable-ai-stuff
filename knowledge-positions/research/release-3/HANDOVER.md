@@ -83,6 +83,14 @@ is old. `research/omnigraph/graph.policy.yaml` is a different policy from the li
 
 ## Log
 
+- 2026-12-29, 13:17 UTC: DECIDED BY THE OWNER, replacing the `ladybug-mcp` question in the entries below.
+  Ladybug gets a real MCP application in Rust: stateless, to the newest MCP specification (2026-07-28), tools
+  read, write and maintain, using the full power of Ladybug's own Rust library (`lbug`). The Python
+  `mcp-server-ladybug` is the blueprint. Nothing storage-based is attached to our code, and nothing of JITK is in
+  the MCP. It is built in place in `languages/rust/ladybug-mcp` by agent:r3-lbmcp (`cmt-r3-06-13`,
+  `cmt-r3-lbmcp-01` onward; unfinished work on `wip-r3-lbmcp`). Then Ladybug becomes a storage-list entry.
+  - Do not ask the owner about this again. Still open: the two older live groups (`cmt-r3-rescan-05`).
+
 - 2026-12-29, about 12:05 UTC: RESONANCE, PARTIAL. Throwaway stores on the Mac, same 236 ids, queries only.
   - Ladybug: overlap, jaccard and tversky run as plain Cypher. Both stores: cosine over the KPs found, and a
     one to two hop walk from them, return the same KPs in both.
