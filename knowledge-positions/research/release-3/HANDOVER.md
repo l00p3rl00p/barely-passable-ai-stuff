@@ -22,7 +22,7 @@ least custom code, shown by running the wire on Ladybug and OmniGraph with live 
 | Ladybug MCP in Rust | DONE, checked on this Mac (15 of 15) and in CI. Not installed | `languages/rust/ladybug-mcp`, 1a34f6cc |
 | One emit, same KPs and vectors in both stores | Shown on throwaway stores with the old Ladybug writer | log below |
 | Rule: separation of work | In the SDF | `SDF/README.md`, "Separation of work"; ee7c88b0 |
-| General Touch 1 (agent:r3-touch1) | HALF DONE. Taking the store parts out; rule and version decide, not the touch number | `wip-r3-touch1`, `TOUCH-1.md`, board `cmt-r3-touch1-*` |
+| General Touch 1 (agent:r3-touch1) | HALF DONE, never run. The program does not compile yet: `universal-extractor/src/main.rs:68`, fix in `TOUCH-1.md`. Rule and version decide, not the touch number | `wip-r3-touch1`, `TOUCH-1.md`, board `cmt-r3-touch1-*` |
 | Library to reach many databases (agent:r3-writerlib) | Stopped early; see how far it got | `TOUCH-1-WRITER.md` if present, `cmt-r3-writerlib-01` |
 | Ladybug by settings (agent:r3-lbstore) | HALF DONE, just begun. JITK cannot write to Ladybug by settings yet | `wip-r3-lbstore`, `cmt-r3-lbstore-*` |
 | OmniGraph companion MCP for upkeep | NOT STARTED | goes in `research/omnigraph/` |
