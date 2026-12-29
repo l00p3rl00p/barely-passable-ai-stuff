@@ -94,4 +94,11 @@ graph, server = new_graph("refuse", lacking)
 message = scan(graph, "new", docs[1], expect_ok=False)
 assert "nothing written" in message and "native_seq" in message and "vector_model2vec_256_status" in message, message
 assert not export(graph, server)[0]
+print("== a wrong place for the rows in the storage list")
+graph, server = new_graph("wrongrows", schema)
+bad = json.loads((graph / "new.json").read_text()); bad["mcpServers"]["og"]["write"]["statements"]["answer"]["rows"] = "/structuredContent/nothing"
+(graph / "new.json").write_text(json.dumps(bad))
+message = scan(graph, "new", docs[1], expect_ok=False)
+assert "no list of rows at /structuredContent/nothing" in message, message
+assert not export(graph, server)[0]
 print("PASS: scan reaches the store through the entry point; same entries, links and vectors; same refusal")
