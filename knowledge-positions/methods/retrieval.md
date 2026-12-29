@@ -33,6 +33,9 @@ Verify against [OPS-04](../conformance/requirements.md).
 
 This decision applies to the default hybrid method, not to explicit individual operations or deliberate caller-directed Combinatrix composition. It supersedes the general recommendation against compulsory method execution **for the aggressive hybrid default only**.
 
+**Algorithm optimization — 2026-12-29.** Optimize each algorithm for its own knowledge contribution, not for fewer hits or agreement. A rare lexical phrase or identifier can locate important nearby knowledge even when its words are unrelated to the intended subject. Measure direct, neighboring and unexpected usefulness independently, and measure whether another algorithm already supplied equivalent evidence. Test complementary contributions before proposing replacement or removal; do not change the aggressive default merely because raw counts overlap or differ. See the [RC2 retrieval calibration pilot](../research/ladybug/COMPOSITE-DISCOVERY-ACCEPTANCE.md#2026-12-29-rc2-retrieval-calibration-pilot).
+
+
 
 Combinatrix names the established JITK principle of composing independently callable capabilities and algorithms into reusable, outcome-directed computational methods. It is not a new storage engine, mandatory search pipeline, exposure protocol or replacement for individual native operations. The knowledge position and its evidence remain the common basis for composition.
 
