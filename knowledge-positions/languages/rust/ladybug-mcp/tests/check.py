@@ -1,5 +1,15 @@
 """Real processes, a disposable database, MCP 2026-07-28 over HTTP and stdio. Usage: check.py BINARY"""
-import gzip, json, os, signal, socket, subprocess, sys, tempfile, time, urllib.error, urllib.request
+import gzip
+import json
+import os
+import signal
+import socket
+import subprocess
+import sys
+import tempfile
+import time
+import urllib.error
+import urllib.request
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
@@ -16,7 +26,8 @@ SLOW_WRITE = SLOW + "WITH a, b WHERE a*b < 0 CREATE (:W {id: CAST(a AS STRING)})
 
 
 def start(*extra, log="server.log"):
-    p = subprocess.Popen([BINARY, "--db-path", str(DB), "--port", str(PORT), *extra], stderr=open(TMP / log, "a"))
+    with open(TMP / log, "a") as errors:  # the child keeps its own copy of the handle
+        p = subprocess.Popen([BINARY, "--db-path", str(DB), "--port", str(PORT), *extra], stderr=errors)
     for _ in range(600):
         try:
             rpc("server/discover", {})
@@ -118,7 +129,7 @@ def check(name, fn):
     try:
         fn()
         RESULTS.append((name, "PASS"))
-    except Exception as e:  # report every finding, not only the first
+    except Exception as e:  # noqa: BLE001 - report every finding, not only the first
         RESULTS.append((name, f"FAIL {type(e).__name__}: {str(e)[:900]}"))
     print(f"{RESULTS[-1]} {time.time() - began:.1f}s", flush=True)
 
@@ -138,8 +149,13 @@ def protocol():
     print(json.dumps(listed["tools"], indent=1))
 
 
+def page_lines():
+    with gzip.open(HERE / "page-write.jsonl.gz", "rt") as page_file:
+        return [json.loads(line)["query"] for line in page_file]
+
+
 def page():
-    lines = [json.loads(line)["query"] for line in gzip.open(HERE / "page-write.jsonl.gz", "rt").read().splitlines()]
+    lines = page_lines()
     done = []
 
     def reads():
@@ -162,21 +178,25 @@ def page():
     assert count("KnowledgeItem") == 121 and rows("MATCH ()-[r:Relationship]->() RETURN count(r) AS c")[0]["c"] == 120
 
 
+def from_row(fields):
+    return ", ".join(f"`{k}`: r.`{k}`" for k in fields)
+
+
 def page_through_params():
     """The same records again, now as $rows: every value must come back equal."""
-    strip = lambda n: {k: v for k, v in n.items() if not k.startswith("_") and v is not None}
+    def strip(n):
+        return {k: v for k, v in n.items() if not k.startswith("_") and v is not None}
+
     items = [strip(r["n"]) for r in rows("MATCH (n:KnowledgeItem) RETURN n ORDER BY n.id", max_chars=10**8)]
     links = [{"a": r["a"], "b": r["b"], **strip(r["r"])} for r in rows("MATCH (a)-[r:Relationship]->(b) RETURN a.id AS a, b.id AS b, r ORDER BY a, b, r.relation", max_chars=10**8)]
     assert len(items) == 121 and len(links) == 120 and len({frozenset(i) for i in items}) > 1, "rows that lack fields"
-    with gzip.open(HERE / "page-write.jsonl.gz", "rt") as page:
-        node, link = (json.loads(page.readline())["query"] for _ in range(2))
+    node, link = page_lines()[:2]
     ok("write", node.replace("KnowledgeItem", "Copy", 1))
     ok("write", link.replace("Relationship(FROM KnowledgeItem TO KnowledgeItem", "CopyLink(FROM Copy TO Copy"))
     fields = sorted({k for i in items for k in i})
-    ok("write", "UNWIND $rows AS r CREATE (:Copy {%s})" % ", ".join(f"`{k}`: r.`{k}`" for k in fields), params={"rows": items})
+    ok("write", f"UNWIND $rows AS r CREATE (:Copy {{{from_row(fields)}}})", params={"rows": items})
     fields = sorted({k for i in links for k in i} - {"a", "b"})
-    ok("write", "UNWIND $rows AS r MATCH (a:Copy {id: r.a}), (b:Copy {id: r.b}) CREATE (a)-[:CopyLink {%s}]->(b)" % ", ".join(f"`{k}`: r.`{k}`" for k in fields),
-       params={"rows": links})
+    ok("write", f"UNWIND $rows AS r MATCH (a:Copy {{id: r.a}}), (b:Copy {{id: r.b}}) CREATE (a)-[:CopyLink {{{from_row(fields)}}}]->(b)", params={"rows": links})
     again = [strip(r["n"]) for r in rows("MATCH (n:Copy) RETURN n ORDER BY n.id", max_chars=10**8)]
     links_again = [{"a": r["a"], "b": r["b"], **strip(r["r"])} for r in rows("MATCH (a)-[r:CopyLink]->(b) RETURN a.id AS a, b.id AS b, r ORDER BY a, b, r.relation", max_chars=10**8)]
     assert again == items and links_again == links
@@ -323,7 +343,7 @@ def restart():
         stop(server, how)
         server = start()
         assert rows(f"MATCH (n:W {{id:'before-{int(how)}'}}) RETURN n.id"), how
-    second = subprocess.run([BINARY, "--db-path", str(DB), "--port", str(PORT + 1)], capture_output=True, text=True, timeout=60)
+    second = subprocess.run([BINARY, "--db-path", str(DB), "--port", str(PORT + 1)], check=False, capture_output=True, text=True, timeout=60)
     print("a second process on the same file:", second.returncode, second.stderr[-200:])
     assert second.returncode != 0
 
