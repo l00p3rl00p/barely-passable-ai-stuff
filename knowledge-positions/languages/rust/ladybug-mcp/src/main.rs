@@ -77,9 +77,8 @@ impl ServerHandler for Server {
         // What MCP and HTTP say about the caller. Other headers are never recorded: they carry tokens.
         let agent = context.extensions.get::<axum::http::request::Parts>()
             .and_then(|p| p.headers.get("user-agent")).and_then(|v| v.to_str().ok()).unwrap_or("").to_owned();
-        let client = context.meta.get("io.modelcontextprotocol/clientInfo").map(Value::to_string)
-            .or_else(|| context.peer.peer_info().and_then(|i| serde_json::to_value(&*i).ok()).map(|i| i["clientInfo"].to_string()))
-            .unwrap_or_default();
+        // Only what this request says: in stateless HTTP the library's peer info is a placeholder.
+        let client = context.meta.get("io.modelcontextprotocol/clientInfo").map(Value::to_string).unwrap_or_default();
         let started = std::time::Instant::now();
         let (db, max_rows, max_chars, sent) = (self.db.clone(), self.max_rows, self.max_chars, query.clone());
         let status_only = tool == "maintain";
