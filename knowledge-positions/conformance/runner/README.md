@@ -77,7 +77,7 @@ Negative controls were run on 2026-12-09 on scratch copies, not committed:
 | Output: export/import verification | report `export_import` and its checks | done |
 | Req-40: expected IDs, hash input bytes, blobs, relations | `fixture.json` `expected` | done |
 | Req-40: encoder outputs | encoder input hashes and vector metadata in the report | **partial**: not frozen in fixtures; no vector values |
-| Req-40: test reports under `conformance/` | `reports/ladybug-rust/2026-12-09-f694b47.json` | done |
+| Req-40: test reports under `conformance/` | `reports/ladybug-rust/2026-12-09-f694b47.json`, in git at `ba1977e7`, removed 2026-12-29 | done then |
 | Req-40: a future language runs the same fixtures | adapter design | **not shown**: only one target has run |
 
 **How the expectations were made.**

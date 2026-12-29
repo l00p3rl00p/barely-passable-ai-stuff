@@ -1,5 +1,7 @@
 # Ladybug Rust runtime: Phase 1 conformance matrix
 
+The recorded outputs cited below (`tests/evidence/`, `conformance/reports/`) were removed on 2026-12-29. Read them in git at `ba1977e7`.
+
 **Outcome: Phase 1 is NOT established.** This matrix counts a requirement as verified only when stamped
 evidence at **f694b47** proves it; the evidence was stamped by `tests/evidence.sh` and committed in
 ce6adae. Reading code alone is not proof; such rows say **code-only**. If a row cannot point to
