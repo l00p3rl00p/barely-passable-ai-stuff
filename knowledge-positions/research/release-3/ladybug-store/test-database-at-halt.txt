@@ -1,0 +1,4 @@
+[{'id': 0, 'name': 'Probe', 'type': 'NODE', 'database name': 'main(graph)', 'comment': ''}, {'id': 1, 'name': 'KnowledgeItem', 'type': 'NODE', 'database name': 'main(graph)', 'comment': ''}, {'id': 3, 'name': 'LocationMethod', 'type': 'NODE', 'database name': 'main(graph)', 'comment': ''}, {'id': 2, 'name': 'EnrichmentCluster', 'type': 'NODE', 'database name': 'main(graph)', 'comment': ''}, {'id': 5, 'name': 'Relationship', 'type': 'REL', 'database name': 'main(graph)', 'comment': ''}, {'id': 7, 'name': 'InEnrichmentCluster', 'type': 'REL', 'database name': 'main(graph)', 'comment': ''}, {'id': 8, 'name': 'NativeOutput', 'type': 'NODE', 'database name': 'main(graph)', 'comment': ''}]
+KnowledgeItem [{'n': 0}]
+NativeOutput [{'n': 0}]
+Probe [{'n': 1}]
