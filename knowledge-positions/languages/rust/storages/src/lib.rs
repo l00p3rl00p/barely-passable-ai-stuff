@@ -53,6 +53,28 @@ pub struct Storage {
     #[serde(default)]
     pub read_tools: Vec<String>,
     pub write: Option<Write>,
+    pub retire: Option<Retire>,
+}
+
+/// How to retire one position (logical retirement, never deletion; see core/lifecycle.md): a tool of the
+/// store with its arguments, in the store's own language. `$id` as a whole string is the id as a value
+/// (a query parameter); `${id}` inside a string is for a tool that takes query text only.
+#[derive(Debug, Clone, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct Retire {
+    pub tool: String,
+    #[serde(default)]
+    pub arguments: Map<String, Value>,
+    /// A read that names the id only when it is retired, for a tool whose own answer does not.
+    pub confirm: Option<Confirm>,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct Confirm {
+    pub tool: String,
+    #[serde(default)]
+    pub arguments: Map<String, Value>,
 }
 
 /// How to write to a storage: one `tool` with `arguments`, or `records` of a schema the writer can shape.

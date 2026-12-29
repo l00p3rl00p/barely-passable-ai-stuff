@@ -9,7 +9,19 @@
     "omnigraph": {
       "url": "http://127.0.0.1:8765/mcp",
       "headersHelper": "~/.local/bin/kp-agent-headers",
-      "write": { "records": "KnowledgeItem", "arguments": { "graph": "knowledge", "branch": "main" }, "requestBytes": 65536 }
+      "write": { "records": "KnowledgeItem", "arguments": { "graph": "knowledge", "branch": "main" }, "requestBytes": 65536 },
+      "retire": {
+        "tool": "mutate",
+        "arguments": { "graph": "knowledge", "branch": "main", "params": { "id": "$id" },
+          "query": "query retire($id: String) { update KnowledgeItem set { status: \"deprecated\" } where id = $id and status != \"deprecated\" }" },
+        "confirm": { "tool": "query", "arguments": { "graph": "knowledge", "branch": "main", "params": { "id": "$id" },
+          "query": "query gone($id: String) { match { $k: KnowledgeItem { id: $id, status: \"deprecated\" } } return { $k.id } }" } }
+      }
+    },
+    "ladybug-cypher": {
+      "command": "uvx",
+      "args": ["mcp-server-ladybug", "--db-path", "~/path/to/database.lbdb"],
+      "retire": { "tool": "query", "arguments": { "query": "MATCH (n:JItem {id:'${id}'}) SET n.active=false RETURN n.id" } }
     },
     "files": {
       "command": "claude",

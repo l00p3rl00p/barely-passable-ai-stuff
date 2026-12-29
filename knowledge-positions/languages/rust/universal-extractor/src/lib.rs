@@ -3,10 +3,12 @@
 use anyhow::{anyhow, ensure, Context, Result};
 use okf_core::{Document, Frontmatter};
 use ureq::ResponseExt;
-use jitk_knowledge_writer::{Completeness, Source, Store};
+use jitk_knowledge_writer::{Completeness, PublishError, Source, Store};
 use xberg::{extract, ExtractInput, ExtractionConfig};
 
+pub mod read;
 pub mod records;
+pub mod write;
 pub use jitk_storages as storages;
 
 pub mod semantic {
@@ -118,6 +120,20 @@ pub struct Original {
     pub redirected: Option<String>,
 }
 
+/// Fetches the parser's grammars before anything has to parse, with the parser library's own prefetch: it
+/// downloads the platform's whole bundle once, checks it against the checksum the library publishes and
+/// keeps it, so later languages are unpacked from that copy. Returns the folder.
+pub fn prefetch_grammars() -> Result<String> {
+    use tree_sitter_language_pack as grammars;
+    // The same folder the parser will use: the host's own, when its parser settings name one.
+    if let Some(dir) = settings()?.0.tree_sitter.and_then(|t| t.cache_dir) {
+        grammars::configure(&grammars::PackConfig { cache_dir: Some(dir), languages: None, groups: None })?;
+    }
+    // Any one language makes the library fetch and keep the whole bundle.
+    grammars::prefetch(&["rust"])?;
+    Ok(grammars::cache_dir()?)
+}
+
 /// The original, read once: a local path (or `file://` address) or an HTTP(S) address.
 pub fn access(address: &str) -> Result<Original> {
     if !(address.starts_with("http://") || address.starts_with("https://")) {
@@ -189,7 +205,11 @@ pub fn publish(store: &mut impl Store, source: &Source) -> Result<&'static str> 
     if let Some(held) = store.held(&source.authority, &source.key)? {
         if held.version == source.version && held.extractor == source.extractor && held.completion == Completeness::Complete { return Ok("unchanged") }
     }
-    store.publish(std::slice::from_ref(source)).map_err(|e| anyhow!("{e:?}"))?;
+    // An unanswered write keeps saying so to the caller: it is never a plain failure.
+    store.publish(std::slice::from_ref(source)).map_err(|e| match e {
+        PublishError::Unknown(e) => anyhow::Error::new(storages::Error::Unknown(e)),
+        PublishError::Failed(e) => anyhow!(e),
+    })?;
     Ok("admitted")
 }
 

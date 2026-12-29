@@ -30,13 +30,13 @@ okf-core = "=0.3.0"
 jitk-knowledge-writer = { path = "../knowledge-writer", default-features = false }
 jitk-omnigraph-writer = { path = "../../../research/omnigraph/writer", default-features = false }
 jitk-storages = { path = "../storages" }
+# The universal read MCP server: the official SDK's server over stdio, and argument checks against its schemas.
+rmcp = { version = "3.17.1", default-features = false, features = ["server", "transport-io"] }
+jsonschema = { version = "0.65.0", default-features = false }
+# The grammars Xberg parses code with: the same library Xberg uses, here to fetch them before they are needed.
+tree-sitter-language-pack = "1"
 ureq = { version = "3.6.0", default-features = false, features = ["rustls"] }
 
 # Xberg 1.1.0 needs this ZIP and accepts 9.x too, which does not compile. Cargo.lock holds it.
 zip = "=8.6.0"
 html-to-markdown-rs = "=3.12.0"
-
-[dev-dependencies]
-# Only for examples/experiment17.rs, which writes to a Ladybug file directly; the bundle itself has no engine.
-jitk-ladybug-writer = { path = "../../../research/ladybug/writer", default-features = false }
-lbug = "0.24.1"

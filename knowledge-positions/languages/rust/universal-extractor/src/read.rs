@@ -1,15 +1,14 @@
 //! Universal read boundary. JITK selects an MCP endpoint, discovers its tools and
 //! forwards an exact tool call. It does not know any storage schema, query language,
-//! index, vector profile, graph algorithm, or storage client.
+//! index, vector profile, graph algorithm, or storage client, and links no engine.
 //!
 //! The native MCP remains responsible for its own arguments, authorization, results,
-//! execution and algorithms. The existing Ladybug tools are native provider tools,
-//! not the universal read implementation.
+//! execution and algorithms.
 use rmcp::model::{CallToolRequestParams, CallToolResponse, CallToolResult, Implementation, ListToolsResult, PaginatedRequestParams, ServerCapabilities, ServerConfig};
 use rmcp::service::RequestContext;
 use rmcp::{ErrorData, RoleServer, ServerHandler};
 use serde_json::{json, Value as J};
-use jitk_universal_extractor::storages::Session;
+use crate::storages::Session;
 use std::collections::HashSet;
 
 pub const NAMES: &[&str] = &["read_capabilities", "read", "resonance_search"];
@@ -162,7 +161,7 @@ where F: Fn(&str, &str, J) -> Result<J,String> + Sync {
                         json!({"capability":method,"tool":tool,"complete":complete,
                             "invocation_succeeded":valid,"binding_confirmed":identified,
                             "executed":executed,"algorithm_calls":calls,"result_count":result_count,
-                            "elapsed_ms":elapsed_ms,"result":native,
+                            "elapsed_ms":elapsed_ms,"result":without_copy(native),
                             "binding_error":if identified{J::Null}else{json!("Provider did not return the bound capability identity")}})
                     }
                     Ok((Err(error), elapsed_ms)) => json!({"capability":method,"tool":tool,"complete":false,"invocation_succeeded":false,"executed":null,"algorithm_calls":null,"result_count":null,"elapsed_ms":elapsed_ms,"error":error}),
@@ -177,6 +176,15 @@ where F: Fn(&str, &str, J) -> Result<J,String> + Sync {
     let result=json!({"storage":storage,"composition":"resonance","complete":completed==RESONANCE_METHODS.len(),
         "status":if completed==RESONANCE_METHODS.len(){"completed"}else if succeeded==0{"failed"}else{"partial"},"results":outcomes});
     json!({"content":[{"type":"text","text":result.to_string()}],"structuredContent":result,"isError":succeeded==0})
+}
+
+/// An MCP result repeats `structuredContent` as JSON text for older clients. Inside a combined answer
+/// that copy is dropped; only an exact copy is, so nothing is lost.
+fn without_copy(mut result: J) -> J {
+    let copied = !result["structuredContent"].is_null() && result["content"].as_array().is_some_and(|c| c.len()==1
+        && c[0]["text"].as_str().and_then(|t|serde_json::from_str::<J>(t).ok()).is_some_and(|v|v==result["structuredContent"]));
+    if copied { result["content"]=json!([]); }
+    result
 }
 
 fn run_resonance(storage:&str,a:&J)->Result<J,String>{
@@ -226,7 +234,7 @@ pub struct ReadMcp;
 impl ServerHandler for ReadMcp {
     fn get_info(&self) -> ServerConfig {
         let caps:ServerCapabilities=serde_json::from_value(json!({"tools":{"listChanged":false}})).expect("capabilities");
-        ServerConfig::new(caps).with_server_info(Implementation::new("just-in-time-knowledge-read",crate::mcp::VERSION))
+        ServerConfig::new(caps).with_server_info(Implementation::new("just-in-time-knowledge-read",env!("CARGO_PKG_VERSION")))
     }
     async fn list_tools(&self,_r:Option<PaginatedRequestParams>,_c:RequestContext<RoleServer>)->Result<ListToolsResult,ErrorData>{
         serde_json::from_value(json!({"tools":tools()})).map_err(|e|ErrorData::internal_error(e.to_string(),None))
@@ -234,12 +242,10 @@ impl ServerHandler for ReadMcp {
     async fn call_tool(&self,r:CallToolRequestParams,_c:RequestContext<RoleServer>)->Result<CallToolResponse,ErrorData>{invoke(r).await}
 }
 
-pub fn serve_stdio() -> Result<(),String> {
+pub async fn serve_stdio() -> Result<(),String> {
     use rmcp::ServiceExt;
-    tokio::runtime::Builder::new_multi_thread().enable_all().build().map_err(|e|e.to_string())?.block_on(async{
-        let running=ReadMcp.serve(rmcp::transport::stdio()).await.map_err(|e|e.to_string())?;
-        running.waiting().await.map(|_|()).map_err(|e|e.to_string())
-    })
+    let running=ReadMcp.serve(rmcp::transport::stdio()).await.map_err(|e|e.to_string())?;
+    running.waiting().await.map(|_|()).map_err(|e|e.to_string())
 }
 
 #[cfg(test)]
@@ -268,6 +274,16 @@ mod tests {
             assert_eq!(row["capability"],*method);
             assert_eq!(row["tool"],format!("actual_{method}"));
             assert_eq!(row["result"]["structuredContent"]["question"],"query");
+        }
+    }
+    #[test]
+    fn only_an_exact_text_copy_is_dropped() {
+        let copy=json!({"content":[{"type":"text","text":"{\"a\":1}"}],"structuredContent":{"a":1},"isError":false});
+        assert_eq!(without_copy(copy.clone())["content"],json!([]));
+        for kept in [json!({"content":[{"type":"text","text":"{\"a\":2}"}],"structuredContent":{"a":1}}),
+            json!({"content":[{"type":"text","text":"words"}],"structuredContent":{"a":1}}),
+            json!({"content":[{"type":"text","text":"null"}]})] {
+            assert_eq!(without_copy(kept.clone()),kept);
         }
     }
     #[test]
