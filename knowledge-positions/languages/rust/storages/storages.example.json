@@ -107,6 +107,35 @@
               }
             }
           },
+          "enrich": {
+            "page": 100,
+            "text": [
+              "/text",
+              "/Text",
+              "/Code"
+            ],
+            "rows": {
+              "tool": "query",
+              "arguments": {
+                "query": "query blanks($scope: String, $after: String) {\n  match { $k: KnowledgeItem { owner_namespace: $scope, status: \"stable\" } $k.vector_model2vec_256 is null $k.id > $after }\n  return { $k.id as id, $k.kind as kind, $k.values_json as text, $k.heading as heading, $k.terms as terms, $k.vector_model2vec_256_status as vector, $k.span_sha256 as span, $k.start_byte as start, $k.end_byte as end, $k.source_version_sha256 as version, $k.enrichment_touches as touch, $k.x_ukc_record_json as record }\n  order { $k.id }\n  limit ${limit} }",
+                "params": {
+                  "scope": "$scope",
+                  "after": "$after"
+                }
+              }
+            },
+            "rowsOf": {
+              "tool": "query",
+              "arguments": {
+                "query": "query blanks($scope: String, $after: String, $versions: [String]) {\n  match { $k: KnowledgeItem { owner_namespace: $scope, status: \"stable\" } $k.vector_model2vec_256 is null $k.id > $after $k.source_version_sha256 in $versions }\n  return { $k.id as id, $k.kind as kind, $k.values_json as text, $k.heading as heading, $k.terms as terms, $k.vector_model2vec_256_status as vector, $k.span_sha256 as span, $k.start_byte as start, $k.end_byte as end, $k.source_version_sha256 as version, $k.enrichment_touches as touch, $k.x_ukc_record_json as record }\n  order { $k.id }\n  limit ${limit} }",
+                "params": {
+                  "scope": "$scope",
+                  "after": "$after",
+                  "versions": "$versions"
+                }
+              }
+            }
+          },
           "places": {
             "positions": {
               "table": "KnowledgeItem",
@@ -172,7 +201,8 @@
               "boolean": "Bool",
               "integer": "I64",
               "vector": "Vector(${size})",
-              "string": "String"
+              "string": "String",
+              "enrichment_touches": "I32"
             },
             "keep": [
               "id",
