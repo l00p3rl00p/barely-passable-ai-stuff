@@ -881,3 +881,37 @@ pub fn from_extracted(authority:&str,key:&str,raw:&[u8],parser:&str,native:&Valu
     let observation=RecordBatch::try_new(OBSERVATION_SCHEMA.clone(),vec![Arc::new(StringArray::from_iter_values([&source_id,&source_id])),Arc::new(Int64Array::from(vec![0,-1])),Arc::new(StringArray::from(vec![parser,"source"])),Arc::new(StringArray::from(vec![encoding::JSON,encoding::SOURCE_TEXT])),Arc::new(bytes.finish())])?.slice(0,kept);
     Ok(Source{authority:authority.into(),key:key.into(),source_id:source_id.clone(),version,parser:parser.into(),extractor:parser.into(),completion:Completeness::Complete,diagnostic:None,observed_unix_ns:SystemTime::now().duration_since(UNIX_EPOCH)?.as_nanos() as i64,observation,position:positions.finish(&source_id)?,vectors,vector_space:None,linked})
 }
+
+impl Source {
+    /// Lossless JSON representation of the destination-neutral write input.
+    pub fn write_json(&self, path: &std::path::Path) -> Result<()> {
+        use arrow_array::{Array, LargeBinaryArray, LargeStringArray, Int64Array, StringArray};
+        fn rows(batch: &RecordBatch) -> Result<Vec<Value>> {
+            (0..batch.num_rows()).map(|i| {
+                let mut row = serde_json::Map::new();
+                for (field, col) in batch.schema().fields().iter().zip(batch.columns()) {
+                    let a = col.as_any();
+                    let v = if col.is_null(i) { Value::Null }
+                    else if let Some(x) = a.downcast_ref::<StringArray>() { serde_json::json!(x.value(i)) }
+                    else if let Some(x) = a.downcast_ref::<LargeStringArray>() { serde_json::json!(x.value(i)) }
+                    else if let Some(x) = a.downcast_ref::<Int64Array>() { serde_json::json!(x.value(i)) }
+                    else if let Some(x) = a.downcast_ref::<LargeBinaryArray>() {
+                        serde_json::json!({"hex": hex::encode(x.value(i))})
+                    } else { anyhow::bail!("unsupported column {}", field.name()) };
+                    row.insert(field.name().clone(), v);
+                }
+                Ok(Value::Object(row))
+            }).collect()
+        }
+        let value = serde_json::json!({
+            "authority": self.authority, "key": self.key, "source_id": self.source_id,
+            "version": self.version, "parser": self.parser, "extractor": self.extractor,
+            "completion": self.completion.as_str(), "diagnostic": self.diagnostic,
+            "observed_unix_ns": self.observed_unix_ns,
+            "observation": rows(&self.observation)?, "position": rows(&self.position)?,
+            "vectors": self.vectors, "vector_space": self.vector_space, "linked": self.linked
+        });
+        serde_json::to_writer_pretty(std::fs::File::create(path)?, &value)?;
+        Ok(())
+    }
+}
