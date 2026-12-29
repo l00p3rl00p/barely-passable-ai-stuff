@@ -1,0 +1,44 @@
+vector-question-r1 ['6ffcf666e1c4', '7f4df1457e93', 'f875881d9904', '7230668f7c93', '8f301ace7a4e']
+vector-around-6ffcf666e1c4 ['6ffcf666e1c4', 'f875881d9904', '7f4df1457e93', 'c15eb70c83a0', 'fcd3bc68c039', '79d67a5ab9e1']
+vector-around-7f4df1457e93 ['7f4df1457e93', 'fcd3bc68c039', 'f875881d9904', 'c15eb70c83a0', '6ffcf666e1c4', '7b305e804fd4']
+vector-around-f875881d9904 ['f875881d9904', 'fcd3bc68c039', 'c15eb70c83a0', '7b305e804fd4', '7f4df1457e93', '6ffcf666e1c4']
+word-r1 ['6ffcf666e1c4', 'f875881d9904', '969ba452a712', '4434f832e8b1', '102d903c253c']
+vector-question-r2 ['6ffcf666e1c4', '7f4df1457e93', 'f875881d9904', '7230668f7c93', '8f301ace7a4e', '969ba452a712', '4434f832e8b1', '102d903c253c', '574c8f5f28a7', 'fcd3bc68c039']
+vector-around-7230668f7c93 ['7230668f7c93', 'fcd3bc68c039', 'c15eb70c83a0', 'f875881d9904', '7f4df1457e93', '61db31c3cd5b']
+vector-around-8f301ace7a4e ['8f301ace7a4e', '79d67a5ab9e1', '6894c56ca4d2', '85e0638589d7', '056819fc307b', 'f59e7ecdf94c']
+vector-around-969ba452a712 ['969ba452a712', 'fcd3bc68c039', 'c15eb70c83a0', 'cdf27bc7e32c', 'f875881d9904', '7b305e804fd4']
+word-r2 ['6ffcf666e1c4', 'f875881d9904', '969ba452a712', '4434f832e8b1', '102d903c253c', '7f4df1457e93', '8a81079cacd8', '8f301ace7a4e', '9237276e82d8', '3ad9eb91617a']
+group vector-question-r1: expected place 1 of 5
+group vector-around-6ffcf666e1c4: expected place 1 of 6
+group vector-around-7f4df1457e93: expected place 5 of 6
+group vector-around-f875881d9904: expected place 6 of 6
+group word-r1: expected place 1 of 5
+group vector-question-r2: expected place 1 of 10
+group vector-around-7230668f7c93: expected place None of 6
+group vector-around-8f301ace7a4e: expected place None of 6
+group vector-around-969ba452a712: expected place None of 6
+group word-r2: expected place 1 of 10
+calls 10 distinct KPs 22
+   6ffcf666e1c4 ['vector-question-r1', 'vector-around-6ffcf666e1c4', 'vector-around-7f4df1457e93', 'vector-around-f875881d9904', 'word-r1', 'vector-question-r2', 'word-r2']
+   7f4df1457e93 ['vector-question-r1', 'vector-around-6ffcf666e1c4', 'vector-around-7f4df1457e93', 'vector-around-f875881d9904', 'vector-question-r2', 'vector-around-7230668f7c93', 'word-r2']
+   f875881d9904 ['vector-question-r1', 'vector-around-6ffcf666e1c4', 'vector-around-7f4df1457e93', 'vector-around-f875881d9904', 'word-r1', 'vector-question-r2', 'vector-around-7230668f7c93', 'vector-around-969ba452a712', 'word-r2']
+   7230668f7c93 ['vector-question-r1', 'vector-question-r2', 'vector-around-7230668f7c93']
+   8f301ace7a4e ['vector-question-r1', 'vector-question-r2', 'vector-around-8f301ace7a4e', 'word-r2']
+   c15eb70c83a0 ['vector-around-6ffcf666e1c4', 'vector-around-7f4df1457e93', 'vector-around-f875881d9904', 'vector-around-7230668f7c93', 'vector-around-969ba452a712']
+   fcd3bc68c039 ['vector-around-6ffcf666e1c4', 'vector-around-7f4df1457e93', 'vector-around-f875881d9904', 'vector-question-r2', 'vector-around-7230668f7c93', 'vector-around-969ba452a712']
+   79d67a5ab9e1 ['vector-around-6ffcf666e1c4', 'vector-around-8f301ace7a4e']
+   7b305e804fd4 ['vector-around-7f4df1457e93', 'vector-around-f875881d9904', 'vector-around-969ba452a712']
+   969ba452a712 ['word-r1', 'vector-question-r2', 'vector-around-969ba452a712', 'word-r2']
+   4434f832e8b1 ['word-r1', 'vector-question-r2', 'word-r2']
+   102d903c253c ['word-r1', 'vector-question-r2', 'word-r2']
+   574c8f5f28a7 ['vector-question-r2']
+   61db31c3cd5b ['vector-around-7230668f7c93']
+   6894c56ca4d2 ['vector-around-8f301ace7a4e']
+   85e0638589d7 ['vector-around-8f301ace7a4e']
+   056819fc307b ['vector-around-8f301ace7a4e']
+   f59e7ecdf94c ['vector-around-8f301ace7a4e']
+   cdf27bc7e32c ['vector-around-969ba452a712']
+   8a81079cacd8 ['word-r2']
+   9237276e82d8 ['word-r2']
+   3ad9eb91617a ['word-r2']
+expected found by ['vector-question-r1', 'vector-around-6ffcf666e1c4', 'vector-around-7f4df1457e93', 'vector-around-f875881d9904', 'word-r1', 'vector-question-r2', 'word-r2']

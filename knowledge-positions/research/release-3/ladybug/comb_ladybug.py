@@ -45,7 +45,7 @@ try:
 finally:
     s.stop()
 
-found, calls = {}, 0
+found, groups, calls = {}, [], 0
 s = Server(sys.argv[1], str(M / "run/mvp.lbdb"), "comb.log")
 
 
@@ -55,6 +55,7 @@ def note(method, query):
     assert not failed, (method, text)
     calls += 1
     ids = [r[0] for r in rows(text)]
+    groups.append((method, ids))
     print(method, [i[7:19] for i in ids])
     for i in ids:
         found.setdefault(i, []).append(method)
@@ -85,9 +86,13 @@ try:
             if vector:
                 note(f"vector-around-{seed[7:19]}", near(vector, 6))
         note(f"word-r{r}", words(5 * r))  # 3: word search last
-    order = sorted(found, key=lambda i: -len(found[i]))  # collapse: one entry per KP, nothing dropped
-    place = order.index(EXPECT) + 1 if EXPECT in order else None
-    print("calls", calls, "distinct KPs", len(order), "first five", [i[7:19] for i in order[:5]])
-    print("expected place", place, found.get(EXPECT))
+    # collapse: one entry per KP with the methods that found it, listed under each method in that
+    # method's own order; nothing dropped and no count of calls deciding the order
+    for method, ids in groups:
+        print(f"group {method}: expected place {ids.index(EXPECT) + 1 if EXPECT in ids else None} of {len(ids)}")
+    print("calls", calls, "distinct KPs", len(found))
+    for i, methods in found.items():
+        print("  ", i[7:19], methods)
+    print("expected found by", found.get(EXPECT))
 finally:
     s.stop()
