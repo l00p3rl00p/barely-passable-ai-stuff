@@ -204,7 +204,9 @@ jobs:
           set -euo pipefail
           if cargo tree --locked -e all | grep -E '(^| )lbug( |$)'; then echo "the universal program depends on lbug" >&2; exit 1; fi
           cargo test --locked
-          cargo test --locked -p jitk-storages -p jitk-knowledge-writer
+          # Path dependencies are not workspace members: each is tested by its own manifest.
+          cargo test --manifest-path ../storages/Cargo.toml
+          cargo test --manifest-path ../knowledge-writer/Cargo.toml
           cargo clippy --locked --all-targets
       - name: Newest engine, checked
         working-directory: knowledge-positions/research/ladybug/runtime
