@@ -22,7 +22,7 @@ def new_graph(name, schema):
     env = dict(os.environ, HOME=str(TMP))
     subprocess.run([OG / "omnigraph", "cluster", "apply", "--config", ".", "--target", str(d)], cwd=d, env=env, check=True, capture_output=True)
     token = secrets.token_hex(24)
-    for f, content in (("token", token), ("tokens.json", json.dumps({"act-kp-agent": token}))):
+    for f, content in (("token", token), ("tokens.json", json.dumps({"act-admin": token}))):
         (d / f).touch(mode=0o600); (d / f).write_text(content)
     s = socket.socket(); s.bind(("127.0.0.1", 0)); port = s.getsockname()[1]; s.close()
     server = subprocess.Popen([OG / "omnigraph-server", "--cluster", str(d), "--bind", f"127.0.0.1:{port}"],
