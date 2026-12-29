@@ -1,14 +1,18 @@
 """Temporary probe (not for merge): what LadybugDB's own MCP server can do, by real calls."""
 import json, subprocess, time, math
 
-p = subprocess.Popen(["mcp-server-ladybug", "--db-path", "probe.lbdb"], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True)
+p = subprocess.Popen(["mcp-server-ladybug", "--db-path", "probe.lbdb"], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=open("server.log","w"), text=True)
 n = 0
 def rpc(method, params):
     global n
     n += 1
     p.stdin.write(json.dumps({"jsonrpc": "2.0", "id": n, "method": method, "params": params}) + "\n"); p.stdin.flush()
     while True:
-        m = json.loads(p.stdout.readline())
+        line = p.stdout.readline()
+        if not line.startswith("{"):
+            if line: continue
+            raise SystemExit("server exited: " + open("server.log").read()[-1500:])
+        m = json.loads(line)
         if m.get("id") == n: return m
 rpc("initialize", {"protocolVersion": "2025-06-18", "capabilities": {}, "clientInfo": {"name": "probe", "version": "1"}})
 p.stdin.write('{"jsonrpc":"2.0","method":"notifications/initialized"}\n'); p.stdin.flush()
