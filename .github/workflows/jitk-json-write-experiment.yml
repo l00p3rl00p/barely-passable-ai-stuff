@@ -20,6 +20,7 @@ jobs:
         with:
           workspaces: knowledge-positions/languages/rust/universal-extractor
           cache-on-failure: true
+          cache-workspace-crates: true
       - name: Prepare OpenSSL 3 for native dependency
         run: |
           set -euo pipefail
@@ -28,6 +29,8 @@ jobs:
           echo "OPENSSL_ROOT_DIR=$prefix" >> "$GITHUB_ENV"
           echo "OPENSSL_DIR=$prefix" >> "$GITHUB_ENV"
           echo "CMAKE_PREFIX_PATH=$prefix" >> "$GITHUB_ENV"
+      - name: Resolve Xberg ZIP dependency as in runtime lockfile
+        run: cargo update -p zip@9.10.1 --precise 8.6.0
       - name: Build existing universal extractor
         run: |
           set -euo pipefail
@@ -51,4 +54,5 @@ jobs:
           path: |
             ${{ runner.temp }}/write.json
             ${{ runner.temp }}/timing.txt
+            knowledge-positions/languages/rust/universal-extractor/Cargo.lock
           if-no-files-found: error
