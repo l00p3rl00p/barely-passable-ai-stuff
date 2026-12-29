@@ -45,9 +45,10 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     }
     let db = Arc::new(Database::new(&path, SystemConfig::default())?);
     {
-        // As the Python server does: these two extensions are loaded when they can be.
+        // As the Python server does for json and duckdb. fts and vector too: without them a database that
+        // has such an index can neither search it nor write to its table after a restart.
         let connection = Connection::new(&db)?;
-        for name in ["json", "duckdb"] {
+        for name in ["json", "duckdb", "fts", "vector"] {
             if let Err(e) = connection.query(&format!("INSTALL {name}")).and_then(|_| connection.query(&format!("LOAD {name}"))) {
                 eprintln!("optional extension {name} not loaded: {e}");
             }

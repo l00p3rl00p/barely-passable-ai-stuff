@@ -200,6 +200,9 @@ def page_through_params():
     again = [strip(r["n"]) for r in rows("MATCH (n:Copy) RETURN n ORDER BY n.id", max_chars=10**8)]
     links_again = [{"a": r["a"], "b": r["b"], **strip(r["r"])} for r in rows("MATCH (a)-[r:CopyLink]->(b) RETURN a.id AS a, b.id AS b, r ORDER BY a, b, r.relation", max_chars=10**8)]
     assert again == items and links_again == links
+    # and by the engine itself, not through this server's conversion
+    same = " AND ".join(f"(a.`{k}` = b.`{k}` OR (a.`{k}` IS NULL AND b.`{k}` IS NULL))" for k in sorted({k for i in items for k in i}))
+    assert rows(f"MATCH (a:KnowledgeItem), (b:Copy) WHERE a.id = b.id AND {same} RETURN count(*) AS c") == [{"c": 121}]
     print(f"{len(items)} nodes, {len(links)} links, {sum(len(i) for i in items)} node values equal;", sum(len(i.get("vector_model2vec_256", [])) for i in items), "vector numbers")
 
 
@@ -237,13 +240,16 @@ def read_refuses():
     before = count("P"), tables()
     out = TMP / "out.csv"
     for query in ("CREATE (:P {id:'no'})", "MATCH (p:P) DELETE p", "DROP TABLE P", f"COPY (MATCH (p:P) RETURN p.id) TO '{out}'", f"EXPORT DATABASE '{TMP / 'exp'}'",
-                  "CALL threads=2", "/* c */ use x", "CHECKPOINT"):
+                  "CALL threads=2", "/* c */ use x", "CHECKPOINT", f"PROFILE COPY (MATCH (p:P) RETURN p.id) TO '{out}'",
+                  f"PROFILE EXPORT DATABASE '{TMP / 'exp'}'", f"explain /* c */ profile COPY (MATCH (p:P) RETURN p.id) TO '{out}'", "PROFILE ANALYZE"):
         refused("read", query, says="refused: not a read-only statement")
     refused("read", "BEGIN TRANSACTION", says="transactions are the server's")
     refused("read", "CALL CREATE_FTS_INDEX('P','x',['s'])")
     for tool in ("read", "write", "maintain"):
         refused(tool, "RETURN 1; MATCH (p:P) DELETE p", says="one statement per query")
     assert rows("RETURN ';' AS `a;b`; // ;") == [{"a;b": ";"}]
+    refused("write", "RETURN 1 AS `a\\`; CREATE (:P {id:'hidden'})", says="one statement per query")
+    refused("read", "RETURN 1", says="max_rows must be", max_rows=0)
     assert (count("P"), tables()) == before and not out.exists() and not (TMP / "exp").exists()
 
 
@@ -257,7 +263,14 @@ def transaction():
     done = ok("write", statements=[{"query": "CREATE (:W {id:'a'})"}, {"query": "CREATE (:W {id:'b'})"}, {"query": "MATCH (w:W) RETURN w.id ORDER BY w.id"}])
     assert done["statements_run"] == 3 and [r["w.id"] for r in done["rows"]] == ["a", "b"], done
     refused("write", says="transactions are the server's", statements=[{"query": "CREATE (:W {id:'c'})"}, {"query": "COMMIT"}])
-    assert count("W") == 2
+    for outside in (f"COPY (MATCH (w:W) RETURN w.id) TO '{TMP / 'tx.csv'}'", "INSTALL json", "CHECKPOINT", "CALL threads=2"):
+        refused("write", says="statement 2 cannot be undone", statements=[{"query": "CREATE (:W {id:'c'})"}, {"query": outside}])
+    # the engine itself refuses index creation inside a transaction, and loaded files are rolled back
+    refused("write", says="Nothing was changed", statements=[{"query": "CREATE (:W {id:'c'})"}, {"query": "CALL CREATE_FTS_INDEX('W','wx',['id'])"}])
+    (TMP / "in.csv").write_text("from-file\n")
+    refused("write", says="statement 2 of 2", statements=[{"query": f"COPY W FROM '{TMP / 'in.csv'}'"}, {"query": "CREATE (:W {id:'a'})"}])
+    refused("write", "CALL CREATE_FTS_INDEX('W','wx',['nothing'])", says="may have been partly applied")
+    assert count("W") == 2 and not (TMP / "tx.csv").exists()
 
 
 def truncation():
@@ -332,6 +345,11 @@ def upkeep():
     one = rows("MATCH (a:KnowledgeItem) WHERE a.vector_model2vec_256 IS NOT NULL RETURN a.id AS id, a.vector_model2vec_256 AS v ORDER BY id LIMIT 1")[0]
     near = rows("CALL QUERY_VECTOR_INDEX('KnowledgeItem','kv', $v, 3) RETURN node.id AS id, distance ORDER BY distance", params={"v": one["v"]})
     assert near[0]["id"] == one["id"], near
+    assert {"JSON", "FTS", "VECTOR"} <= {r["extension name"].upper() for r in rows("CALL show_loaded_extensions() RETURN *")}
+    assert rows("RETURN json_extract('{\"a\": 2}', 'a') AS a") == [{"a": 2}]
+    assert rows("CALL show_connection('Relationship') RETURN *")
+    assert rows("RETURN CAST($v, 'FLOAT[3]') AS v", params={"v": [1, 0, 0]}) == [{"v": [1.0, 0.0, 0.0]}]
+    ok("write", "UNWIND $rows AS r MERGE (n:W {id: r.id})", params={"rows": [{"id": "a"}]})
     assert {"kt", "kv"} <= {r["index_name"] for r in rows("CALL show_indexes() RETURN *", "maintain")}
     for query in ("CHECKPOINT", "ANALYZE", "CALL table_info('P') RETURN *", "CALL storage_info('P') RETURN *", "CALL stats_info('P') RETURN *",
                   "CALL db_version() RETURN *", "CALL show_loaded_extensions() RETURN *", "CALL DROP_VECTOR_INDEX('KnowledgeItem','kv')",
@@ -343,6 +361,24 @@ def upkeep():
     ok("maintain", f"EXPORT DATABASE '{TMP / 'export'}'")
     taken = over_stdio(TMP / "imported.lbdb", ("maintain", f"IMPORT DATABASE '{TMP / 'export'}'"), ("read", "MATCH (n:Copy) RETURN count(n) AS c"))
     assert taken[-1]["structuredContent"]["rows"] == [{"c": 121}], taken
+
+def indexed_restart():
+    """A database with full-text and vector indexes, reopened: both still search and the table still takes writes."""
+    global server
+    ok("maintain", "CALL CREATE_FTS_INDEX('KnowledgeItem','kt',['terms','heading'])", timeout_ms=60000)
+    ok("maintain", "CALL CREATE_VECTOR_INDEX('KnowledgeItem','kv','vector_model2vec_256', metric := 'cosine')")
+    for how, word in ((signal.SIGTERM, "walnut"), (signal.SIGKILL, "hazelnut")):
+        vector = [0] * 256
+        vector[len(word)] = 1
+        add = "CREATE (:KnowledgeItem {id: $id, terms: $id, vector_model2vec_256: $v})"
+        ok("write", add, params={"id": word, "v": vector})  # still in the write-ahead log when the server is killed
+        stop(server, how)
+        server = start()
+        hit = rows("CALL QUERY_FTS_INDEX('KnowledgeItem','kt',$q) RETURN node.id AS id", params={"q": word})
+        near = rows("CALL QUERY_VECTOR_INDEX('KnowledgeItem','kv',$v,1) RETURN node.id AS id", params={"v": vector})
+        assert hit == near == [{"id": word}], (how, hit, near)
+        ok("write", add, params={"id": word + "-after", "v": vector})
+
 
 def restart():
     global server
@@ -393,7 +429,7 @@ def trace():
 began = time.time()
 server = start()
 try:
-    for fn in (protocol, page, page_through_params, every_type, read_refuses, transaction, truncation, timeout, cancel, two_clients, upkeep, restart, stdio, trace):
+    for fn in (protocol, page, page_through_params, every_type, read_refuses, transaction, truncation, timeout, cancel, two_clients, upkeep, indexed_restart, restart, stdio, trace):
         check(fn.__name__, fn)
 finally:
     server.kill()

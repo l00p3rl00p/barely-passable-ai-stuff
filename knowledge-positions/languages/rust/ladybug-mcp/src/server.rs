@@ -61,7 +61,7 @@ stats_info('T') / storage_info('T') / db_version() / show_loaded_extensions() RE
             ("max_chars", self.defaults(tool).1 as u64, "Most characters of rows to return (the first row is always returned)"),
             ("timeout_ms", self.timeout_ms, "Time limit of this call; 0 for none"),
         ] {
-            properties[key] = json!({"type": "integer", "minimum": 0, "default": default, "description": help});
+            properties[key] = json!({"type": "integer", "minimum": u64::from(key == "max_rows"), "default": default, "description": help});
         }
         let mut input = json!({"type": "object", "additionalProperties": false, "required": ["query"]});
         if tool == Tool::Write {
@@ -101,6 +101,9 @@ stats_info('T') / storage_info('T') / db_version() / show_loaded_extensions() RE
         let (rows, chars) = self.defaults(tool);
         let (max_rows, max_chars, timeout_ms) =
             (number("max_rows", rows)?, number("max_chars", chars as u64)? as usize, number("timeout_ms", self.timeout_ms)?);
+        if max_rows == 0 {
+            return Err("max_rows must be 1 or more".into());
+        }
         let offset = if tool == Tool::Write { 0 } else { number("offset", 0)? };
         let timeout = (timeout_ms > 0).then(|| Duration::from_millis(timeout_ms));
         let limits = Limits { offset, max_rows, max_chars, timeout, deadline: timeout.and_then(|t| Instant::now().checked_add(t)) };

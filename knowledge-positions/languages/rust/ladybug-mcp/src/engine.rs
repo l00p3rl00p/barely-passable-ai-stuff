@@ -34,6 +34,8 @@ struct Shape {
     first_word: String,
     joined: bool,
     setting: bool,
+    /// Changes something outside the database's own data, which no rollback takes back.
+    outside: bool,
 }
 
 fn shape(query: &str) -> Shape {
@@ -43,7 +45,7 @@ fn shape(query: &str) -> Shape {
         match (c, chars.peek()) {
             ('\'' | '"' | '`', _) => {
                 while let Some(inner) = chars.next() {
-                    if inner == '\\' {
+                    if inner == '\\' && c != '`' {
                         chars.next();
                     } else if inner == c {
                         break;
@@ -68,9 +70,19 @@ fn shape(query: &str) -> Shape {
     }
     let bare = bare.trim().trim_end_matches(|c: char| c == ';' || c.is_whitespace()).to_uppercase();
     let word = |s: &str| s.chars().take_while(|c| c.is_alphanumeric() || *c == '_').collect::<String>();
-    let first_word = word(&bare);
-    let rest = bare[first_word.len()..].trim_start();
-    Shape { joined: bare.contains(';'), setting: first_word == "CALL" && rest[word(rest).len()..].trim_start().starts_with('='), first_word }
+    // EXPLAIN and PROFILE only wrap a statement, and PROFILE runs it: what matters is what follows.
+    let mut statement = bare.as_str();
+    while matches!(word(statement).as_str(), "EXPLAIN" | "PROFILE" | "LOGICAL") {
+        statement = statement[word(statement).len()..].trim_start();
+    }
+    let first_word = word(statement);
+    let rest = statement[first_word.len()..].trim_start();
+    let setting = first_word == "CALL" && rest[word(rest).len()..].trim_start().starts_with('=');
+    let outside = setting
+        || matches!(first_word.as_str(), "EXPORT" | "IMPORT" | "INSTALL" | "UNINSTALL" | "UPDATE" | "FORCE" | "ATTACH" | "DETACH" | "USE" | "CHECKPOINT")
+        || (first_word == "COPY" && rest.starts_with('('))
+        || (first_word == "LOAD" && word(rest) == "EXTENSION");
+    Shape { joined: bare.contains(';'), setting, outside, first_word }
 }
 
 /// Runs the call's statements: one alone commits itself, several are one transaction.
@@ -92,10 +104,10 @@ pub fn run(db: &Database, tool: Tool, statements: Vec<Statement>, limits: &Limit
             let only = &statements[0];
             one(&connection, tool, only, limits, cancel).map_err(|e| {
                 // A statement the engine runs as several of its own may stop half way.
-                if tool == Tool::Write && !matches!(shape(&only.query).first_word.as_str(), "CALL" | "IMPORT") {
-                    format!("{e}\nNothing was changed.")
-                } else {
-                    e
+                match shape(&only.query).first_word.as_str() {
+                    _ if tool != Tool::Write => e,
+                    "CALL" | "IMPORT" => format!("{e}\nIt may have been partly applied: check before trying again."),
+                    _ => format!("{e}\nNothing was changed."),
                 }
             })
         } else {
@@ -114,6 +126,9 @@ fn transaction<'db>(
     limits: &Limits,
     cancel: &CancellationToken,
 ) -> Result<QueryResult<'db>, String> {
+    if let Some(n) = statements.iter().position(|s| shape(&s.query).outside) {
+        return Err(format!("statement {} cannot be undone by a rollback: run it alone, or with maintain\nNothing was changed.", n + 1));
+    }
     connection.query("BEGIN TRANSACTION").map_err(|e| format!("{e}\nNothing was changed."))?;
     let mut last = None;
     for (n, statement) in statements.iter().enumerate() {
