@@ -39,3 +39,5 @@ These are acceptance checks, not a claim that both deployed MCP endpoints have a
 ## Release 3, Any Storage (2026-12-28): supersedes "Configuration" above
 
 The `<NAME>_MCP_*` environment settings are gone. A storage is an entry of the storage list, `$JITK_STORAGES` or else `$JITK_HOME/storages.json` ([example](../../../languages/rust/storages/storages.example.json)), shared with Write: `url` or `command`/`args`; `headers`; `headersHelper` or `tokenFile` for the login; `readTools` (was `<NAME>_MCP_READ_TOOLS`); `timeout` in milliseconds (default 60000). Calls are made by the official Rust MCP SDK's client over Streamable HTTP or a child process. Redirects are not followed, a lost session is not reopened to send again, and an answer is at most 32 MiB. The upgrade script creates the list when there is none and never overwrites it.
+
+- 2026-12-28: no unit test reads `tests/fixtures/universal-read-handoff-calls.json` any more (the payload tests went with the hand-built client); it remains as recorded requests.
