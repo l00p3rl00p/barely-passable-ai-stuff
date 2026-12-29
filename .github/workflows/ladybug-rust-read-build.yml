@@ -119,11 +119,7 @@ jobs:
           name: ladybug-mcp-macos-arm64
           path: knowledge-positions/languages/rust/ladybug-mcp/target/release/ladybug-mcp
           if-no-files-found: error
-      # The Mac is the deliverable: the binary uploaded above is run, not only built.
-      - name: Check the ladybug-mcp Mac binary
-        working-directory: knowledge-positions/languages/rust/ladybug-mcp
-        run: python3 tests/check.py target/release/ladybug-mcp
-      # Last, and here rather than in its own job: it needs the Mac binary, and no job waits for another.
+      # Here rather than in its own job: it needs the Mac binary, and no job waits for another.
       - name: Upgrade a running LaunchAgent with the installer (local mode), then scan Rust
         working-directory: ${{ github.workspace }}
         env:
@@ -133,6 +129,11 @@ jobs:
         run: |
           set -euo pipefail
           python3 knowledge-positions/research/ladybug/runtime/tests/ci/install_e2e.py "$PWD/knowledge-positions/research/ladybug/runtime/target/release/jitk-ladybug" "$PWD" "$GITHUB_REF_NAME" "$GITHUB_SHA"
+      # The Mac is the deliverable: the binary uploaded above is run, not only built.
+      - name: Check the ladybug-mcp Mac binary
+        if: ${{ !cancelled() }} # a fault in one of these two checks must not hide the other
+        working-directory: knowledge-positions/languages/rust/ladybug-mcp
+        run: python3 tests/check.py target/release/ladybug-mcp
 
   ladybug-mcp:
     runs-on: ubuntu-latest
