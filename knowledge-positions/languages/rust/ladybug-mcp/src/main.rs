@@ -31,7 +31,7 @@ struct Server {
 
 /// Runs one query on its own connection and prints the result as the engine prints values; for
 /// `maintain` only the status, so that upkeep does not fill the caller's context.
-fn run(db: &Database, query: &str, status_only: bool, max_rows: usize, max_chars: usize) -> Result<String, lbug::Error> {
+fn run(db: &Database, query: &str, status_only: bool, max_rows: usize, max_chars: usize) -> Result<String, Box<dyn std::error::Error>> {
     let connection = Connection::new(db)?;
     let mut result = connection.query(query)?;
     if status_only {
@@ -43,6 +43,7 @@ fn run(db: &Database, query: &str, status_only: bool, max_rows: usize, max_chars
             text.push_str(&format!("\n\nOutput truncated at {max_rows} rows."));
             break;
         }
+        let row = row?;
         text.push('\n');
         text.push_str(&row.iter().map(|v| v.to_string()).collect::<Vec<_>>().join("|"));
     }
