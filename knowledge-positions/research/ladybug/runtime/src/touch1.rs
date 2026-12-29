@@ -36,7 +36,7 @@ struct Reading(*const lbug::Connection<'static>);
 // and lbug documents a connection as usable from several threads.
 unsafe impl Send for Reading {}
 thread_local! { static REQUEST: std::cell::RefCell<Option<Arc<Request>>> = const { std::cell::RefCell::new(None) }; }
-/// The end of the time budget of the work this thread is doing (see `within`).
+// The end of the time budget of the work this thread is doing (see `within`).
 thread_local! { static DEADLINE: std::cell::Cell<Option<Instant>> = const { std::cell::Cell::new(None) }; }
 
 /// Run `f` with one time budget over all its statements and loops, not one per statement.

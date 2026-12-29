@@ -233,7 +233,8 @@ def _():
 @check("5: literal search of a large source is bounded and stops at the query timeout")
 def _():
     text = "".join(f"## Part {n}\n\nLine {n} of a long source with words to read, \u00e9\u00e8 {n % 101}.\n\n" for n in range(12000))
-    for limit, expected in (("300000", "answered"), ("1", "query_timeout")):
+    # A 1 ms limit also stops the statements around the search, so either wording of the engine's stop counts.
+    for limit, expected in (("300000", "answered"), ("1", "stopped")):
         owner = Owner(SERVER).start()
         try:
             (owner.root / "long.md").write_text(text)
@@ -243,7 +244,11 @@ def _():
             start = time.time()
             answer = owner.call("search_ladybug", {"scope": owner.scope(), "query": "no such words here", "method": "lexical"}, 600)
             print(f"timeout={limit} ms: {time.time() - start:.1f} s for {len(text)} bytes:", json.dumps(answer)[:500])
-            assert (answer.get("outcome") == "completed") if expected == "answered" else ("query_timeout" in json.dumps(answer))
+            if expected == "answered":
+                assert answer.get("outcome") == "completed"
+            else:
+                assert answer.get("outcome") == "failed" and any(w in json.dumps(answer) for w in ("query_timeout", "Interrupted")), answer
+                assert time.time() - start < 10
         finally:
             owner.stop()
 
