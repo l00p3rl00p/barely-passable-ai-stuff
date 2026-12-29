@@ -8,7 +8,7 @@
     },
     "omnigraph": {
       "url": "http://127.0.0.1:8765/mcp",
-      "headersHelper": "~/.local/bin/kp-agent-headers",
+      "tokenFile": "~/path/to/omnigraph.token",
       "write": { "records": "KnowledgeItem", "arguments": { "graph": "knowledge", "branch": "main" }, "requestBytes": 65536 },
       "retire": {
         "tool": "mutate",
