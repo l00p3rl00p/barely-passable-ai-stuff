@@ -1,0 +1,30 @@
+name: ladybug-mcp
+on:
+  push:
+    paths: [knowledge-positions/languages/rust/ladybug-mcp/**, .github/workflows/ladybug-mcp.yml]
+  workflow_dispatch:
+jobs:
+  build-and-check:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-15]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    defaults:
+      run:
+        working-directory: knowledge-positions/languages/rust/ladybug-mcp
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with: { components: clippy }
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: knowledge-positions/languages/rust/ladybug-mcp
+      - run: cargo build --release --locked
+      - run: cargo clippy --release --locked -- -D warnings
+      - run: python3 tests/check.py target/release/ladybug-mcp
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ladybug-mcp-${{ matrix.os }}
+          path: knowledge-positions/languages/rust/ladybug-mcp/target/release/ladybug-mcp
