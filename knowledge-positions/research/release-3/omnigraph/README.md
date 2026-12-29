@@ -30,3 +30,9 @@ Graph (FAILS R1/R2: paragraphs and groups hang directly under the source; no gro
 Structure by byte position (FAILS S1/S2: only 35 of 92 paragraphs have start_byte): see `after()` in m.py.
 
 Run: `python3 run.py` (word, vector, graph, structure), `python3 g.py` (graph requery, 3 random others), `d.py` edges, `s.py` positions.
+
+## Search combinatrix (`comb.py`, a written order of native calls)
+Question vector: the existing universal extractor parses a one-line file onto branch `question`. Then, twice: nearest to the
+question; nearest around 3 found KPs; bm25 last. Collapse by KP id, ordered by number of calls that found it; nothing dropped.
+Native fusion also run: `order { rrf(nearest($k.vector_model2vec_256, $v), bm25($k.terms, $q)) }`.
+Graph and structure are left out: they did not pass (iss-r3-10). `rescan.py`: rescan on a fresh branch, 236 KPs, 16 vectors.
