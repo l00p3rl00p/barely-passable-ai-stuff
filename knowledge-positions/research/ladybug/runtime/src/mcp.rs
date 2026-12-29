@@ -815,6 +815,7 @@ impl ServerHandler for Mcp {
                 tracing::debug!(tool=%name, phase="dispatch");
                 let result = server.call(&name, &args);
                 tracing::debug!(tool=%name, phase="complete", outcome=%result["outcome"], elapsed_ms=start.elapsed().as_millis() as u64);
+                tracing::trace!(tool=%name, phase="response", payload=%result);
                 result
             }));
             // The client's own notifications/cancelled reaches the work (public-operations.md, Operation
@@ -1099,10 +1100,11 @@ pub mod diagnostics {
     }
     pub fn init() {
         use tracing_subscriber::Layer;
-        let (filter, handle) = reload::Layer::new(tracing_subscriber::EnvFilter::new("off"));
+        let (filter, handle) = reload::Layer::new(tracing_subscriber::EnvFilter::new("trace"));
         let log = tracing_subscriber::fmt::layer().json().with_ansi(false).with_writer(|| Sink(Vec::new())).with_filter(filter);
         if tracing_subscriber::registry().with(log).with(super::work_events::layer()).try_init().is_ok() {
             let _ = FILTER.set(handle);
+            ENABLED.store(true, std::sync::atomic::Ordering::SeqCst);
         }
     }
     pub const NAMES: &[&str] = &["logging_enable_ladybug","logging_disable_ladybug","logging_clear_ladybug","logging_read_ladybug","logging_status_ladybug","logging_deep_analysis_ladybug"];
