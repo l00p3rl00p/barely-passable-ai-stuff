@@ -27,8 +27,8 @@ jobs:
       - run: cargo fmt --check
       - run: pipx run ruff check --line-length 200 tests/check.py
       - run: cargo build --release --locked
-      - run: cargo clippy --release --locked -- -D warnings
       - run: timeout 600 python3 tests/check.py target/release/ladybug-mcp
+      - run: cargo clippy --release --locked -- -D warnings
   macos:
     runs-on: macos-15
     timeout-minutes: 40

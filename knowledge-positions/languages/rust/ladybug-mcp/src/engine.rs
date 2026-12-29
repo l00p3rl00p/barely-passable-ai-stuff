@@ -55,7 +55,7 @@ fn shape(query: &str) -> Shape {
             ('/', Some('*')) => {
                 chars.next();
                 let mut last = ' ';
-                while let Some(c) = chars.next() {
+                for c in chars.by_ref() {
                     if last == '*' && c == '/' {
                         break;
                     }
