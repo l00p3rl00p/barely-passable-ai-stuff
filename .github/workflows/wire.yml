@@ -1,0 +1,33 @@
+name: temporary writer wire
+on: { push: { branches: [vectors-steps] } }
+jobs:
+  wire:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env: { CARGO_TARGET_DIR: /home/runner/target, CARGO_PROFILE_DEV_DEBUG: '0' }
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - uses: dtolnay/rust-toolchain@stable
+        with: { components: clippy }
+      - name: Build this writer, then the two earlier ones
+        run: |
+          set -euo pipefail
+          mkdir bin
+          (cd knowledge-positions/research/omnigraph/writer && cargo clippy --locked --all-targets)
+          (cd knowledge-positions/languages/rust/universal-extractor && cargo build --locked && cp $CARGO_TARGET_DIR/debug/jitk-universal-extractor $GITHUB_WORKSPACE/bin/new)
+          for pair in prev:3d4154f1 first:b9c5a4d1; do
+            git worktree add /tmp/${pair%:*} ${pair#*:}
+            (cd /tmp/${pair%:*}/knowledge-positions/languages/rust/universal-extractor && cargo build --locked && cp $CARGO_TARGET_DIR/debug/jitk-universal-extractor $GITHUB_WORKSPACE/bin/${pair%:*})
+          done
+      - name: Existing tests of the changed crates
+        run: |
+          set -euo pipefail
+          (cd knowledge-positions/languages/rust/universal-extractor && cargo test --locked && cargo test --locked -p jitk-storages)
+      - name: Run the wire
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          set -euo pipefail
+          mkdir og && gh release download v0.18.1 --repo ModernRelay/omnigraph --pattern 'omnigraph-linux-x86_64.*' --dir og
+          (cd og && sha256sum -c omnigraph-linux-x86_64.sha256 && tar -xzf omnigraph-linux-x86_64.tar.gz)
+          python3 ci-tmp/wire.py "$PWD/bin" "$(dirname "$(find "$PWD/og" -name omnigraph-server -type f | head -1)")" /tmp/wire
