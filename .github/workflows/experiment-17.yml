@@ -64,6 +64,11 @@ jobs:
           echo "OMNIGRAPH_GRAPH=knowledge" >> "$GITHUB_ENV"
           echo "OMNIGRAPH_BRANCH=main" >> "$GITHUB_ENV"
           echo "OMNIGRAPH_MCP_REQUEST_BYTES=65536" >> "$GITHUB_ENV"
+          # A rebuilt example names its OmniGraph destination in the storage list (Release 3).
+          (umask 077; printf '%s' "$token" > "$RUNNER_TEMP/omni-token")
+          printf '{"mcpServers":{"omnigraph":{"url":"http://127.0.0.1:8765/mcp","tokenFile":"%s","write":{"records":"KnowledgeItem","arguments":{"graph":"knowledge","branch":"main"}}}}}' "$RUNNER_TEMP/omni-token" > "$RUNNER_TEMP/storages.json"
+          echo "JITK_STORAGES=$RUNNER_TEMP/storages.json" >> "$GITHUB_ENV"
+          echo "EXPERIMENT17_RECORDS_STORAGE=omnigraph" >> "$GITHUB_ENV"
       - uses: actions/cache/restore@v4
         with:
           path: |

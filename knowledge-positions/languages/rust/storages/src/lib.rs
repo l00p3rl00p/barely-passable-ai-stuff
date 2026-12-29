@@ -161,11 +161,10 @@ impl Session {
             Ok(Ok(value)) => Ok(value),
             Err(_) => Err(Error::Unknown(format!("{context}: no answer within {limit:?}"))),
             Ok(Err(e)) => {
-                // Refused before any tool ran: a malformed request, or an HTTP client error
-                // (size, credentials, media type).
+                // Refused before any tool ran only when the server says so in the protocol; anything
+                // else may have run. A refused login already fails at `open`.
                 let refused = match &e {
                     ServiceError::McpError(m) => matches!(m.code.0, -32700 | -32602..=-32600),
-                    ServiceError::TransportSend(_) => { let text = e.to_string(); text.contains("HTTP 4") || text.contains("Auth") }
                     _ => false,
                 };
                 let text = format!("{context}: {e}");

@@ -40,9 +40,6 @@ fn selected(a: &J) -> Result<String, String> {
         Some(s) => s.as_str().ok_or("storage must be a configured provider name")?.to_owned(),
         None => std::env::var("JITK_STORAGE").unwrap_or_else(|_| "ladybug".into()),
     };
-    if name.is_empty() || !name.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_') {
-        return Err("storage must contain only letters, digits or underscores".into());
-    }
     Ok(name)
 }
 
@@ -328,6 +325,7 @@ mod tests {
     #[test]
     fn storage_names_are_not_a_provider_enum() {
         assert_eq!(selected(&json!({"storage":"future_provider"})).unwrap(),"future_provider");
-        assert!(selected(&json!({"storage":"http://caller-endpoint"})).is_err());
+        assert_eq!(selected(&json!({"storage":"my-files"})).unwrap(),"my-files");
+        assert!(selected(&json!({"storage":1})).is_err());
     }
 }

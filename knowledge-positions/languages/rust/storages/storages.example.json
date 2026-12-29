@@ -12,9 +12,11 @@
       "write": { "records": "KnowledgeItem", "arguments": { "graph": "knowledge", "branch": "main" }, "requestBytes": 65536 }
     },
     "files": {
-      "command": "npx",
-      "args": ["-y", "@modelcontextprotocol/server-filesystem", "~/knowledge-inbox"],
-      "write": { "tool": "write_file", "arguments": { "path": "$name", "content": "$text" } }
+      "command": "claude",
+      "args": ["mcp", "serve"],
+      "cwd": "~/knowledge-inbox",
+      "readTools": ["Read"],
+      "write": { "tool": "Write", "arguments": { "file_path": "$name", "content": "$text" } }
     }
   }
 }
