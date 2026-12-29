@@ -1,0 +1,20 @@
+{
+  "mcpServers": {
+    "ladybug": {
+      "url": "http://127.0.0.1:61168/mcp",
+      "tokenFile": "~/path/to/database.lbdb.mcp-token",
+      "headers": { "X-JITK-Database-Binding": "sha256-of-the-database-path" },
+      "write": { "tool": "scan_ladybug", "arguments": { "scope": { "project": "my-project" }, "sources": ["$location"] } }
+    },
+    "omnigraph": {
+      "url": "http://127.0.0.1:8765/mcp",
+      "headersHelper": "~/.local/bin/kp-agent-headers",
+      "write": { "records": "KnowledgeItem", "arguments": { "graph": "knowledge", "branch": "main" }, "requestBytes": 65536 }
+    },
+    "files": {
+      "command": "npx",
+      "args": ["-y", "@modelcontextprotocol/server-filesystem", "~/knowledge-inbox"],
+      "write": { "tool": "write_file", "arguments": { "path": "$name", "content": "$text" } }
+    }
+  }
+}
