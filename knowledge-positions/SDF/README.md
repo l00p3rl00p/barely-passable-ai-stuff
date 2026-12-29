@@ -37,6 +37,24 @@ The seven logical production owners are:
 
 For automatic JITK integrations, the human prompt triggers supporting pre-knowledge retrieval; the encounter can independently activate authorized, useful missing deterministic computation. Initial delivery is not blocked on optional work. See [retrieval](../methods/retrieval.md#automatic-pre-knowledge-versus-deliberate-investigation), [lifecycle](../core/lifecycle.md#application-lifecycle-and-reconstruction-readiness--normative-clarification) and [acceptance checkpoints](../conformance/requirements.md#sdf-jitk-application-and-repeatability-checkpoints). This is application of the existing responsibilities, not an additional ingestion stage.
 
+### Separation of work: JITK and the storage
+
+There is one Touch 1, one Touch 2/3 and one maintenance contract. None of them belongs to a storage: there is no Ladybug, OmniGraph, ClickHouse or Postgres Touch 1. There is just-in-time knowledge, and there is a storage that executes.
+
+| JITK's work, the same for every storage | The storage's work, its own |
+|---|---|
+| Which knowledge is current, missing, outdated or written by an old rule | How values are stored, indexed and searched |
+| The rules and values of each touch, their versions and evidence | Running the statements it is given, inside its own engine and transactions |
+| What maintenance has to achieve, and checking that it did | Its own upkeep: compact, index, clean up, checkpoint, integrity, repair |
+
+1. **General first, then specific.** In [Phase 1](#implementation-phases) every touch and maintenance duty is defined once, as shared code or as a recipe in a general query language (SQL, Cypher). It MUST NOT name a storage product or depend on a function or table that only one product has. Specialization for a product is Phase 2 work and never changes the general definition.
+2. **One way across.** JITK reaches a storage only through that storage's own MCP, configured by settings. JITK's shared code contains no storage driver, product name or product statement.
+3. **When that MCP does not expose something the storage can do,** supply a companion MCP with only the missing pieces. It lives in that storage's own folder, is installed separately, and calls the storage's supported interface (server API, command line or library) instead of reimplementing it. It contains nothing of JITK, and does not repeat what the storage's MCP already offers. Destructive operations keep their explicit authorization.
+4. **What the separation buys.** When a storage is updated, replaced or switched off, nothing in JITK changes. At most its settings or its companion MCP need a small correction, and usually not even that. When the storage's own MCP gains the missing operation, point the settings to it and remove the companion.
+5. **When the storage itself cannot do something,** report it as unavailable. Do not rebuild a storage engine's function in JITK.
+
+**Check:** search the shared code for product names, drivers and product statements, and state what was searched; it must find none. Then update or switch off one storage and show that the others, and JITK itself, still work.
+
 ### Reference versus ingestion — choosing custody
 
 **Identity and resolution:** KP identity, original source identity/version, native observation identity (where implemented), and source position have distinct responsibilities. A Native ID resolves the associated native observation and retained information when ingested; it is not the KP's own ID. Reference resolves the original or referenced location. Ingestion resolves the JITK-designated stored location. Do not substitute a KP ID for a native lookup key or require retained payload for reference. Fix resolution failures toward these responsibilities rather than merely satisfying a missing-ID error. Existing identifiers and native access mechanisms should be reused; no additional identifier or table is mandated.

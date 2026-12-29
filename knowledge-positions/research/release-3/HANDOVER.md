@@ -56,7 +56,9 @@ necessity before optimization, reuse, native capability). This list replaces the
    Ladybug form of the same schema is part of that entry (`research/ladybug/schema.cypher` has the main tables).
 3. **Touch 1** (agent:r3-touch1): fill the blanks, vectors and search terms, in the older live groups, in place.
    Corrected by the owner at 14:02 UTC; see "Older rows" below. Other maintenance is by settings.
-4. **Acceptance on the Mac**, by someone other than the builder: relevant conformance, run the wire, Guardian.
+4. **OmniGraph companion MCP** (agent:r3-ogmcp, starts when one of the three worker places is free): only the
+   upkeep that OmniGraph's own MCP lacks. No JITK in it. Cleanup is destructive and needs a yes each time.
+5. **Acceptance on the Mac**, by someone other than the builder: relevant conformance, run the wire, Guardian.
 
 | Taken off the list | Why it is not needed |
 |---|---|
@@ -91,6 +93,10 @@ Per store, only settings: the statement for each row above that the store can ru
 - **Ladybug:** through `maintain` of its MCP, once built.
 - **OmniGraph 0.18.1:** its MCP has no upkeep tool. `optimize`, `index` and `cleanup` are operator commands, run
   directly on the store with the server stopped (official skill). So JITK reports them as not available there.
+  **Decided by the owner, 14:22 UTC:** we make a companion MCP for the missing pieces, in `research/omnigraph/`,
+  installed separately, so an OmniGraph update breaks nothing on our side. The rule is in `SDF/README.md`,
+  "Separation of work". CORRECTION: "server stopped" is not true for all of them. The installed 0.18.1 command
+  `optimize` also takes server targets (its `--help`, not yet run). Which others do is the first thing to find out.
 
 **Touch 1 is defined by the SDF, not by the blanks we noticed** (owner, 14:03 UTC: "Touch 1 is extensive").
 The first brief to `agent:r3-touch1` covered only terms and vectors; that was too narrow. It was told to first list
