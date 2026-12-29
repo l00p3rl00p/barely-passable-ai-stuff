@@ -83,6 +83,22 @@ is old. `research/omnigraph/graph.policy.yaml` is a different policy from the li
 
 ## Log
 
+- 2026-12-29, about 11:30 UTC: SEARCH ORDER RUN ON BOTH STORES; LADYBUG WRITE BY SETTINGS ALONE FAILED.
+  - Same 236 ids, same question vector, throwaway stores on the Mac. Place of the expected KP, the same on
+    OmniGraph and Ladybug: vector 1st (question 1) and 2nd (question 2); word search last, only within the
+    22 to 25 KPs found, 1st and 1st. Graph along recorded edges ran on both; all edges are `contains`, so
+    one hop from a paragraph gives its source document. Details: `cmt-r3-lb-01`, `-03`.
+  - Fuzzy matched 60-70% of all KPs when seeded with a hit's words, so it did not narrow anything as run.
+    N-gram: not run on OmniGraph; `ngramVec` was empty on all 236 KPs in this touch 0 Ladybug database.
+  - Ladybug write: the shared writer reads only `structuredContent` (`research/omnigraph/writer/lib.rs`,
+    `Writer::call`); `ladybug-mcp` answers with text only. Checked in the code by the coordinator. The first
+    step stops with "step held: the answer has no list of rows at /rows"; nothing was written.
+    Details: `cmt-r3-lb-02`, `-04`.
+  - WAITING FOR THE OWNER: may `ladybug-mcp` return rows as structured data and accept parameters (worker's
+    estimate 40-60 lines)? It is needed for one writer, but not shown to be enough: `schema.cypher` also lacks
+    4 things the writer stores, and the writer's single load step may not fit Cypher.
+    Until then Ladybug keeps its present writer, which already stores the same vectors.
+
 - 2026-12-29, about 11:20 UTC: ONE EMIT GIVES BOTH STORES THE SAME VECTORS (f4d43f49, fixed by 83d696ce).
   - On the Mac, with the binaries CI built from 83d696ce, throwaway stores, before touch 1: 236 KPs in each,
     same ids; 215 with a vector in both (OmniGraph had 16); largest difference 0.0; rescan changed nothing.
