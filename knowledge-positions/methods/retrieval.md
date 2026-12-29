@@ -20,6 +20,8 @@ Within the first five results, the ranking of the returned knowledge does not ma
 
 **In the top five, not at number one (owner clarification, 2026-12-28).** The knowledge required by the query MUST be returned consistently within at least the first five results, together with other associated knowledge. It need not be first. An answer that is always first is a warning that retrieval may be stuck in a single algorithmic loop; do not tune retrieval to force first place.
 
+**A top-five check is not a ranking step.** Request the top five; an answer that first appears around the twentieth result is not useful. The check measures what came back, using a question whose answer is already known. It does not reorder anything. JITK MUST NOT rearrange results to move a presumed answer up: that would require knowing the answer, and the question is being asked because it is not known.
+
 **Why imperfect algorithms are combined: the 80/20 principle.** Each algorithm need only be right about 80% of the time. Combining several gives a better answer than any one alone, provided they do not all miss the same things. A wrong lead is still useful: it gives the intelligence more to consider than it had before. Evaluate the combined result rather than perfecting each algorithm.
 
 We recommend combining three to five complementary retrieval algorithms to achieve this result. A [retrieval algorithm is supplied](../research/ladybug/COMPOSITE-DISCOVERY-ACCEPTANCE.md); it MAY be replaced with another algorithm where necessary or appropriate.

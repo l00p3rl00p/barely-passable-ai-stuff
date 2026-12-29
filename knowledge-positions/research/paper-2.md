@@ -444,7 +444,11 @@ Five forms of working knowledge can interact. **Immediate** knowledge answers th
 
 #### Retrieval-specific implications
 
-The correct answer does not need to be the first result. It could be the third, fifth or tenth, as long as it is returned for the intelligence to use.
+The correct answer does not need to be the first result. It could be the second, third or fifth, as long as it is consistently returned within the first five results, with associated knowledge, for the intelligence to use. An answer that first appears around the twentieth result is not useful.
+
+Checking that the answer is in the top five is not ranking. The check compares what was returned with an answer already known to the tester. Rearranging results to place the answer higher would require knowing the answer, and the question is being asked because it is not known.
+
+Each algorithm need only be right about 80% of the time. Combining several gives a better answer than any one alone, provided they do not all miss the same things. Even a wrong lead adds knowledge the intelligence did not have before.
 
 Repeated experiments have demonstrated that different algorithms return different results and rank them differently. This is a strength of complementary retrieval methods, not necessarily a deficiency.
 
