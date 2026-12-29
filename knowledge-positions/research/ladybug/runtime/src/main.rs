@@ -68,7 +68,9 @@ environment:
   JITK_HOME               JITK home (default ~/jitk/jit-ladybug); managed databases live in databases/
   JITK_MCP_WORKSPACE=1    operator write grant: scan, rescan, resets, create and maintain apply
   JITK_REFRESH_SECONDS    shared-service: how often maintain runs by itself (default daily, 0 off)
-  JITK_STORAGE            where scan writes: ladybug (default, this server's database) or omnigraph
+  JITK_STORAGE            where scan writes and Read looks: ladybug (default, this server's database)
+                          or a name in the storage list
+  JITK_STORAGES           the storage list (default $JITK_HOME/storages.json)
   JITK_PARSER_CONFIG      parser settings (default $JITK_HOME/xberg.toml, made at first start)
   JITK_LADYBUG_MODEL_PATH, JITK_LADYBUG_MODEL_DIGEST
                           optional local semantic model and its expected digest

@@ -30,13 +30,20 @@ pub fn check() -> Result<String, String> {
             std::env::set_var("JITK_PARSER_CONFIG", path);
         }
     });
-    let storage = bundle::setting("JITK_STORAGE").map_err(text)?;
-    if !matches!(storage.as_str(), "ladybug" | "omnigraph") { return Err(format!("JITK_STORAGE: no storage named {storage} (ladybug or omnigraph)")) }
+    // Another storage must be in the list, and take records: a scan here parses, and hands over records.
+    if let Some(name) = elsewhere() {
+        let storage = bundle::storages::storage(&name).map_err(|e| format!("JITK_STORAGE: {e:#}"))?;
+        if !storage.write.is_some_and(|w| w.tool.is_none() && w.records.is_some()) {
+            return Err(format!("JITK_STORAGE: scan can send records only; storage {name} has no write.records (write to it with jitk-universal-extractor)"))
+        }
+    }
     let config = bundle::setting("JITK_PARSER_CONFIG").map_err(text)?;
     Ok(bundle::settings().map_err(|e| format!("parser settings {config}: {e:#}"))?.1)
 }
 
-pub fn omnigraph() -> bool { std::env::var("JITK_STORAGE").is_ok_and(|s| s == "omnigraph") }
+/// The storage that scan writes to, when it is not this server's own database. This server is the provider
+/// called `ladybug`: for that name it writes through its embedded writer and never calls itself.
+pub fn elsewhere() -> Option<String> { std::env::var("JITK_STORAGE").ok().filter(|s| !s.is_empty() && s != "ladybug") }
 
 /// The parser ends a failed model download with a remark about its checksum list, which is not the cause.
 fn unparsed(e: &str) -> String {
@@ -64,12 +71,11 @@ pub fn source(authority: &str, key: &str, parse_as: &str, raw: &[u8], reference:
     Ok(source)
 }
 
-/// Writes to OmniGraph instead. This server searches Ladybug only, so the row says where the source went.
-pub fn to_omnigraph(source: &Source) -> Result<serde_json::Value, String> {
-    let status = bundle::omnigraph::write(source).map_err(|e| format!("OmniGraph: {e:#}"))?;
-    let at = |k| bundle::setting(k).unwrap_or_default();
+/// Writes to another storage instead. This server searches Ladybug only, so the row says where the source went.
+pub fn to_storage(storage: &str, source: &Source) -> Result<serde_json::Value, String> {
+    let status = bundle::records::write(storage, source).map_err(|e| format!("{e:#}"))?;
     Ok(serde_json::json!({"key": source.key, "status": status, "count": source.position.num_rows(), "removed": 0, "written_to":
-        format!("OmniGraph graph {} branch {} at {}; this server's search does not read it", at("OMNIGRAPH_GRAPH"), at("OMNIGRAPH_BRANCH"), at("OMNIGRAPH_MCP_URL"))}))
+        format!("storage {storage}; this server's search does not read it")}))
 }
 
 /// Where the writer puts its Parquet files between building and loading them.

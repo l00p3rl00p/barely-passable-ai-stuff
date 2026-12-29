@@ -9,7 +9,8 @@ use rmcp::model::{CallToolRequestParams, CallToolResponse, CallToolResult, Imple
 use rmcp::service::RequestContext;
 use rmcp::{ErrorData, RoleServer, ServerHandler};
 use serde_json::{json, Value as J};
-use std::{collections::HashSet, time::Duration};
+use jitk_universal_extractor::storages::Session;
+use std::collections::HashSet;
 
 pub const NAMES: &[&str] = &["read_capabilities", "read", "resonance_search"];
 const RESONANCE_METHODS: [&str; 4] = ["overlap", "tversky", "jaccard", "lucid_core"];
@@ -45,84 +46,20 @@ fn selected(a: &J) -> Result<String, String> {
     Ok(name)
 }
 
-/// Connection settings are owned by the host, never supplied as tool arguments.
-/// The prefix is data, not an enum or a storage-specific implementation.
-/// The existing writer's <NAME>_MCP_URL and <NAME>_TOKEN settings are reused.
+/// Connection settings are owned by the host, in the storage list, never supplied as tool arguments.
 struct Provider {
-    name: String,
-    endpoint: String,
-    token: Option<String>,
-    headers: Vec<(String,String)>,
+    session: Session,
     allowed: HashSet<String>,
-    agent: ureq::Agent,
-    next_id: u64,
 }
 
 impl Provider {
-    fn connect(name: String) -> Result<Self,String> {
-        let prefix = name.to_ascii_uppercase();
-        let get = |key: &str| std::env::var(format!("{prefix}_{key}")).ok().filter(|v| !v.trim().is_empty());
-        let endpoint = get("MCP_URL").ok_or_else(|| format!("No MCP endpoint configured for {name}; set {prefix}_MCP_URL"))?;
-        let uri = url::Url::parse(&endpoint).map_err(|_| format!("Invalid {prefix}_MCP_URL"))?;
-        if !matches!(uri.scheme(),"http"|"https") || uri.host_str().is_none() || !uri.username().is_empty() || uri.password().is_some() || uri.fragment().is_some() {
-            return Err(format!("{prefix}_MCP_URL must be an HTTP(S) MCP endpoint without embedded credentials or fragment"));
-        }
-        let token = match get("MCP_TOKEN").or_else(||get("TOKEN")) {
-            Some(v) => Some(v.trim().to_owned()),
-            None => get("MCP_TOKEN_FILE").map(|path| owner_token(&path)).transpose()?,
-        };
-        let mut headers = Vec::new();
-        if let Some(raw)=get("MCP_HEADERS_JSON") {
-            let map: std::collections::BTreeMap<String,String> = serde_json::from_str(&raw).map_err(|_|format!("{prefix}_MCP_HEADERS_JSON must be a JSON object of string headers"))?;
-            for (k,v) in map {
-                if matches!(k.to_ascii_lowercase().as_str(),"authorization"|"host"|"content-length"|"content-type"|"accept"|"mcp-protocol-version"|"mcp-session-id") {
-                    return Err(format!("Reserved connection header {k} in {prefix}_MCP_HEADERS_JSON"));
-                }
-                if ureq::http::HeaderName::from_bytes(k.as_bytes()).is_err() || ureq::http::HeaderValue::from_str(&v).is_err() {
-                    return Err(format!("Invalid connection header in {prefix}_MCP_HEADERS_JSON"));
-                }
-                headers.push((k,v));
-            }
-        }
-        let allowed=get("MCP_READ_TOOLS").unwrap_or_default().split(',').map(str::trim).filter(|s|!s.is_empty()).map(str::to_string).collect();
-        let agent=ureq::Agent::config_builder().timeout_global(Some(Duration::from_secs(60))).http_status_as_error(false).max_redirects(0).build().into();
-        Ok(Self{name,endpoint,token,headers,allowed,agent,next_id:0})
+    fn connect(name: &str) -> Result<Self,String> {
+        let session=Session::open(name).map_err(|e|e.to_string())?;
+        let allowed=session.storage.read_tools.iter().cloned().collect();
+        Ok(Self{session,allowed})
     }
 
-    /// Both existing storage MCP endpoints serve stateless Streamable HTTP.
-    /// Send normal MCP JSON-RPC messages, not database/API commands. Never follow
-    /// redirects, retry another provider, or manufacture a tool result.
-    fn rpc(&mut self, method: &str, params: J) -> Result<J,String> {
-        self.next_id += 1;
-        let message = json!({"jsonrpc":"2.0","id":self.next_id,"method":method,"params":params});
-        let mut request=self.agent.post(&self.endpoint)
-            .header("Content-Type","application/json").header("Accept","application/json, text/event-stream")
-            .header("MCP-Protocol-Version","2025-06-18");
-        if let Some(token)=&self.token { request=request.header("Authorization",&format!("Bearer {token}")); }
-        for (key,value) in &self.headers { request=request.header(key.as_str(),value.as_str()); }
-        // Do not expose credentials or the endpoint in errors. The upstream response itself
-        // is retained for tool calls; network failures are explicitly not successful reads.
-        let response=request.send_json(message).map_err(|e|format!("{} MCP {method}: transport failed: {e}; verify its configured connection",self.name))?;
-        if !response.status().is_success() {return Err(format!("{} MCP {method}: HTTP {}",self.name,response.status().as_u16()));}
-        let sse=response.body().mime_type()==Some("text/event-stream");
-        let raw=response.into_body().into_with_config().limit(32*1024*1024).read_to_string().map_err(|_|format!("{} MCP {method}: unreadable or oversized response",self.name))?;
-        parse_reply(&raw,sse,self.next_id).map_err(|e|format!("{} MCP {method}: {e}",self.name))
-    }
-
-    fn advertised(&mut self) -> Result<Vec<J>,String> {
-        let mut all=Vec::new();
-        let mut params=json!({});
-        let mut cursors=HashSet::new();
-        loop {
-            let result=self.rpc("tools/list",params)?;
-            let page=result["tools"].as_array().ok_or("MCP tools/list returned no tools array")?;
-            all.extend(page.iter().cloned());
-            let Some(cursor)=result["nextCursor"].as_str() else {break};
-            if !cursors.insert(cursor.to_string()) {return Err("MCP tools/list repeated a cursor".into());}
-            params=json!({"cursor":cursor});
-        }
-        Ok(all)
-    }
+    fn advertised(&self) -> Result<Vec<J>,String> { self.session.tools().map_err(|e|e.to_string()) }
 
     /// Forward only advertised read tools. A host can authorize a native read tool
     /// whose provider does not advertise readOnlyHint. No caller can grant itself
@@ -134,63 +71,28 @@ impl Provider {
             && (self.allowed.contains(name) || t["annotations"]["readOnlyHint"] == true))
     }
 
-    fn discover(&mut self) -> Result<J,String> {
+    fn discover(&self) -> Result<J,String> {
         let tools=self.advertised()?;
         let reads=tools.iter().filter(|t|self.is_read(t)).cloned().collect::<Vec<_>>();
-        Ok(json!({"storage":self.name,"tools":reads,"native_tools":tools,
-            "management":"Native tool names and inputSchema are returned unchanged. tools lists authorized read tools; native_tools lists the actual provider inventory, not a grant to invoke it. A missing read-only annotation may require host authorization via the provider MCP_READ_TOOLS setting."}))
+        Ok(json!({"storage":self.session.name,"tools":reads,"native_tools":tools,
+            "management":"Native tool names and inputSchema are returned unchanged. tools lists authorized read tools; native_tools lists the actual provider inventory, not a grant to invoke it. A missing read-only annotation may require host authorization via the storage list's readTools."}))
     }
 
-    fn read(&mut self, name: &str, args: J) -> Result<J,String> {
+    fn read(&self, name: &str, args: J) -> Result<J,String> {
         let tools=self.advertised()?;
         if !tools.iter().any(|t| t["name"].as_str()==Some(name)&&self.is_read(t)) {
-            return Err(format!("Read tool {name} is not advertised/authorized on {}; call read_capabilities for that storage",self.name));
+            return Err(format!("Read tool {name} is not advertised/authorized on {}; call read_capabilities for that storage",self.session.name));
         }
         // This is the complete universal Read execution: select, then invoke the
         // provider's exact advertised MCP command with the caller's exact JSON object.
-        self.rpc("tools/call",call_params(name,args))
+        self.session.call(name,args).map_err(|e|e.to_string())
     }
-}
-
-/// Read an existing owner-managed credential; never copy it into a plist, logs
-/// or tool arguments. No storage file is opened by universal Read.
-fn owner_token(path: &str) -> Result<String,String> {
-    use std::{io::Read, os::unix::fs::{OpenOptionsExt, MetadataExt, PermissionsExt}};
-    let file=std::fs::OpenOptions::new().read(true).custom_flags(libc::O_NOFOLLOW).open(path)
-        .map_err(|_|"Cannot open configured owner MCP token file")?;
-    let md=file.metadata().map_err(|_|"Cannot examine configured owner MCP token file")?;
-    if !md.is_file() || md.uid()!=unsafe{libc::getuid()} || md.permissions().mode() & 0o077 != 0 || md.len()>4096 {
-        return Err("Configured MCP token file must be an owner-only regular file".into());
-    }
-    let mut token=String::new();
-    file.take(4096).read_to_string(&mut token).map_err(|_|"Cannot read configured owner MCP token file")?;
-    let token=token.trim();
-    if token.is_empty() || token.chars().any(|c| matches!(c,'\r'|'\n')) {return Err("Invalid configured MCP token file".into());}
-    Ok(token.to_owned())
 }
 
 /// Refuse our own router schemas, rather than reserving arbitrary native tool
 /// names. A selected provider may legitimately expose a tool called "read".
 fn is_router_tool(t: &J) -> bool {
     tools().iter().any(|ours| t["name"]==ours["name"] && t["inputSchema"]["properties"]==ours["inputSchema"]["properties"])
-}
-
-fn call_params(name: &str, args: J) -> J { json!({"name":name,"arguments":args}) }
-
-/// JSON and the standard SSE response framing, matching the request id. Notifications
-/// are never interpreted as a result. A JSON-RPC error cannot become an empty success.
-fn parse_reply(raw: &str,sse: bool,id: u64) -> Result<J,String> {
-    let reply=if sse {
-        raw.replace("\r\n","\n").split("\n\n").filter_map(|event|{
-            let data=event.lines().filter_map(|l|l.strip_prefix("data:")).map(|l|l.strip_prefix(' ').unwrap_or(l)).collect::<Vec<_>>().join("\n");
-            serde_json::from_str::<J>(&data).ok()
-        }).find(|v|v["id"]==json!(id)).ok_or("MCP SSE response did not contain the matching reply")?
-    } else {
-        serde_json::from_str::<J>(raw).map_err(|_|"Invalid MCP JSON response")?
-    };
-    if reply["id"]!=json!(id) || reply["jsonrpc"]!="2.0" {return Err("MCP response identity mismatch".into());}
-    if let Some(error)=reply.get("error"){return Err(format!("Native MCP JSON-RPC error: {error}"));}
-    reply.get("result").cloned().ok_or_else(||"MCP response omitted result".into())
 }
 
 /// Bind by the provider's advertised algorithm contract, never by caller labels
@@ -281,13 +183,13 @@ where F: Fn(&str, &str, J) -> Result<J,String> + Sync {
 }
 
 fn run_resonance(storage:&str,a:&J)->Result<J,String>{
-    let mut provider=Provider::connect(storage.to_owned())?;
+    let provider=Provider::connect(storage)?;
     let tools=provider.advertised()?.into_iter().filter(|t|provider.is_read(t)).collect::<Vec<_>>();
     let bindings=resonance_bindings(&tools,a);
-    // One discovery; each worker has an independent transport and uses the already
-    // validated read-only tool and arguments. No repeated tools/list.
-    Ok(resonance_combinatrix(storage,bindings,|storage,tool,arguments|{
-        Provider::connect(storage.to_owned())?.rpc("tools/call",call_params(tool,arguments))
+    // One connection and one discovery; the workers call the already validated read-only
+    // tools on it at the same time.
+    Ok(resonance_combinatrix(storage,bindings,|_,tool,arguments|{
+        provider.session.call(tool,arguments).map_err(|e|e.to_string())
     }))
 }
 
@@ -305,13 +207,13 @@ pub async fn invoke(r: CallToolRequestParams) -> Result<CallToolResponse,ErrorDa
             tracing::debug!(storage=%storage,operation=%name,elapsed_ms=started.elapsed().as_millis() as u64,answered=result.is_ok());
             return result;
         }
-        let mut provider=Provider::connect(storage)?;
+        let provider=Provider::connect(&storage)?;
         let result=if name=="read_capabilities" {
             provider.discover().map(|d|json!({"content":[{"type":"text","text": d.to_string()}],"structuredContent":d,"isError":false}))
         } else {
             provider.read(args["tool"].as_str().ok_or("tool is required")?,args["arguments"].clone())
         };
-        tracing::debug!(storage=%provider.name,operation=%name,elapsed_ms=started.elapsed().as_millis() as u64,answered=result.is_ok());
+        tracing::debug!(storage=%storage,operation=%name,elapsed_ms=started.elapsed().as_millis() as u64,answered=result.is_ok());
         result
     }).await.map_err(|e|ErrorData::internal_error(e.to_string(),None))?
       .map_err(|e|ErrorData::internal_error(e,None))?;
@@ -419,36 +321,9 @@ mod tests {
     }
 
     #[test]
-    fn exact_provider_payload_is_not_interpreted() {
-        let args=json!({"query":"literal","options":{"threshold":0.7},"scope":{"project":"p"}});
-        assert_eq!(call_params("any_provider_tool",args.clone()),json!({"name":"any_provider_tool","arguments":args}));
-    }
-    #[test]
-    fn handoff_calls_are_forwarded_without_provider_specific_translation() {
-        let fixture:J=serde_json::from_str(include_str!("../tests/fixtures/universal-read-handoff-calls.json")).unwrap();
-        let calls=fixture["calls"].as_array().unwrap();
-        assert_eq!(calls.len(),13);
-        for call in calls {
-            let args=&call["arguments"];
-            let name=args["tool"].as_str().unwrap();
-            let body=call_params(name,args["arguments"].clone());
-            assert_eq!(body["name"],args["tool"]);
-            assert_eq!(body["arguments"],args["arguments"]);
-            assert!(body.get("storage").is_none());
-        }
-    }
-    #[test]
     fn native_read_name_is_not_reserved() {
         assert!(is_router_tool(&tools()[1]));
         assert!(!is_router_tool(&json!({"name":"read","inputSchema":{"properties":{"id":{"type":"string"}}}})));
-    }
-    #[test]
-    fn native_result_and_error_are_not_rewritten() {
-        let native=json!({"content":[{"type":"text","text":"native output"}],"structuredContent":{"native":[1,2]},"isError":true});
-        let wire=json!({"jsonrpc":"2.0","id":1,"result":native});
-        assert_eq!(parse_reply(&wire.to_string(),false,1).unwrap(),wire["result"]);
-        assert!(parse_reply(&wire.to_string(),false,2).is_err());
-        assert!(parse_reply(&json!({"jsonrpc":"2.0","id":1,"error":{"code":-32602,"message":"invalid args"}}).to_string(),false,1).is_err());
     }
     #[test]
     fn storage_names_are_not_a_provider_enum() {

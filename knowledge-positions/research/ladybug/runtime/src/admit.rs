@@ -135,7 +135,7 @@ pub(crate) fn admit_one(db: &Db, key: &str, raw: &[u8], reference: Option<&str>)
     let native_id = identity(&db.authority,key,&version,"native","source");
     let parser = crate::bundle::check()?;
     let parse_as = parser_key(db, key)?;
-    if crate::bundle::omnigraph() { return crate::bundle::to_omnigraph(&crate::bundle::source(&db.authority, key, &parse_as, raw, reference.is_some())?) }
+    if let Some(storage) = crate::bundle::elsewhere() { return crate::bundle::to_storage(&storage, &crate::bundle::source(&db.authority, key, &parse_as, raw, reference.is_some())?) }
     // The receipt commits with the rows it describes, so a receipt for these bytes and a complete
     // observation by this parser under these settings mean the work is done. Damage is maintenance's to find.
     let receipt = db.q("MATCH (r:JReceipt {sourceKey:$k}) RETURN r.version,r.count", vec![("k", s(key))])?;
@@ -429,7 +429,7 @@ pub(crate) fn rebuild(db: &Db, root: Option<&Path>, originals: &[crate::reset::O
     let mut sources = vec![]; let mut admitted = 0usize;
     // Originals were read before the transaction (reset::originals).
     crate::bundle::check()?;
-    if crate::bundle::omnigraph() { return Err("unsupported_operation: reset rebuilds this Ladybug database, and JITK_STORAGE sends scans to OmniGraph".into()) }
+    if crate::bundle::elsewhere().is_some() { return Err("unsupported_operation: reset rebuilds this Ladybug database, and JITK_STORAGE sends scans elsewhere".into()) }
     let (mut made, mut kept) = (vec![], jitk_ladybug_writer::Kept::new());
     for (key, raw, reference) in originals {
         let version = format!("sha256:{}", sha_hex(raw));
