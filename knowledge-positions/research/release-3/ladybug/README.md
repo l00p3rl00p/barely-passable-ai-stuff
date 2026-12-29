@@ -1,7 +1,6 @@
 # Release 3 MVP, Ladybug: setup and calls (iss-r3-10-mvp, agent:r3-mvp)
 
-State 2026-12-29: documents written and coverage listed (ran). `mvp_ladybug.py` (word search, vector index,
-graph) has NOT run yet: it waits for a Mac ladybug-mcp built with 1ec4e334. Questions and expected KPs:
+State 2026-12-29: word search and vector index RAN on the Mac with the ladybug-mcp of run 52468702678 (results-word-vector.txt).
 dev graph comments cmt-r3-10-02 and cmt-r3-10-03. No databases, binaries or tokens are kept here.
 
 ## Setup
@@ -18,7 +17,7 @@ dev graph comments cmt-r3-10-02 and cmt-r3-10-03. No databases, binaries or toke
 
     D=knowledge-positions/research/release-3/ladybug
     "${CLEAN[@]}" /usr/bin/python3 $D/write_ladybug.py                 # 236 KPs, 234 contains edges; writes $M/run/state.json
-    gh run download 52468626300 -n ladybug-mcp-macos-arm64 -D $M/art   # binary with the Mac link fix
+    gh run download 52468702678 -n ladybug-mcp-macos-arm64 -D $M/art   # binary with the Mac link fix
     chmod +x $M/art/ladybug-mcp
     "${CLEAN[@]}" /usr/bin/python3 $D/mvp_ladybug.py $M/art/ladybug-mcp
 

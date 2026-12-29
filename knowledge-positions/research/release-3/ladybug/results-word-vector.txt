@@ -1,0 +1,106 @@
+
+### setup [maintain] INSTALL fts
+done: 1 rows
+
+### setup [maintain] LOAD EXTENSION fts
+done: 1 rows
+
+### setup [maintain] INSTALL vector
+done: 1 rows
+
+### setup [maintain] LOAD EXTENSION vector
+done: 1 rows
+
+### setup [maintain] CALL CREATE_FTS_INDEX('JItem','jt',['lexical'])
+done: 1 rows
+
+### setup [maintain] CALL CREATE_VECTOR_INDEX('JItem','jv','semanticVec', metric := 'cosine')
+done: 0 rows
+
+### rows searched [read] MATCH (n:JItem) RETURN count(n) AS kps, sum(CASE WHEN size(coalesce(n.lexical,'')) > 0 THEN 1 ELSE 0 END) AS with_text, count(n.semanticVec) AS with_vector
+kps|with_text|with_vector
+236|186|215
+
+### rows searched [read] MATCH ()-[e:JEdge]->() RETURN count(e) AS edges
+edges
+234
+
+### L1 [read] CALL QUERY_FTS_INDEX('JItem','jt','receding horizon control') WITH node AS n, score RETURN n.id, score, n.kind, n.sourceKey, substring(n.version,1,19), n.startByte, n.endByte, n.spanHash, replace(substring(n.lexical,1,60), '\n', ' ') ORDER BY score DESC LIMIT 5
+node.id|score|node.kind|node.sourceKey|SUBSTR(node.version,1,19)|node.startByte|node.endByte|node.spanHash|REPLACE(SUBSTR(node.lexical,1,60),
+, )
+ukc:v1:6ffcf666e1c41fd688c6cdc2e967cb43b0b9a1bd1dded9fef66e3c9a50c1eb4b|5.3931038458782|paragraph|TOKEN-NOMICS-OF-AGENTIC-ORCHESTRATION.md|sha256:5c41739c3ede||||The constituent mechanisms are already demonstrated. Program
+ukc:v1:f875881d99043d39e0ccd5698c72396dc2d3674fb4d0396c7241a04f68cce7c0|1.8569604831911923|group|TOKEN-NOMICS-OF-AGENTIC-ORCHESTRATION.md|sha256:5c41739c3ede||||## A bounded way to elicit and apply learned knowledge  The
+ukc:v1:102d903c253caba6191d7d64ad806466265b86f5a1d9205ff0c8cfe0a883a61e|1.2770522242546765|paragraph|TOKEN-NOMICS-OF-AGENTIC-ORCHESTRATION.md|sha256:5c41739c3ede||||The reference function owns the three-level counter and does
+ukc:v1:9f302de9794fa4e625d34fe75caa0e6f1d5a29b0cfcc3413a726264b5329c3da|1.24101228164385|paragraph|TOKEN-NOMICS-OF-AGENTIC-ORCHESTRATION.md|sha256:5c41739c3ede||||Run the deterministic control tests with node --test knowled
+ukc:v1:cdf27bc7e32c60ec8a259d6bed1c9e5d306d1710a0ed54c92c9e05dc6b6b6819|1.2136892171919438|list_item|TOKEN-NOMICS-OF-AGENTIC-ORCHESTRATION.md|sha256:5c41739c3ede||||P3-03a Apply the verified baseline: For changes to existing
+L1 returned 5 expected at 1
+
+### L2 [read] CALL QUERY_FTS_INDEX('JItem','jt','operational batching transaction boundaries canonical identity') WITH node AS n, score RETURN n.id, score, n.kind, n.sourceKey, substring(n.version,1,19), n.startByte, n.endByte, n.spanHash, replace(substring(n.lexical,1,60), '\n', ' ') ORDER BY score DESC LIMIT 5
+node.id|score|node.kind|node.sourceKey|SUBSTR(node.version,1,19)|node.startByte|node.endByte|node.spanHash|REPLACE(SUBSTR(node.lexical,1,60),
+, )
+ukc:v1:8a07efe0db4a5ca23e73383474497b6c68da79f4af267fe16a579377e52fe6c0|7.466373023134831|paragraph|lifecycle.md|sha256:c10a4f6de520||||Operational batching selects when and how unchanged data is
+ukc:v1:26c3e499701a3d41a7946a5318a493b1455ef80ed6f3fbd60a0654eb7229cadb|5.834380185596064|paragraph|lifecycle.md|sha256:c10a4f6de520||||Keep knowledge, processing, transaction and publication gran
+ukc:v1:bcf8fa80809e85e8430e1d66d31b88a6068c7bf9388ecf081fca53d7c5880ec6|4.319035216178133|paragraph|lifecycle.md|sha256:c10a4f6de520||||The scanner is destination-independent; the emitter, KP writ
+ukc:v1:b8a226bb88008150b781c19fa781d8f227b6b78be8d54f26c7458fd3eb93c161|4.175988450140226|group|lifecycle.md|sha256:c10a4f6de520||||## 11\. Lifecycles, updates, concurrency, storage and perfor
+ukc:v1:3ad9eb91617a3dcec5c7194c82d928b072cd6b7a99d8768c24cd11d4efbf4676|3.9270321825779293|paragraph|lifecycle.md|sha256:c10a4f6de520||||Human, agent and application consumers must submit qualified
+L2 returned 5 expected at 1
+
+### R1 [read] MATCH (a:JItem {id:'ukc:v1:6ffcf666e1c41fd688c6cdc2e967cb43b0b9a1bd1dded9fef66e3c9a50c1eb4b'})-[e:JEdge*1..2]-(n:JItem) WHERE n.id <> a.id WITH n, min(size(rels(e))) AS hops RETURN n.id, hops, n.kind, n.sourceKey, substring(n.version,1,19), n.startByte, n.endByte, n.spanHash, replace(substring(n.lexical,1,60), '\n', ' ') ORDER BY hops, n.id LIMIT 5
+n.id|hops|n.kind|n.sourceKey|SUBSTR(n.version,1,19)|n.startByte|n.endByte|n.spanHash|REPLACE(SUBSTR(n.lexical,1,60),
+, )
+ukc:v1:cb2336437c8de84d6728db8c643665cf79c1f74e061c19ba0752ed0b8eb31f78|1|source|TOKEN-NOMICS-OF-AGENTIC-ORCHESTRATION.md|sha256:5c41739c3ede|0|28740|5c41739c3ede854a118df79ffb4d86c42657c97687982df5c239ec19add01c32|
+ukc:v1:02c22d362a188091e1ddb432f647098828092515471b9acd4db706e36be539e8|2|section|TOKEN-NOMICS-OF-AGENTIC-ORCHESTRATION.md|sha256:5c41739c3ede|15485|15522|dbc8a9659d67617ff0aff83effd1ff9b6d5db708382c19c5d651f4f2f5a2621a|
+ukc:v1:0b9e4be68ee8501bd77f9b00aaaa0bf1e0865ba4583c2996d615c6c201efea2c|2|paragraph|TOKEN-NOMICS-OF-AGENTIC-ORCHESTRATION.md|sha256:5c41739c3ede|16230|16954|5d14aba0e0f05be1d793e98085046be04cde4c2a2448dd7f4b6a60870a354f43|Qualified convergence can bring a consequential pattern or o
+ukc:v1:0d37d5d4c7bb6c46b805b9fc3970c0a2279807bdb91bcd9f01a77b42af1783b1|2|paragraph|TOKEN-NOMICS-OF-AGENTIC-ORCHESTRATION.md|sha256:5c41739c3ede||||An intelligence receives a task and an intended outcome. It
+ukc:v1:102d903c253caba6191d7d64ad806466265b86f5a1d9205ff0c8cfe0a883a61e|2|paragraph|TOKEN-NOMICS-OF-AGENTIC-ORCHESTRATION.md|sha256:5c41739c3ede||||The reference function owns the three-level counter and does
+
+### R1 direct container [read] MATCH (p:JItem)-[e:JEdge]->(a:JItem {id:'ukc:v1:6ffcf666e1c41fd688c6cdc2e967cb43b0b9a1bd1dded9fef66e3c9a50c1eb4b'}) RETURN p.id, p.kind, e.predicate, e.origin, p.lexical STARTS WITH '## A bounded way' AS is_expected_section
+p.id|p.kind|e.predicate|e.origin|is_expected_section
+ukc:v1:cb2336437c8de84d6728db8c643665cf79c1f74e061c19ba0752ed0b8eb31f78|source|contains|native-parser|
+R1 KPs that start with the expected heading: {'ukc:v1:f875881d99043d39e0ccd5698c72396dc2d3674fb4d0396c7241a04f68cce7c0': 'group'} in top 5 at []
+
+### R2 [read] MATCH (a:JItem {id:'ukc:v1:8a07efe0db4a5ca23e73383474497b6c68da79f4af267fe16a579377e52fe6c0'})-[e:JEdge*1..2]-(n:JItem) WHERE n.id <> a.id WITH n, min(size(rels(e))) AS hops RETURN n.id, hops, n.kind, n.sourceKey, substring(n.version,1,19), n.startByte, n.endByte, n.spanHash, replace(substring(n.lexical,1,60), '\n', ' ') ORDER BY hops, n.id LIMIT 5
+n.id|hops|n.kind|n.sourceKey|SUBSTR(n.version,1,19)|n.startByte|n.endByte|n.spanHash|REPLACE(SUBSTR(n.lexical,1,60),
+, )
+ukc:v1:676fddc5b1d27c0cd4175a66e6ae592e0f3908cd185297c0194c04e0b522453c|1|source|lifecycle.md|sha256:c10a4f6de520|0|53471|c10a4f6de520bf381c58431a17bdc41d7000118d01c9486945eb14b18aa9b616|
+ukc:v1:003f3451c7d27d2b616489be058bce67a0851451e0c04f29f70dcf98fbef7202|2|paragraph|lifecycle.md|sha256:c10a4f6de520|27835|28614|1a828d7e622a930aac617e42858bafbdf05cf701e13dc076a729cabcf3086ef5|Maintenance is an independent target-specific operation, not
+ukc:v1:032f35b156a0cb02b663edb12582bbbee380b61b30bfe96c471d7f0b4a432af6|2|paragraph|lifecycle.md|sha256:c10a4f6de520||||Implementation boundary: the existing source/version state d
+ukc:v1:0511c01da5a129c55ec98068560ca365d5eb628e737425c759787e7b71cc0a15|2|paragraph|lifecycle.md|sha256:c10a4f6de520||||Deterministic ingestion captures available knowledge once, n
+ukc:v1:056819fc307b8e8d8ac6bbd37134f6d65244a2aeacf1bbbb442b3e61999e15d7|2|paragraph|lifecycle.md|sha256:c10a4f6de520||||Reset scope and operational scope are separate. The common o
+
+### R2 direct container [read] MATCH (p:JItem)-[e:JEdge]->(a:JItem {id:'ukc:v1:8a07efe0db4a5ca23e73383474497b6c68da79f4af267fe16a579377e52fe6c0'}) RETURN p.id, p.kind, e.predicate, e.origin, p.lexical STARTS WITH '### Native write efficiency' AS is_expected_section
+p.id|p.kind|e.predicate|e.origin|is_expected_section
+ukc:v1:676fddc5b1d27c0cd4175a66e6ae592e0f3908cd185297c0194c04e0b522453c|source|contains|native-parser|
+R2 KPs that start with the expected heading: {} in top 5 at []
+
+### P1 seed vector [read] MATCH (a:JItem {id:'ukc:v1:6ffcf666e1c41fd688c6cdc2e967cb43b0b9a1bd1dded9fef66e3c9a50c1eb4b'}) RETURN a.semanticVec -> 256 numbers
+
+### P1 [read] CALL QUERY_VECTOR_INDEX('JItem','jv', [-0.14169033,0.5066241,-0.32566115,-0.26242423,0.119431265,-0.022086965,-0.11162621,0.0009409198,-0.040306672,0.09488536,-0.15297398,0.045585416,-0.15841198,0.031520985,0.09013814,0.02688549,0.04653704,-0.0750247 ... , 6) WITH node AS n, distance RETURN n.id, distance, n.kind, n.sourceKey, substring(n.version,1,19), n.startByte, n.endByte, n.spanHash, replace(substring(n.lexical,1,60), '\n', ' ') ORDER BY distance
+node.id|distance|node.kind|node.sourceKey|SUBSTR(node.version,1,19)|node.startByte|node.endByte|node.spanHash|REPLACE(SUBSTR(node.lexical,1,60),
+, )
+ukc:v1:6ffcf666e1c41fd688c6cdc2e967cb43b0b9a1bd1dded9fef66e3c9a50c1eb4b|0.0000000000980734382535998|paragraph|TOKEN-NOMICS-OF-AGENTIC-ORCHESTRATION.md|sha256:5c41739c3ede||||The constituent mechanisms are already demonstrated. Program
+ukc:v1:f875881d99043d39e0ccd5698c72396dc2d3674fb4d0396c7241a04f68cce7c0|0.1414413284379294|group|TOKEN-NOMICS-OF-AGENTIC-ORCHESTRATION.md|sha256:5c41739c3ede||||## A bounded way to elicit and apply learned knowledge  The
+ukc:v1:7f4df1457e935eec23d09d0ee716b3d61fa5ca540a92ba2c22383193334e693f|0.14573719611506564|paragraph|TOKEN-NOMICS-OF-AGENTIC-ORCHESTRATION.md|sha256:5c41739c3ede||||The retrieval contract already supports reusing positions an
+ukc:v1:c15eb70c83a0580a74c4c81e7fa32e50b9686e7c563c4ff14de972bd4b1ff651|0.1870066786001753|group|TOKEN-NOMICS-OF-AGENTIC-ORCHESTRATION.md|sha256:5c41739c3ede||||# The Token-nomics of Agentic Orchestration  **Status:** App
+ukc:v1:fcd3bc68c039fc78fc182b3bcb3c5da1c4c74d9ea0eecfaee5b6dd530e63d79a|0.19548801245378158|group|TOKEN-NOMICS-OF-AGENTIC-ORCHESTRATION.md|sha256:5c41739c3ede||||## When another operation is worth doing  The value of infor
+ukc:v1:79d67a5ab9e1de869f6d39a4e5765c5c37efb1a32989738aa8dbf212a6d86520|0.21922991054206611|group|lifecycle.md|sha256:c10a4f6de520|51203|53471|4a896e770814b4ba6bed4f291a7123032d45a2619c945d0862229292cfaeb2f5|### Application lifecycle and reconstruction readiness — nor
+P1 returned after self 5 expected at NOT IN TOP 5
+
+### P2 seed vector [read] MATCH (a:JItem {id:'ukc:v1:8a07efe0db4a5ca23e73383474497b6c68da79f4af267fe16a579377e52fe6c0'}) RETURN a.semanticVec -> 256 numbers
+
+### P2 [read] CALL QUERY_VECTOR_INDEX('JItem','jv', [-0.17556596,0.3998122,-0.29818246,-0.1741468,0.029496912,0.0057313535,-0.25314534,-0.17288134,0.016103288,0.006327505,-0.0059020845,0.106349155,-0.0786592,-0.092017025,0.056952003,-0.08298862,-0.027399434,-0.172 ... , 6) WITH node AS n, distance RETURN n.id, distance, n.kind, n.sourceKey, substring(n.version,1,19), n.startByte, n.endByte, n.spanHash, replace(substring(n.lexical,1,60), '\n', ' ') ORDER BY distance
+node.id|distance|node.kind|node.sourceKey|SUBSTR(node.version,1,19)|node.startByte|node.endByte|node.spanHash|REPLACE(SUBSTR(node.lexical,1,60),
+, )
+ukc:v1:8a07efe0db4a5ca23e73383474497b6c68da79f4af267fe16a579377e52fe6c0|0.00000000000000000000005293955979503945|paragraph|lifecycle.md|sha256:c10a4f6de520||||Operational batching selects when and how unchanged data is
+ukc:v1:b8a226bb88008150b781c19fa781d8f227b6b78be8d54f26c7458fd3eb93c161|0.2331993351716198|group|lifecycle.md|sha256:c10a4f6de520||||## 11\. Lifecycles, updates, concurrency, storage and perfor
+ukc:v1:2eac506e4fe2d404698e67b0f38c7a57436c3c535e39bc789eaa1f1c0e15a7b9|0.2609005946551857|group|lifecycle.md|sha256:c10a4f6de520||||### Deterministic change decision  The goal is current, usef
+ukc:v1:778dc8c89a7e8404bbf5a6c645c20346b71c7e9f044d92dbaffbb41f078c9ab6|0.26685501141175505|group|lifecycle.md|sha256:c10a4f6de520|5238|12736|410fed4835a68506f9abc8cf667f60295730d2b2091e8adf0d7200719ce070b9|### Native evolution and ownership  The optional [knowledge
+ukc:v1:6c128bfd8b2c9d3f4338ac2bf32bf27f15adc7de60d794973e4092a824f44a3b|0.27088598227757055|group|lifecycle.md|sha256:c10a4f6de520||||### Native deterministic enrichment  A kit MUST assess the t
+ukc:v1:d4cb7d134aa151338d458ef1aed814918c2c4583f49358b948493eccf46fd8ef|0.29389772698461475|group|lifecycle.md|sha256:c10a4f6de520||||### Navigable enrichment across source boundaries  **The uni
+P2 returned after self 5 expected at NOT IN TOP 5
+
+### spans against original bytes: 113 KPs carry a byte span, 113 match the sha256 of those bytes; versions match both files
+resolved: ('ukc:v1:189f1f8b7f185d263dbc94ce0c2370b6da0862dbab9af37666251227da7aab34', 'TOKEN-NOMICS-OF-AGENTIC-ORCHESTRATION.md', '395', '410', '3551c45a3b8b561559b3af3a4be585bb8dab2d9dce4780d9b586413be1fa07e0', 'paragraph') -> b'Shared glossary'
+server exit 0
+P1 rows returned after self 214 expected place 34
+P2 rows returned after self 214 expected place 11
