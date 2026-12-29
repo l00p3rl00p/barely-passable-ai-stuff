@@ -9,6 +9,49 @@ with the least custom code, shown working on Ladybug and OmniGraph with live sea
 **State: PARTIAL** (updated 2026-12-29, about 11:20 UTC). Writing, reading back, vectors and searches work on the
 Mac on throwaway stores. The newest entry in "Log" replaces older statements in the sections below.
 
+## STOPPED on the owner's word, 2026-12-29, 14:25 UTC: read this first
+
+Outcome wanted, unchanged: JITK reads and writes through each storage's own MCP, separated from the code, with the
+least custom code, shown by running the wire on Ladybug and OmniGraph with live searches on the Mac.
+
+| Piece | State | Where |
+|---|---|---|
+| Ladybug MCP in Rust | DONE, checked on this Mac (15 of 15) and in CI. Not installed | `languages/rust/ladybug-mcp`, 1a34f6cc |
+| One emit, same KPs and vectors in both stores | Shown on throwaway stores with the old Ladybug writer | log below |
+| Rule: separation of work | In the SDF | `SDF/README.md`, "Separation of work"; ee7c88b0 |
+| General Touch 1 (agent:r3-touch1) | HALF DONE. Taking the store parts out; rule and version decide, not the touch number | `wip-r3-touch1`, `TOUCH-1.md`, board `cmt-r3-touch1-*` |
+| Library to reach many databases (agent:r3-writerlib) | Stopped early; see how far it got | `TOUCH-1-WRITER.md` if present, `cmt-r3-writerlib-01` |
+| Ladybug by settings (agent:r3-lbstore) | HALF DONE, just begun. JITK cannot write to Ladybug by settings yet | `wip-r3-lbstore`, `cmt-r3-lbstore-*` |
+| OmniGraph companion MCP for upkeep | NOT STARTED | goes in `research/omnigraph/` |
+| Older live rows (96,515) | UNCHANGED. No live row was written by Touch 1 | groups `repo:quatrus`, `export:jitk-omnigraph-source` |
+| Acceptance on the Mac | NOT STARTED | conformance, run the wire, Guardian; not by the builder |
+
+Next, in this order:
+
+1. Read the last board comments of the three workers (issue `iss-r3-06-one-writer`) and the three `wip-` branches.
+2. Finish the general Touch 1: records in, changes out, no product named. Show it on the 3,052 real records.
+   Run the SDF's check: search the shared code for product names, drivers and product statements.
+3. Settle how changes reach a store, from the library finding. It is a new dependency, so the owner decides.
+   Only then the store settings for Touch 1.
+4. Finish Ladybug as a storage-list entry: schema form first, then each statement by itself, then the real writer.
+   Watch `truncated`: the writer's `rows()` does not look at it, so a cut answer would lose data silently.
+5. OmniGraph companion MCP. First find out which upkeep the running server accepts; `optimize` does by its `--help`.
+   `cleanup` deletes old versions for good: ask the owner each time.
+6. Live fill on branch `r3-touch1` of graph `knowledge`: blanks counted before and after, no KP lost, then merge.
+   Links point at the whole-source KP, which Touch 1 adds where it is missing (`cmt-r3-rescan-10`).
+   45 `quatrus` sources (29 changed, 16 absent) cannot be fixed by Touch 1; they need the parity step.
+7. Acceptance on the Mac. The installer has not been shown on a Mac either.
+
+Rules the owner gave today, on top of those further down:
+
+- The coordinator orchestrates only; workers do the work. At most 3 Sonnet workers.
+- General first, then specific. No Touch 1, 2 or maintenance per product.
+- A touched row is not automatically done: compare the value and the rule version. Nothing changed means no write.
+- One fixed test store per backend, reused: Ladybug in `~/.local/share/jitk/test-stores/`; OmniGraph the
+  `r3scratch` domain on branch `r3-test`, never merged. Build no new ones.
+- OmniGraph refuses schema changes while branches are open: `kp-working`, `r3-rescan`, and `r3-test` or `r3-touch1`
+  if they were made. Agents cannot delete branches.
+
 ## Start here
 
 1. OmniGraph, graph `dev`, branch `main`: epic `epic-r3-any-storage`, tasks `iss-r3-01` to `iss-r3-11`.
