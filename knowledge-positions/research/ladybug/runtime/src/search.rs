@@ -19,7 +19,7 @@ const VECTOR_METHODS: &[&str] = &["vector", "ngram_vector", "semantic_vector"];
 /// Architectural decision 2026-12-29: counter concept blindness and enable exaptation,
 /// not harmonic convergence. Preserve distinct KP identities and each algorithm's contribution.
 pub const DEFAULT_HYBRID: &[&str] = &["semantic_vector", "ngram_vector", "vector", "resonance_lucid_core", "resonance_overlap", "resonance_tversky", "resonance_jaccard", "structural", "graph_bfs", "graph_ancestors", "graph_descendants", "graph_connected_components", "graph_cycle", "graph_bipartite", "graph_minimum_spanning_forest", "lexical", "fuzzy"];
-const SEARCHER_NOTE: &str = "Some findings may not help right now, but they could reveal something you missed or be useful later.";
+const SEARCHER_NOTE: &str = "Some findings may not seem relevant now, but they could reveal something missing or prove useful or important later.";
 const PROFILE_INPUT: &str = "ladybug-profile-input-v2-without-source-key";
 const PREVIOUS_PROFILE_INPUT: &str = "ladybug-profile-input-v1-with-source-key";
 const DEFERRED: &str = "deferred";

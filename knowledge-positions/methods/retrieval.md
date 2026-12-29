@@ -29,7 +29,7 @@ Verify against [OPS-04](../conformance/requirements.md).
 - Execute Resonance (Lucid Core, Overlap, Tversky, Jaccard) and all three vector profiles concurrently.
 - Feed their scoped union of KPs to structural, graph and lexical discovery; do not select only the highest-scoring seeds. Preserve graph algorithm evidence, including results that are properties rather than KP identities.
 - Return an independent group of KP references for every algorithm, with its own matching count and continuation. The page size applies to each group, not to the merged set. Emit each canonical KP once per response and reference it from all contributing groups. An algorithm returning 70 KPs cannot consume another algorithm's result allocation. Keep the native candidate/search bounds observable and distinct from page size; never represent a bounded candidate universe as exhaustive. Measure actual per-algorithm elapsed time and end-to-end wall time before considering optimization. Do not add an Easy/random preset.
-- Keep the searcher's advisory separate from evidence: “Some findings may not help right now, but they could reveal something you missed or be useful later.”
+- Keep the searcher's advisory separate from evidence: “Some findings may not seem relevant now, but they could reveal something missing or prove useful or important later.”
 
 This decision applies to the default hybrid method, not to explicit individual operations or deliberate caller-directed Combinatrix composition. It supersedes the general recommendation against compulsory method execution **for the aggressive hybrid default only**.
 
