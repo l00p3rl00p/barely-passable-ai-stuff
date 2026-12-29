@@ -344,3 +344,8 @@ Before approving an installer/dependency/routing release, execute the existing r
 - A full `status` or `maintain` can take minutes on a large database. Use `status` with `mode:"summary"` for a quick check.
 - `native_buffer_pool_exhausted` is a memory limit, not corruption.
 - Since 0.6.34rc4 `maintain` and the full `status` list at most 500 findings and repairs; `finding_counts`, `issue_total`, `repair_total` and `verification.remaining_total` cover all of them.
+
+
+## RC2.1 — payload tracing
+
+The owner diagnostics subscriber starts at TRACE with its enabled state set. `admit_one` traces the existing position batch immediately before insertion; MCP dispatch traces the existing response object. Use `logging_clear_ladybug` before an isolated admission and `logging_read_ladybug` afterward; `logging_disable_ladybug` disables diagnostics. The owner-local buffer retains 500 events and may contain source content; restrict access accordingly. Debug formatting of the position batch must be checked against direct storage inspection for completeness. No retrieval or storage schema changes. Build and runtime verification remain required.
