@@ -241,7 +241,7 @@ def read_refuses():
     out = TMP / "out.csv"
     for query in ("CREATE (:P {id:'no'})", "MATCH (p:P) DELETE p", "DROP TABLE P", f"COPY (MATCH (p:P) RETURN p.id) TO '{out}'", f"EXPORT DATABASE '{TMP / 'exp'}'",
                   "CALL threads=2", "/* c */ use x", "CHECKPOINT", f"PROFILE COPY (MATCH (p:P) RETURN p.id) TO '{out}'",
-                  f"PROFILE EXPORT DATABASE '{TMP / 'exp'}'", f"explain /* c */ profile COPY (MATCH (p:P) RETURN p.id) TO '{out}'", "PROFILE ANALYZE"):
+                  f"PROFILE EXPORT DATABASE '{TMP / 'exp'}'", f"explain /* c */ COPY (MATCH (p:P) RETURN p.id) TO '{out}'", "PROFILE ANALYZE"):
         refused("read", query, says="refused: not a read-only statement")
     refused("read", "BEGIN TRANSACTION", says="transactions are the server's")
     refused("read", "CALL CREATE_FTS_INDEX('P','x',['s'])")
