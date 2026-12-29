@@ -35,6 +35,7 @@ rmcp = { version = "3.17.1", default-features = false, features = ["server", "tr
 jsonschema = { version = "0.65.0", default-features = false }
 # The grammars Xberg parses code with: the same library Xberg uses, here to fetch them before they are needed.
 tree-sitter-language-pack = "1"
+tracing = "0.1"
 ureq = { version = "3.6.0", default-features = false, features = ["rustls"] }
 
 # Xberg 1.1.0 needs this ZIP and accepts 9.x too, which does not compile. Cargo.lock holds it.

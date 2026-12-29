@@ -3347,6 +3347,7 @@ dependencies = [
  "tantivy",
  "textdistance",
  "tokio",
+ "tracing",
  "tree-sitter-language-pack",
  "ureq",
  "xberg",
