@@ -13,3 +13,20 @@ Text only: no database, binary or token is in Git. Board: iss-r3-10-mvp on the O
 
 `og.py` is the client: `from og import q; q("<GQ>", {params})` calls the server's MCP `query` tool.
 Paths inside both files are this session's scratch paths (S, M); change them to yours.
+
+## Exact calls that ran (GQ, through the MCP `query` tool, branch release3-proof)
+Word search (PASSES, expected KP 1st for L1 and L2; 218 of 236 KPs have `terms`):
+
+    query x($q: String) { match { $k: KnowledgeItem } return { $k.id, $k.kind, $k.start_byte, $k.heading } order { bm25($k.terms, $q) } limit 5 }
+
+Vector (16 KPs have vectors, all kind `group`; V2 passes 3rd after self, V1 fails 10th after self):
+
+    query x($v: Vector(256)) { match { $k: KnowledgeItem } return { $k.id, $k.kind } order { nearest($k.vector_model2vec_256, $v) } limit 6 }
+
+Graph (FAILS R1/R2: paragraphs and groups hang directly under the source; no group/section -> paragraph edge):
+
+    match { $s: KnowledgeItem { id: $i } $k: KnowledgeItem $k relationship{1,2} $s }      (and $s <relationship>{1,2} $k)
+
+Structure by byte position (FAILS S1/S2: only 35 of 92 paragraphs have start_byte): see `after()` in m.py.
+
+Run: `python3 run.py` (word, vector, graph, structure), `python3 g.py` (graph requery, 3 random others), `d.py` edges, `s.py` positions.
