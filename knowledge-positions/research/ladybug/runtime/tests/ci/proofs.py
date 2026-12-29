@@ -12,6 +12,7 @@ import pathlib
 import secrets
 import socket
 import subprocess
+import sys
 import tempfile
 import threading
 import time
@@ -28,14 +29,15 @@ EXTRACTOR = str(BUNDLE / "jitk-universal-extractor")
 REPO = pathlib.Path(os.environ["REPO"]).resolve()
 TMP = pathlib.Path(tempfile.mkdtemp(prefix="jitk-proofs-"))
 RESULTS = []
+MAC = sys.platform == "darwin"
+LINKS = ["otool", "-L"] if MAC else ["ldd"]  # the libraries a program links
 
 
 def check(name):
     def wrap(function):
         print(f"\n=== {name}", flush=True)
         try:
-            function()
-            RESULTS.append((name, "PASS"))
+            RESULTS.append((name, function() or "PASS"))
         except Exception as error:  # noqa: BLE001 -- one failing check must not stop the others
             traceback.print_exc()
             RESULTS.append((name, f"FAIL: {type(error).__name__}: {str(error)[:300]}"))
@@ -128,8 +130,9 @@ def universal_round_trip(label):
 
 @check("10a: with Ladybug off the program starts, lists, writes, reads; ladybug is one clear error")
 def _():
-    assert "Ladybug" not in subprocess.check_output(["brew", "list", "--formula"], text=True)
-    linked = subprocess.check_output(["otool", "-L", EXTRACTOR], text=True)
+    if MAC:
+        assert "Ladybug" not in subprocess.check_output(["brew", "list", "--formula"], text=True)
+    linked = subprocess.check_output([*LINKS, EXTRACTOR], text=True)
     print(linked)
     assert "lbug" not in linked
     assert universal_round_trip("off")
@@ -137,6 +140,8 @@ def _():
 
 @check("10b: brew install and reinstall of ladybug leave the program and its behaviour unchanged")
 def _():
+    if not MAC:
+        return "SKIP"  # Homebrew install and reinstall: macOS only
     before = hashlib.sha256(pathlib.Path(EXTRACTOR).read_bytes()).hexdigest()
     names = universal_round_trip("before")
     for verb in ("install", "reinstall"):
@@ -152,7 +157,7 @@ def _():
     try:
         (owner.root / "a.md").write_text("# After reinstall\n\nThe server still answers.\n")
         assert owner.call("scan_ladybug", {"scope": owner.scope(), "sources": ["a.md"]})["outcome"] == "completed"
-        linked = subprocess.check_output(["otool", "-L", SERVER], text=True)
+        linked = subprocess.check_output([*LINKS, SERVER], text=True)
         print(linked)
     finally:
         owner.stop()
@@ -335,5 +340,5 @@ def _():
 
 print("\n=== SUMMARY")
 for name, result in RESULTS:
-    print(f"{result[:4]}  {name}" + ("" if result == "PASS" else f"  [{result}]"))
-raise SystemExit(any(result != "PASS" for _, result in RESULTS))
+    print(f"{result[:4]}  {name}" + (f"  [{result}]" if result.startswith("FAIL") else ""))
+raise SystemExit(any(result.startswith("FAIL") for _, result in RESULTS))
