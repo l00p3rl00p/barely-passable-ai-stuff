@@ -16,7 +16,11 @@ title: "9. Retrieval and investigative loop"
 
 Usable knowledge MUST be returned. When the question requires an answer, resolve and return the actual available answer/evidence rather than merely its storage address. The answer requirement is independent of custody: resolve the KP's original coordinates through the original/referenced location or the JITK-designated stored location as applicable. A native fuzzy (or other) search algorithm is a retrieval capability, not a new JITK-specific matching algorithm. Reuse it with the actual available searchable evidence; absence of an optional label alone does not establish absence of matching evidence. Inspect the supported record fields and resolve relevant source spans when required; do not invent text, substitute raw parser serialization for source text or silently equate an incomplete search with no match.
 
-The ranking of the returned knowledge does not matter if the knowledge required by the query is returned.
+Within the first five results, the ranking of the returned knowledge does not matter if the knowledge required by the query is returned.
+
+**In the top five, not at number one (owner clarification, 2026-12-28).** The knowledge required by the query MUST be returned consistently within at least the first five results, together with other associated knowledge. It need not be first. An answer that is always first is a warning that retrieval may be stuck in a single algorithmic loop; do not tune retrieval to force first place.
+
+**Why imperfect algorithms are combined: the 80/20 principle.** Each algorithm need only be right about 80% of the time. Combining several gives a better answer than any one alone, provided they do not all miss the same things. A wrong lead is still useful: it gives the intelligence more to consider than it had before. Evaluate the combined result rather than perfecting each algorithm.
 
 We recommend combining three to five complementary retrieval algorithms to achieve this result. A [retrieval algorithm is supplied](../research/ladybug/COMPOSITE-DISCOVERY-ACCEPTANCE.md); it MAY be replaced with another algorithm where necessary or appropriate.
 
