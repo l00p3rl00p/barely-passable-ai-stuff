@@ -51,8 +51,8 @@ Mac on throwaway stores. The newest entry in "Log" replaces older statements in 
 The owner asked whether all remaining work is necessary, by the economics of work (`research/paper-3.md`, 6.3:
 necessity before optimization, reuse, native capability). This list replaces the older one under it.
 
-1. **Ladybug MCP** in Rust (agent:r3-lbmcp, running).
-2. **Ladybug as a storage-list entry**, so one writer serves both stores and the old Ladybug writer goes. The
+1. **Ladybug MCP** in Rust: DONE, commit 1a34f6cc. See the log.
+2. **Ladybug as a storage-list entry** (agent:r3-lbstore, running, `wip-r3-lbstore`), so one writer serves both stores and the old Ladybug writer goes. The
    Ladybug form of the same schema is part of that entry (`research/ladybug/schema.cypher` has the main tables).
 3. **Touch 1** (agent:r3-touch1): fill the blanks, vectors and search terms, in the older live groups, in place.
    Corrected by the owner at 14:02 UTC; see "Older rows" below. Other maintenance is by settings.
@@ -144,6 +144,19 @@ is old. `research/omnigraph/graph.policy.yaml` is a different policy from the li
 `cluster.yaml` is a variable name, not a value.
 
 ## Log
+
+- 2026-12-29, 14:20 UTC: LADYBUG MCP DONE. `languages/rust/ladybug-mcp` 0.2, commit 1a34f6cc: tools `read`, `write`,
+  `maintain`; stateless, specification 2026-07-28; nothing of JITK in it. 705 lines of source.
+  - Checked by the coordinator, not only by its builder: CI run 52538914007 passed on Linux and Mac for that
+    commit, and `tests/check.py` passed 15 of 15 on this Mac, with real processes and throwaway databases.
+  - Not shown: a real MCP client application, large data, a kill in the middle of a write, and the time limit on
+    index builds. `read` refuses writes, but it is not a security boundary.
+  - The first start needs the network, to fetch Ladybug's search extensions.
+  - Not installed. The Mac file is an artifact of that CI run.
+- Same time: TOUCH 1. Every duty the SDF gives it is listed in `TOUCH-1.md`. Two needed new shared code, block
+  grouping and links between sources; both are being built. Links point at the whole-source KP, which the older
+  groups lack, so Touch 1 adds it (`cmt-r3-rescan-10`). No live row changed yet.
+- The old Ladybug writer stays until item 2 is proven. `research/ladybug/runtime` still depends on it.
 
 - 2026-12-29, 13:17 UTC: DECIDED BY THE OWNER, replacing the `ladybug-mcp` question in the entries below.
   Ladybug gets a real MCP application in Rust: stateless, to the newest MCP specification (2026-07-28), tools
