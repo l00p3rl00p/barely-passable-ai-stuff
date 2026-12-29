@@ -13,7 +13,7 @@
         "records": "KnowledgeItem", "arguments": { "graph": "knowledge", "branch": "main" }, "requestBytes": 65536,
         "statements": {
           "answer": {
-            "rows": "/structuredContent/rows",
+            "rows": "/rows",
             "unchanged": {
               "pointer": "/structuredContent/error/disposition/effects",
               "value": "none"

@@ -61,7 +61,7 @@ impl Writer {
     fn each<'a>(&self, path: &str, names: impl Iterator<Item = &'a String>) -> std::result::Result<String, PublishError> {
         Ok(names.map(|n| self.text(path, json!({"name": n}))).collect::<std::result::Result<Vec<_>, _>>()?.join(", "))
     }
-    /// Runs the step `name` of the entry.
+    /// Runs the step `name` of the entry; the answer is the tool result's `structuredContent`.
     fn step(&mut self, name: &str, values: Value) -> std::result::Result<Value, PublishError> {
         let tool = self.text(&format!("/{name}/tool"), json!({}))?;
         let arguments = self.bound(&format!("/{name}/arguments"), values)?;
