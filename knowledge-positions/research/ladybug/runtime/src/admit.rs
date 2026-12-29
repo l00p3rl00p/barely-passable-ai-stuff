@@ -618,6 +618,7 @@ mod tests {
         assert!(!rows.is_empty());
         assert!(rows.iter().all(|r| r[1].as_str() == Some(native_id.as_str())));
         let root = rows.iter().find(|r| r[6].as_str() == Some("source")).expect("source KP missing");
+        assert!(root[4].as_str().is_some_and(|v| v.contains("Unique breadcrumb 94721.") && !v.contains("type: Document")), "source KP must contain native lexical text, not the OKF envelope: {root:?}");
         let source = db.q("MATCH (n:JNative {id:$id}) RETURN n.sourceText", vec![("id", s(&native_id))]).unwrap();
         assert_eq!(source[0][0].as_str(), std::str::from_utf8(raw).ok());
         assert_eq!(root[7].as_i64(), Some(0));

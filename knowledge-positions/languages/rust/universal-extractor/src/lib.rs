@@ -142,6 +142,8 @@ pub struct Extracted {
     pub parser: String,
     /// The parser's whole result. Its `content` is an OKF document; its groups are untouched source text.
     pub native: serde_json::Value,
+    /// Native source text before the transient OKF envelope; the source KP records this lexical value.
+    pub source_lexical: String,
     /// One vector per group, in order; empty when the configuration has no `[chunking.embedding]`.
     pub vectors: Vec<Vec<f32>>,
 }
@@ -179,8 +181,9 @@ pub async fn parse(address: &str, raw: &[u8]) -> Result<Extracted> {
     for (group, vector) in groups.iter_mut().zip(&vectors) { group.embedding = Some(vector.clone()) }
     document.chunks = Some(groups);
     // The envelope goes around the finished content, so it cannot reach the groups.
-    document.content = Document::new(Frontmatter::parse(&setting("JITK_OKF_FRONTMATTER")?)?, &document.content).serialize();
-    Ok(Extracted { parser, native: serde_json::to_value(&document)?, vectors })
+    let source_lexical = std::mem::take(&mut document.content);
+    document.content = Document::new(Frontmatter::parse(&setting("JITK_OKF_FRONTMATTER")?)?, &source_lexical).serialize();
+    Ok(Extracted { parser, native: serde_json::to_value(&document)?, vectors, source_lexical })
 }
 
 /// The writer's own rule (`ingest`): a source held in this version, by this parser, is not written again.

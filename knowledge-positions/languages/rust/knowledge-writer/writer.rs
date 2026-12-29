@@ -210,14 +210,13 @@ struct Positions {
     lexical: LargeStringBuilder,
 }
 impl Positions {
-    fn new(identity: Identity, len: usize) -> Self {
+    fn new(identity: Identity, len: usize, lexical: Option<&str>) -> Self {
         let mut p = Positions { identity, ids: vec![], parents: vec![], ordinals: vec![], starts: vec![], ends: vec![], names: vec![],
             kinds: StringBuilder::new(), units: StringBuilder::new(), lexical: LargeStringBuilder::new() };
-        p.push("source", "source", None, 0, Some((0, len)), None, None);
+        p.push("source", "source", None, 0, Some((0, len)), None, lexical);
         p
     }
-    /// `lexical` is only for text the source bytes do not contain at `span`; anything else unknown
-    /// stays null.
+    /// `lexical` records supplied native text for the position; unknown text stays null.
     #[allow(clippy::too_many_arguments)]
     fn push(&mut self, kind: &str, unit: &str, parent: Option<usize>, ordinal: i64, span: Option<(usize, usize)>, name: Option<&str>, lexical: Option<&str>) -> usize {
         self.ids.push(self.identity.id(kind, unit));
@@ -444,7 +443,7 @@ fn is_unsupported_format(e: &str) -> bool { e.contains("unsupported source forma
 fn observe(cfg: &Config, original: &Original, raw: &[u8], version: String) -> Result<Source> {
     let identity = Identity::new(&cfg.authority, &original.key, &version);
     let source_id = canonical(&identity.id("native", "source"));
-    let mut positions = Positions::new(identity, raw.len());
+    let mut positions = Positions::new(identity, raw.len(), None);
     let (mut ordinals, mut kinds, mut encodings) = (vec![], StringBuilder::new(), StringBuilder::new());
     let mut payloads = LargeBinaryBuilder::new();
     let mut record = |ordinal: i64, kind: &str, encoding: &str, payload: Option<&[u8]>| {
@@ -838,15 +837,15 @@ mod tests {
 
 /// Bump when `from_extracted` makes other KPs from the same parser output: part of the recorded parser
 /// identity (universal-extractor, `parse`), so that sources already held are written again once.
-pub const EXTRACTED: &str = "2";
+pub const EXTRACTED: &str = "3";
 
 /// Construct from an already extracted native document, without invoking another parser.
 /// Native groups and structure become positions; the entire native result remains an observation.
-pub fn from_extracted(authority:&str,key:&str,raw:&[u8],parser:&str,native:&Value)->Result<Source>{
+pub fn from_extracted(authority:&str,key:&str,raw:&[u8],parser:&str,native:&Value,source_lexical:&str)->Result<Source>{
     let version=format!("sha256:{}",hex::encode(Sha256::digest(raw)));
     let identity=Identity::new(authority,key,&version);
     let source_id=canonical(&identity.id("native","source"));
-    let mut positions=Positions::new(identity,raw.len());
+    let mut positions=Positions::new(identity,raw.len(),Some(source_lexical));
     // A position is recorded only when the original proves it: the parser's own span holds the text, or
     // the text occurs there exactly once. Parsers also report offsets into text they rewrote.
     let original=std::str::from_utf8(raw).unwrap_or("");

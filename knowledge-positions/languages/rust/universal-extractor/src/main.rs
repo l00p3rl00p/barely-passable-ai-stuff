@@ -23,7 +23,7 @@ async fn main() -> Result<()> {
     let accessed = start.elapsed();
     let extracted = parse(&address, &original.raw).await?;
     let parsed = start.elapsed();
-    let mut source = from_extracted(&setting("JITK_AUTHORITY")?, &key, &original.raw, &extracted.parser, &extracted.native)?;
+    let mut source = from_extracted(&setting("JITK_AUTHORITY")?, &key, &original.raw, &extracted.parser, &extracted.native, &extracted.source_lexical)?;
     // Unset: the parser's vectors stay in its stored output, and search does not compare them.
     source.vector_space = setting("JITK_VECTOR_SPACE").ok();
     let built = start.elapsed();
