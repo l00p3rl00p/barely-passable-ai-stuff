@@ -9,7 +9,8 @@ def serve(db):
         p.stdin.write(json.dumps({"jsonrpc": "2.0", "id": n[0], "method": method, "params": params}) + "\n"); p.stdin.flush()
         while True:
             line = p.stdout.readline()
-            if not line: raise RuntimeError("server exited: " + p.stderr.read()[-600:])
+            if not line: raise RuntimeError("server exited: " + p.stderr.read()[-900:])
+            if not line.startswith("{"): print("  non-protocol stdout:", line.strip()[:200]); continue
             m = json.loads(line)
             if m.get("id") == n[0]: return m
     rpc("initialize", {"protocolVersion": "2025-06-18", "capabilities": {}, "clientInfo": {"name": "probe", "version": "1"}})
@@ -22,7 +23,7 @@ def attempt(label, db, cypher="MATCH (k:K) RETURN count(k)"):
         p, q = serve(db)
         print(json.dumps(q(cypher))[:500]); p.kill(); p.wait()
     except Exception as e:
-        print("FAILED:", str(e)[:700])
+        print("FAILED:", str(e)[-900:])
 
 OLD = os.environ["OLD_PY"]
 subprocess.run([OLD, "-c", "import ladybug as lb; print('writer engine', lb.__version__, 'storage', getattr(lb,'storage_version',None)); c=lb.Connection(lb.Database('old.lbdb')); c.execute('CREATE NODE TABLE K(id STRING PRIMARY KEY)'); c.execute(\"CREATE (:K {id:'1'})\")"], check=True)
