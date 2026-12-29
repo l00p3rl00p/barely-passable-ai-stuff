@@ -11,6 +11,9 @@ Mac on throwaway stores. The newest entry in "Log" replaces older statements in 
 
 ## STOPPED on the owner's word, 2026-12-29, 14:25 UTC: read this first
 
+**Review for the owner, with all decisions and the proposed Release 3 checklist:** [REVIEW-2026-12-29.md](REVIEW-2026-12-29.md).
+**All workers have stopped** (their reports are in). Library search result, unfinished: [TOUCH-1-WRITER.md](TOUCH-1-WRITER.md).
+
 Outcome wanted, unchanged: JITK reads and writes through each storage's own MCP, separated from the code, with the
 least custom code, shown by running the wire on Ladybug and OmniGraph with live searches on the Mac.
 
