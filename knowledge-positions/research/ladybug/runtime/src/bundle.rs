@@ -118,5 +118,6 @@ pub fn to_storage(storage: &str, source: &Source) -> Result<serde_json::Value, S
     Ok(row)
 }
 
-/// Where the writer puts its Parquet files between building and loading them.
-pub fn staging() -> PathBuf { std::env::temp_dir().join(format!("jitk-scan-{}", std::process::id())) }
+/// Where the writer puts its Parquet files between building and loading them. One folder per thread: the
+/// files are named by table, and two databases of one process can be written at the same time.
+pub fn staging() -> PathBuf { std::env::temp_dir().join(format!("jitk-scan-{}-{:?}", std::process::id(), std::thread::current().id())) }
