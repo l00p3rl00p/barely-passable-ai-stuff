@@ -47,7 +47,8 @@ impl Writer {
         self.entry(path)?.as_u64().map(|n| n as usize).ok_or_else(|| PublishError::Failed(format!("write.statements {path} is not a number")))
     }
     fn list(&self, path: &str) -> std::result::Result<Vec<String>, PublishError> {
-        Ok(self.entry(path)?.as_array().into_iter().flatten().filter_map(|v| v.as_str().map(str::to_string)).collect())
+        let wrong = || PublishError::Failed(format!("write.statements {path} is not a list of strings"));
+        self.entry(path)?.as_array().ok_or_else(wrong)?.iter().map(|v| v.as_str().map(str::to_string).ok_or_else(wrong)).collect()
     }
     /// The entry's template at `path` with the given values put in.
     fn bound(&self, path: &str, values: Value) -> std::result::Result<Value, PublishError> {
@@ -60,13 +61,23 @@ impl Writer {
     fn each<'a>(&self, path: &str, names: impl Iterator<Item = &'a String>) -> std::result::Result<String, PublishError> {
         Ok(names.map(|n| self.text(path, json!({"name": n}))).collect::<std::result::Result<Vec<_>, _>>()?.join(", "))
     }
-    /// Runs the step `name` of the entry; the answer's rows.
-    fn step(&mut self, name: &str, values: Value) -> std::result::Result<Vec<Value>, PublishError> {
+    /// Runs the step `name` of the entry.
+    fn step(&mut self, name: &str, values: Value) -> std::result::Result<Value, PublishError> {
         let tool = self.text(&format!("/{name}/tool"), json!({}))?;
         let arguments = self.bound(&format!("/{name}/arguments"), values)?;
-        let answer = self.call(&tool, arguments)?;
-        let rows = self.entry("/answer/rows")?.as_str().unwrap_or_default();
-        Ok(answer.pointer(rows).and_then(Value::as_array).cloned().unwrap_or_default())
+        self.call(&tool, arguments)
+    }
+    /// Runs a step that reads. No rows is an answer; an answer without the list of rows where the entry says
+    /// it is, or a row without one of `columns`, is not: taken as "nothing there" it would lose data.
+    fn rows(&mut self, name: &str, values: Value, columns: &[&str]) -> std::result::Result<Vec<Value>, PublishError> {
+        let at = self.entry("/answer/rows")?.as_str().ok_or_else(|| PublishError::Failed("write.statements /answer/rows is not a string".into()))?.to_string();
+        let answer = self.step(name, values)?;
+        let rows = answer.pointer(&at).and_then(Value::as_array)
+            .ok_or_else(|| PublishError::Unknown(format!("step {name}: the answer has no list of rows at {at}")))?;
+        for column in columns {
+            if rows.iter().any(|r| r.get(column).is_none()) { return Err(PublishError::Unknown(format!("step {name}: a row of the answer has no column {column}"))) }
+        }
+        Ok(rows.clone())
     }
 
     /// Reads the current records of `keys`, many per call.
@@ -74,14 +85,16 @@ impl Writer {
         // As many keys per call as one answer can carry.
         let chunk = self.number("/limits/keys").map_err(|e| anyhow!("{e:?}"))?;
         for keys in keys.chunks(chunk.max(1)) {
-            let found = self.step("held", json!({"authority": authority, "keys": keys})).map_err(|e| anyhow!("{e:?}"))?;
+            let found = self.rows("held", json!({"authority": authority, "keys": keys}), &["key", "version", "native"]).map_err(|e| anyhow!("{e:?}"))?;
             for row in &found {
                 let native: Value = serde_json::from_str(row["native"].as_str().unwrap_or("{}"))?;
-                let text = |v: &Value| v.as_str().unwrap_or_default().to_string();
+                let text = |v: &Value| v.as_str().map(str::to_string).with_context(|| format!("step held: {v} is not text"));
                 let completion = if native["record"] == RECORD && native["completion"] == Completeness::Complete.as_str() { Completeness::Complete } else { Completeness::PartialOrFailed };
-                let held = Held { version: text(&row["version"]), parser: text(&native["parser"]), extractor: text(&native["extractor"]), completion };
+                // What an older writer did not record reads as empty, and the source is written again.
+                let recorded = |name: &str| native[name].as_str().map(str::to_string).unwrap_or_default();
+                let held = Held { version: text(&row["version"])?, parser: recorded("parser"), extractor: recorded("extractor"), completion };
                 // Two current versions: a run stopped between its `load` and its `mutate`. Publishing again settles it.
-                self.held.entry(text(&row["key"])).and_modify(|h| h.completion = Completeness::PartialOrFailed).or_insert(held);
+                self.held.entry(text(&row["key"])?).and_modify(|h| h.completion = Completeness::PartialOrFailed).or_insert(held);
             }
         }
         Ok(())
@@ -162,13 +175,22 @@ impl Writer {
     fn verify(&mut self, s: &Source, emitted: &BTreeMap<String, u64>, edges: usize) -> std::result::Result<(), PublishError> {
         let names = self.each("/stored/name", emitted.keys())?;
         let of = json!({"authority": s.authority, "key": s.key, "version": s.version, "names": names});
-        let found = self.step("stored", of.clone())?;
-        let linked = self.step("linked", of)?;
         let relationships = self.text("/linked/column", json!({}))?;
-        let stored = |name: &str| found.first().and_then(|r| r[name].as_u64()).unwrap_or(0);
-        let mut short: Vec<String> = emitted.iter().filter(|(n, want)| stored(n) < **want).map(|(n, want)| format!("{n}: {} of {want}", stored(n))).collect();
-        let linked = linked.first().and_then(|r| r[relationships.as_str()].as_u64()).unwrap_or(0);
-        if linked < edges as u64 { short.push(format!("{relationships}: {linked} of {edges}")) }
+        let columns: Vec<&str> = emitted.keys().map(String::as_str).collect();
+        let found = self.rows("stored", of.clone(), &columns)?;
+        let linked = self.rows("linked", of, &[relationships.as_str()])?;
+        // No row is a count of nothing.
+        let count = |rows: &[Value], name: &str| match rows.first() {
+            None => Ok(0),
+            Some(row) => row[name].as_u64().ok_or_else(|| PublishError::Unknown(format!("{}: the count of {name} is not a number: {}", s.key, row[name]))),
+        };
+        let mut short = vec![];
+        for (name, want) in emitted {
+            let stored = count(&found, name)?;
+            if stored < *want { short.push(format!("{name}: {stored} of {want}")) }
+        }
+        let stored = count(&linked, &relationships)?;
+        if stored < edges as u64 { short.push(format!("{relationships}: {stored} of {edges}")) }
         if short.is_empty() { return Ok(()) }
         Err(PublishError::Unknown(format!("{}: written, but the store holds less than was emitted: {}", s.key, short.join(", "))))
     }
@@ -244,15 +266,19 @@ impl Store for Writer {
             // enrichment belongs to the enricher. A new source has none.
             let mut stored = HashSet::new();
             if self.held.contains_key(&s.key) {
-                let found = self.step("count", json!({"authority": s.authority, "key": s.key}))?;
-                let count = |same: bool| found.iter().filter(|r| (r["version"] == s.version) == same).filter_map(|r| r["n"].as_u64()).sum::<u64>() as usize;
-                if count(true) > 0 {
-                    for (from, to) in ranges(count(true), 250) {
-                        let found = self.step("existing", json!({"authority": s.authority, "key": s.key, "version": s.version, "from": from, "to": to}))?;
-                        stored.extend(found.iter().filter_map(|r| r["id"].as_str().map(str::to_string)));
+                let found = self.rows("count", json!({"authority": s.authority, "key": s.key}), &["version", "n"])?;
+                let (mut same, mut other) = (0, 0);
+                for r in &found {
+                    let n = r["n"].as_u64().ok_or_else(|| PublishError::Unknown(format!("step count: {} is not a number", r["n"])))? as usize;
+                    if r["version"] == s.version { same += n } else { other += n }
+                }
+                if same > 0 {
+                    for (from, to) in ranges(same, 250) {
+                        let found = self.rows("existing", json!({"authority": s.authority, "key": s.key, "version": s.version, "from": from, "to": to}), &["id"])?;
+                        for r in &found { stored.insert(r["id"].as_str().ok_or_else(|| PublishError::Unknown(format!("step existing: {} is not an id", r["id"])))?.to_string()); }
                     }
                 }
-                settle.push((s, count(true).max(count(false))));
+                settle.push((s, same.max(other)));
             }
             // The first piece is in the source position, the rest in `NativeOutput`. Fixed ids: a repeat replaces.
             let all = values(s).map_err(failed)?;
