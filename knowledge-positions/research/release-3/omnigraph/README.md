@@ -36,3 +36,8 @@ Question vector: the existing universal extractor parses a one-line file onto br
 question; nearest around 3 found KPs; bm25 last. Collapse by KP id, ordered by number of calls that found it; nothing dropped.
 Native fusion also run: `order { rrf(nearest($k.vector_model2vec_256, $v), bm25($k.terms, $q)) }`.
 Graph and structure are left out: they did not pass (iss-r3-10). `rescan.py`: rescan on a fresh branch, 236 KPs, 16 vectors.
+
+## Structure by document order (PASSES on both storages; replaces the byte-position NO)
+`ord_og.py`: paragraphs of the same source with `native_seq` greater than the heading's, ascending, limit 5.
+Ladybug (`../ladybug/ord.py`): the same with `JEdge.ordinal` of the source's `contains` edges.
+S1: expected 2nd; S2: expected 3rd, on both.
