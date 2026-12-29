@@ -43,7 +43,8 @@ jobs:
           set -o pipefail
           cargo build --release --bin jitk-ladybug --timings 2>&1 | tee build.log
       - name: Test native fuzzy capability
-        run: cargo test --release --bin jitk-ladybug similarity:: -- --nocapture
+        run: |
+          cargo test --release --bin jitk-ladybug similarity:: -- --nocapture
       - name: Verify executable
         run: |
           file target/release/jitk-ladybug
