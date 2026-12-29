@@ -1,0 +1,12 @@
+name: probe ladybug mcp
+on: { push: { branches: [probe-ladybug-mcp] } }
+jobs:
+  probe:
+    runs-on: macos-15
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          python3 -m venv v && v/bin/pip install --quiet mcp-server-ladybug ladybug
+          v/bin/pip list 2>/dev/null | grep -i ladybug
+          PATH="$PWD/v/bin:$PATH" v/bin/python probe/mcp_probe.py
