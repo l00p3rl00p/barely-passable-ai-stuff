@@ -1,10 +1,7 @@
 {
   "mcpServers": {
     "ladybug": {
-      "url": "http://127.0.0.1:61168/mcp",
-      "tokenFile": "~/path/to/database.lbdb.mcp-token",
-      "headers": { "X-JITK-Database-Binding": "sha256-of-the-database-path" },
-      "write": { "tool": "scan_ladybug", "arguments": { "scope": { "project": "my-project" }, "sources": ["$location"] } }
+      "url": "http://127.0.0.1:8000/mcp"
     },
     "omnigraph": {
       "url": "http://127.0.0.1:8765/mcp",
@@ -130,30 +127,6 @@
               "tool": "query",
               "arguments": {
                 "query": "query places() { match { $n: NativeOutput { source: \"\" } } return { ${names} } limit 1 }"
-              }
-            }
-          },
-          "stored": {
-            "name": "count($k.${name}) as ${name}",
-            "tool": "query",
-            "arguments": {
-              "query": "query stored($authority: String, $key: String, $version: String) { match { $k: KnowledgeItem { owner_namespace: $authority, source_id: $key, source_version_sha256: $version } } return { ${names} } }",
-              "params": {
-                "authority": "$authority",
-                "key": "$key",
-                "version": "$version"
-              }
-            }
-          },
-          "linked": {
-            "column": "relationships",
-            "tool": "query",
-            "arguments": {
-              "query": "query linked($authority: String, $key: String, $version: String) { match { $k: KnowledgeItem { owner_namespace: $authority, source_id: $key, source_version_sha256: $version } $k relationship $b } return { count($b) as relationships } }",
-              "params": {
-                "authority": "$authority",
-                "key": "$key",
-                "version": "$version"
               }
             }
           },

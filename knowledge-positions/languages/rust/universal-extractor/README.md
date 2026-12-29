@@ -20,20 +20,7 @@ target/release/jitk-universal-extractor PATH_OR_URL
 
 The output starts with `admitted` or `unchanged`. `vectors=` counts the vectors the parser made, `on_kps=` those that go onto KPs. An `unchanged` run writes nothing, but still shows these counts.
 
-**With OmniGraph** (the active block in `bundle.env`):
-
-- Set `JITK_AUTHORITY`, and `OMNIGRAPH_TOKEN` in your shell. The token is a secret.
-- The MCP server must be running, with the schema the [OmniGraph writer](../../../research/omnigraph/writer/README.md) needs.
-- `OMNIGRAPH_MCP_REQUEST_BYTES` is set for a patched server. For a stock server, lower it to 65536.
-
-**With Ladybug** (switch the block in `bundle.env`):
-
-- **The bundle does not create the database. The JITK Ladybug MCP server does** ([runtime](../../../research/ladybug/runtime/README.md)). Run `jitk-ladybug create-database my-authority`, or start the server with `JITK_MCP_WORKSPACE=1` and call `native_create_database_ladybug` with `{"name": "my-authority", "confirm": true}`.
-- The database name is its authority, so it must equal `JITK_AUTHORITY`.
-- Point `JITK_LADYBUG_DATABASE` at the file, by default `~/jitk/jit-ladybug/databases/my-authority/my-authority.lbdb`.
-- Stop the server while writing. Ladybug allows one owner at a time; the bundle takes the same lock as the server and refuses while it is held.
-- The file must lie under the database's source root (by default the `sources` folder beside the database file). A path may be absolute or relative to where you are; the source is recorded under its path below the root, as JITK's own scan records it. A file elsewhere is refused.
-- A web address must be `https`, without query, fragment or redirect, or JITK could not read the original again. The address is recorded, so `resolve`, `verify` and `rescan` find it.
+Set the named storage entry in `storages.json` and `JITK_STORAGE` in `bundle.env`. The storage MCP must already be running, with the configured schema. The OmniGraph example supplies Write statements; Ladybug's native MCP exists, but its Write entry still needs completion. There is no fallback to the RC2 scanner.
 
 ## Settings
 
@@ -48,21 +35,7 @@ A source already stored in the same version, by the same `JITK_PARSER` with the 
 
 ## Storage switch
 
-`JITK_STORAGE` picks the destination's native persistence at Touch 0. Access, Xberg parsing, lossless emission and OKF-compatible KP construction are shared. The two existing native writers are persistence bindings, not different KP models. Reference and ingestion must produce the same canonical KPs for the same original, with only retrieval custody differing. See the [SDF](../../../SDF/README.md#reference-versus-ingestion--choosing-custody). The table describes current implementation behavior, not proof of complete conformance.
-
-| `JITK_STORAGE` | Writer | One source is written | A changed source |
-|---|---|---|---|
-| `omnigraph` | [research/omnigraph/writer](../../../research/omnigraph/writer/README.md) | in several commits; it becomes current last, and a rerun completes an interrupted one | the old version is marked `deprecated` |
-| `ladybug` | [research/ladybug/writer](../../../research/ladybug/writer/lib.rs) | in one transaction | the old KPs are removed; those with an accepted discovery are kept, marked inactive |
-
-The skills an agent needs follow the switch too. Each MCP offers its own, never the other's:
-
-| `JITK_STORAGE` | Skills, next to the general [JITK skill](../../../skills/jitk/SKILL.md) |
-|---|---|
-| `omnigraph` | [Knowledge Positions on OmniGraph](../../../research/omnigraph/skills/knowledge-positions-omnigraph/SKILL.md), and the engine's official [omnigraph](https://github.com/ModernRelay/omnigraph/tree/main/skills/omnigraph) skill |
-| `ladybug` | [jitk-ladybug](../../../research/ladybug/skills/jitk-ladybug/SKILL.md), and the engine's official [ladybug-skill](https://github.com/LadybugDB/ladybug-skill). The JITK MCP serves these itself |
-
-Neither writer creates tables. To add a storage area, use the existing destination switch and native write binding; configure the supplied schema and minimum required settings. Reuse the shared bundle, adding code only when configuration and existing capabilities cannot satisfy the write boundary. See [Other destinations](../../../research/other/README.md).
+`JITK_STORAGE` picks a configuration entry, not an implementation. Access, Parse, Emit, KP construction and Write are shared. The same emitted record is handed to the [knowledge writer](../knowledge-writer/README.md), which invokes the selected storage's MCP with the configured statements. Reference and ingestion follow the same path; only the location of the native parsed information differs.
 
 ## Vectors
 
@@ -167,10 +140,9 @@ JITK_STORAGE=<name> target/release/jitk-universal-extractor PATH_OR_URL
 
 | `write` in the entry | What happens |
 |---|---|
-| `tool`, `arguments` | One call of that tool. A value that is exactly `$location` (a file's absolute path, or the address), `$name` (its last part) or `$text` (its content) is replaced. The server parses and stores as it does; its answer is printed. Ladybug: `scan_ladybug`, so the server stays running and the file must lie under the database's source root |
-| `records: "KnowledgeItem"`, `arguments`, `requestBytes` | Parsed here and written by the [KnowledgeItem writer](../../../research/omnigraph/writer/README.md) with `query`, `load` and `mutate`; `arguments` (graph, branch) go with every call. Lower `requestBytes` is for a stock server (65536, the default) |
+| `records: "KnowledgeItem"`, `arguments`, `requestBytes`, `statements` | Parsed and emitted here; the [shared Write implementation](../knowledge-writer/mcp.rs) uses the configured MCP tools, statements and limits. |
 
-Adding a storage that has a tool for writing is an edit of the list only. A storage that needs records of another shape needs a writer for them. `JITK_LADYBUG_DATABASE` and the `OMNIGRAPH_*` settings are no longer read. A call without an answer is reported as unknown and is not sent again; one call waits 60 seconds (the entry's `timeout`, in milliseconds).
+A location-only write tool is not supported. A missing Write entry stops the operation; it never selects another implementation. `JITK_LADYBUG_DATABASE` and `OMNIGRAPH_*` are not read by the universal path. An unanswered MCP call is reported as unknown and not sent again.
 
 ## Release 3 (2026-12-28): read server and retiring a position
 

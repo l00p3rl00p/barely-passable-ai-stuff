@@ -9,10 +9,10 @@ To write knowledge from a file or web address, start with the **[universal bundl
 
 | Component | What it does |
 |---|---|
-| [Universal bundle](universal-extractor/README.md) | One command: access, parse (Xberg), write KPs to OmniGraph or Ladybug |
-| [Knowledge writer](knowledge-writer/README.md) | Builds touch-0 KPs for any destination |
-| [OmniGraph writer](../../research/omnigraph/writer/README.md) | OmniGraph as a destination |
-| [Ladybug writer](../../research/ladybug/writer/lib.rs) | Ladybug as a destination |
+| [Universal bundle](universal-extractor/README.md) | One command: access, parse (Xberg), emit, write KPs through the configured MCP |
+| [Knowledge writer](knowledge-writer/README.md) | Builds touch-0 KPs and writes them through the configured storage MCP |
+| [Storage list](storages/storages.example.json) | Storage-specific MCP configuration and statements |
+| [Native Ladybug MCP](ladybug-mcp/Cargo.toml) | Storage engine access, no JITK Write logic |
 | [JITK runtime](../../research/ladybug/runtime/README.md) | Reads Ladybug: search, touch 1, MCP server |
 | [Universal extractor](extractor/README.md) | The older native parsers, used by the runtime and the writers' own command lines |
 | [Serialization](serialization/README.md) | Parser output to JSON |

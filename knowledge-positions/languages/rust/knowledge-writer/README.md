@@ -6,15 +6,15 @@ Access it. Parse it. Emit it. Write KP. Done.
 original -> native parser -> Arrow columns -> one publish per group of sources
 ```
 
-The part every destination shares: it builds touch-0 Knowledge Positions and hands them to a `Store`.
+The shared Write implementation builds touch-0 Knowledge Positions and persists them through the configured storage MCP. There is no per-storage writer in RC3.
 
 | Piece | Use |
 |---|---|
 | `writer.rs` (this crate) | `ingest` parses with the [extractor](../extractor/README.md); `from_extracted` takes a result that is already parsed |
 | [Universal bundle](../universal-extractor/README.md) | Parses with Xberg and calls `from_extracted` |
-| [OmniGraph writer](../../../research/omnigraph/writer/README.md) | OmniGraph as a destination |
-| [Ladybug writer](../../../research/ladybug/writer/lib.rs) | Ladybug as a destination |
-| `research/ladybug/runtime/src/admit.rs` | The JITK runtime's own scanner; it does not use this crate |
+| [`record.rs`](record.rs) | Constructs the common record from the emitted source |
+| [`mcp.rs`](mcp.rs) | The one configuration-driven Write implementation; calls the storage MCP through `storages` |
+| [Storage list](../storages/storages.example.json) | Per-storage MCP connection and statements; not per-storage Rust code |
 
 ## What `ingest` does
 

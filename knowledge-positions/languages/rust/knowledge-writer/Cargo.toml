@@ -14,6 +14,8 @@ jitk-extractor = { path = "../extractor", optional = true }
 # Without the default `okf-probe`: OKF is a read-time representation, not a write-path stage.
 jitk-native-serialization = { path = "../serialization", default-features = false, features = ["inline-docling"], optional = true }
 anyhow = "1.0.105"
+base64 = { version = "0.23.1", optional = true }
+jitk-storages = { path = "../storages", optional = true }
 arrow-array = "60.2.0"
 arrow-ipc = "60.2.0"
 arrow-schema = "60.2.0"
@@ -31,6 +33,7 @@ default = ["reader"]
 # `ingest`: reads originals with the earlier extractor. Off in the universal bundle and the JITK runtime.
 reader = ["dep:jitk-extractor", "dep:jitk-native-serialization", "dep:tree-sitter"]
 adbc = ["dep:adbc_core", "dep:arrow-cast"]
+mcp = ["dep:base64", "dep:jitk-storages"]
 
 [dev-dependencies]
 zip = "9.9.0"

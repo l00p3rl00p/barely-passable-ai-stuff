@@ -3146,7 +3146,9 @@ dependencies = [
  "arrow-array",
  "arrow-ipc",
  "arrow-schema",
+ "base64 0.23.1",
  "hex",
+ "jitk-storages",
  "serde_json",
  "sha2 0.11.3",
  "tracing",
@@ -3206,18 +3208,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "jitk-omnigraph-writer"
-version = "0.1.0"
-dependencies = [
- "anyhow",
- "arrow-array",
- "base64 0.23.1",
- "jitk-knowledge-writer",
- "jitk-storages",
- "serde_json",
-]
-
-[[package]]
 name = "jitk-storages"
 version = "0.1.0"
 dependencies = [
@@ -3238,7 +3228,6 @@ dependencies = [
  "hex",
  "html-to-markdown-rs",
  "jitk-knowledge-writer",
- "jitk-omnigraph-writer",
  "jitk-storages",
  "jsonschema",
  "model2vec-rs 0.6.0",

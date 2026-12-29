@@ -77,19 +77,17 @@ pub struct Confirm {
     pub arguments: Map<String, Value>,
 }
 
-/// How to write to a storage: one `tool` with `arguments`, or `records` of a schema the writer can shape.
+/// How the one shared Write implementation persists emitted records through the storage MCP.
 #[derive(Debug, Clone, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct Write {
-    pub tool: Option<String>,
     pub records: Option<String>,
-    /// With `tool`: its arguments; a string that is exactly a placeholder is replaced (see [`fill`]).
-    /// With `records`: added to every call.
+    /// Added to every call.
     #[serde(default)]
     pub arguments: Map<String, Value>,
-    /// With `records`: what one request to the server may hold.
+    /// What one request to the server may hold.
     pub request_bytes: Option<usize>,
-    /// With `records`: what the writer calls, with what, in the store's own language, and how to read answers.
+    /// What the writer calls, with what, in the store's own language, and how to read answers.
     pub statements: Option<Value>,
 }
 
@@ -324,6 +322,14 @@ fn token(path: &str) -> Result<String> {
 mod tests {
     use super::*;
     use serde_json::json;
+
+    #[test]
+    fn write_accepts_records_not_a_source_location_tool() {
+        let legacy = json!({"tool": "scan_ladybug", "arguments": {"sources": ["$location"]}});
+        assert!(serde_json::from_value::<Write>(legacy).is_err());
+        let records = json!({"records": "KnowledgeItem", "statements": {}});
+        assert!(serde_json::from_value::<Write>(records).is_ok());
+    }
 
     #[test]
     fn only_a_whole_string_is_replaced() {

@@ -9,6 +9,14 @@ with the least custom code, shown working on Ladybug and OmniGraph with live sea
 **State: PARTIAL** (updated 2026-12-29, about 11:20 UTC). Writing, reading back, vectors and searches work on the
 Mac on throwaway stores. The newest entry in "Log" replaces older statements in the sections below.
 
+## Owner-directed Write cleanup (2026-12-29)
+
+- One shared Write implementation in `languages/rust/knowledge-writer/mcp.rs`; no writer crate in a storage research directory.
+- Delete the two former storage-specific writer directories; RC2 remains the recoverable baseline.
+- Remove source-location delegation and the count-based post-write verification. No fallback to the RC2 scanner.
+- Ladybug's Write configuration is unfinished; do not invent a separate Write implementation.
+- This is a paused source cleanup, not a release or a runtime acceptance claim. The legacy `jitk-ladybug` executable still references the deleted implementation; disposition of that executable and its build targets is a separate decision.
+
 ## STOPPED on the owner's word, 2026-12-29, 14:25 UTC: read this first
 
 **Review for the owner, with all decisions and the proposed Release 3 checklist:** [REVIEW-2026-12-29.md](REVIEW-2026-12-29.md).

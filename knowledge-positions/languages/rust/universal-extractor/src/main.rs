@@ -4,11 +4,9 @@
 //!   jitk-universal-extractor read-mcp      the universal read-only MCP server, over stdio
 //!   jitk-universal-extractor retire ID     retire one position with the storage's own recipe
 //! Settings: `bundle.env` (identity, storage name), `xberg.toml` (parser) and the storage list.
-//! A storage whose entry names a write tool gets the location; its server does the rest itself.
 use anyhow::{bail, ensure, Context, Result};
 use jitk_knowledge_writer::{from_extracted, Completeness};
 use jitk_universal_extractor::{access, embed, parse, read, records, setting, storages, write};
-use serde_json::Value;
 use std::time::Instant;
 
 #[tokio::main]
@@ -25,14 +23,9 @@ async fn main() -> Result<()> {
     let storage = storages::storage(&name)?;
     let entry = storage.write.with_context(|| format!("storage {name} has no write entry"))?;
     let start = Instant::now();
-    if entry.tool.is_some() {
-        let result: Value = write::location(&name, entry, &address)?;
-        println!("{result}");
-        eprintln!("elapsed_us={}", start.elapsed().as_micros());
-        if let Some(why) = write::unfinished(&result) { bail!("storage {name}: the write is not complete: {why}") }
-        return Ok(());
+    if entry.records.as_deref() != Some("KnowledgeItem") || entry.statements.is_none() {
+        bail!("storage {name}: write needs KnowledgeItem records and statements")
     }
-    if entry.records.is_none() { bail!("storage {name}: write needs tool or records") }
     let original = access(&address)?;
     let accessed = start.elapsed();
     let extracted = parse(&address, &original.raw).await?;

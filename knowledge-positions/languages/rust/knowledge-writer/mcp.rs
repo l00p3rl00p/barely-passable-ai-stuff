@@ -1,12 +1,12 @@
 //! Records to a storage, through the storage's own MCP server. Every tool name, statement, row shape and limit
 //! is in the storage list's entry (`write.statements`); nothing here names a store or speaks its language.
 //! Arrow batches in memory become one line per record in the request; nothing is staged on disk.
-use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
+use std::collections::{BTreeSet, HashMap, HashSet};
 
 use anyhow::{anyhow, ensure, Context, Result};
 use arrow_array::{cast::AsArray, Array};
 use base64::{engine::general_purpose::STANDARD, Engine};
-use jitk_knowledge_writer::{record::record, Completeness, Held, PublishError, Source, Store};
+use crate::{record::record, Completeness, Held, PublishError, Source, Store};
 use jitk_storages::{self as storages, Session};
 use serde_json::{json, Map, Value};
 
@@ -33,8 +33,8 @@ impl Writer {
     /// The storage list's entry `storage`, whose `write` names these records and says how to write them.
     pub fn open(storage: &str) -> Result<Self> {
         let session = Session::open(storage)?;
-        let write = session.storage.write.as_ref().filter(|w| w.tool.is_none() && w.records.as_deref() == Some("KnowledgeItem"))
-            .with_context(|| format!("storage {storage}: this writer needs write.records \"KnowledgeItem\" and no write.tool"))?;
+        let write = session.storage.write.as_ref().filter(|w| w.records.as_deref() == Some("KnowledgeItem"))
+            .with_context(|| format!("storage {storage}: this writer needs write.records \"KnowledgeItem\""))?;
         let statements = write.statements.clone().with_context(|| format!("storage {storage}: write.statements is missing (storages.example.json)"))?;
         let (arguments, request_bytes) = (write.arguments.clone(), write.request_bytes.unwrap_or(64 * 1024));
         Ok(Writer { session, arguments, statements, calls: 0, request_bytes, held: HashMap::new() })
@@ -170,31 +170,6 @@ impl Writer {
         Err(if missing.is_empty() { first } else { PublishError::Failed(format!("nothing written: {table} has no place for {}; apply the current schema", missing.join(", "))) })
     }
 
-    /// Reads back what is stored for one source version and compares it, value by value, with what was
-    /// emitted: the success of a load proves nothing.
-    fn verify(&mut self, s: &Source, emitted: &BTreeMap<String, u64>, edges: usize) -> std::result::Result<(), PublishError> {
-        let names = self.each("/stored/name", emitted.keys())?;
-        let of = json!({"authority": s.authority, "key": s.key, "version": s.version, "names": names});
-        let relationships = self.text("/linked/column", json!({}))?;
-        let columns: Vec<&str> = emitted.keys().map(String::as_str).collect();
-        let found = self.rows("stored", of.clone(), &columns)?;
-        let linked = self.rows("linked", of, &[relationships.as_str()])?;
-        // No row is a count of nothing.
-        let count = |rows: &[Value], name: &str| match rows.first() {
-            None => Ok(0),
-            Some(row) => row[name].as_u64().ok_or_else(|| PublishError::Unknown(format!("{}: the count of {name} is not a number: {}", s.key, row[name]))),
-        };
-        let mut short = vec![];
-        for (name, want) in emitted {
-            let stored = count(&found, name)?;
-            if stored < *want { short.push(format!("{name}: {stored} of {want}")) }
-        }
-        let stored = count(&linked, &relationships)?;
-        if stored < edges as u64 { short.push(format!("{relationships}: {stored} of {edges}")) }
-        if short.is_empty() { return Ok(()) }
-        Err(PublishError::Unknown(format!("{}: written, but the store holds less than was emitted: {}", s.key, short.join(", "))))
-    }
-
     /// One tool call. Never retried: an unanswered write is `Unknown`.
     fn call(&mut self, tool: &str, mut arguments: Value) -> std::result::Result<Value, PublishError> {
         for (name, value) in &self.arguments { arguments[name] = value.clone(); }
@@ -256,7 +231,7 @@ impl Store for Writer {
         // One record per source, as emitted. Built before anything is sent.
         let mut records = sources.iter().map(record).collect::<Result<Vec<_>>>().map_err(failed)?;
         let (mut nodes, mut edges, mut rest, mut current, mut finish, mut settle, mut fill) = (vec![], vec![], vec![], vec![], vec![], vec![], vec![]);
-        let (mut names, mut edge_names, mut rest_names, mut emitted) = (BTreeSet::from(["native_json".to_string(), "values_json".to_string()]), BTreeSet::new(), BTreeSet::new(), vec![]);
+        let (mut names, mut edge_names, mut rest_names) = (BTreeSet::from(["native_json".to_string(), "values_json".to_string()]), BTreeSet::new(), BTreeSet::new());
         for record in &mut records {
             // A passage too long for one answer is left out of its position; the source position still holds it.
             for p in &mut record.positions { if p.fields.get("values_json").and_then(Value::as_str).is_some_and(|v| pieces(v, piece).len() > 1) { p.fields.remove("values_json"); } }
@@ -284,12 +259,10 @@ impl Store for Writer {
             let all = values(s).map_err(failed)?;
             let cut = pieces(&all, piece);
             let (native, first) = (native(s, cut.len()), cut[0].to_string());
-            let mut count = BTreeMap::new();
             for p in &record.positions {
                 names.extend(p.fields.keys().cloned());
-                // The source position gets its parser output and state last, after the read-back.
+                // The source position gets its parser output and state last, after writing the records.
                 let late = |k: &str| p.is_source && (k == "native_json" || k == "values_json");
-                for k in p.fields.keys().filter(|k| !late(k)) { *count.entry(k.clone()).or_insert(0u64) += 1 }
                 if p.is_source {
                     for (seq, text) in cut.iter().enumerate().skip(1) {
                         let data = json!({"source": p.id, "authority": s.authority, "address": s.key, "version": s.version, "seq": seq, "kind": "values_json", "payload": text});
@@ -316,7 +289,6 @@ impl Store for Writer {
                 edge_names.extend(e.data.as_object().into_iter().flatten().map(|(k, _)| k.clone()));
                 edges.push(self.bound("/rows/edge", json!({"from": e.from, "to": e.to, "data": e.data}))?.to_string());
             }
-            emitted.push((s, count, record.edges.len()));
         }
         // Refuse before the first write, so a source that cannot be finished leaves nothing behind.
         let largest = nodes.iter().chain(&edges).chain(&rest).chain(&current).map(|l| json!(l).to_string().len())
@@ -331,7 +303,6 @@ impl Store for Writer {
         self.load(&edges, 0)?;
         self.fill(&fill)?;
         self.load(&rest, 0)?;
-        for (s, count, edges) in &emitted { self.verify(s, count, *edges)?; }
         self.load(&current, vector_bytes)?;
         for (id, native, values) in finish {
             self.step("finish", json!({"id": id, "native": native, "values": values}))?;

@@ -6,7 +6,7 @@ What has to be put back, and why. Checked with OmniGraph 0.17.1 on Linux, 2026-1
 
 | # | What | Where | Why | Without it |
 |---|---|---|---|---|
-| 1 | MCP request size 64 KiB -> 32 MiB | `writer/omnigraph-mcp-32mb.patch` | The size is a constant in OmniGraph's source, with no setting. An official release always has 64 KiB again | Everything still loads, in many more requests, each its own commit |
+| 1 | MCP request size 64 KiB -> 32 MiB | `omnigraph-mcp-32mb.patch` | The size is a constant in OmniGraph's source, with no setting. An official release always has 64 KiB again | Everything still loads, in many more requests, each its own commit |
 | 2 | Total room for MCP requests 64 MiB -> 1 GiB | `omnigraph-server.env` | The server reserves the largest allowed size for each request before reading it | Goes with 1: only two MCP requests fit at once, lookups included |
 | 3 | Thread stack 8 MiB | `omnigraph-server.env` | 0.15.0 crashed on MCP calls on macOS | Not needed by 0.17.1 on Linux; not checked on macOS |
 | 4 | Embedding key placeholder | `omnigraph-server.env` | `cluster.yaml` reads it | Server says ready, the graph answers 503 |
@@ -21,7 +21,7 @@ What has to be put back, and why. Checked with OmniGraph 0.17.1 on Linux, 2026-1
 2. Stop every writer, then the server, normally. A killed server can leave its lock behind.
 3. Copy the whole cluster folder. A storage upgrade has no way back except that copy.
 4. Build tools: Rust, a C compiler, and `protoc` (macOS `brew install protobuf`, Debian `apt-get install protobuf-compiler`). Without `protoc` the build fails only after several minutes.
-5. Get the source of the new version, `git apply` the patch, build (commands in `writer/README.md`). If the patch does not apply, look for `REQUEST_BYTES` in the new source: it may have moved or become a setting. Keep the `target` folder: a first build compiles about 800 packages.
+5. Get the source of the new version, `git apply` the patch, build with `cargo build --release --locked -p omnigraph-server --bin omnigraph-server`. If the patch does not apply, look for `REQUEST_BYTES` in the new source: it may have moved or become a setting. Keep the `target` folder: a first build compiles about 800 packages.
 6. Load `omnigraph-server.env` in the start script, start the server.
 7. Check. `--version` prints the same for a patched and an official program, so test it: send an MCP request larger than 64 KiB; an official one refuses it. Then one read, one write on a working branch, and one read of the same record.
 

@@ -21,6 +21,9 @@ pub mod source_key;
 
 /// The one record of a `Source` that every storage is handed.
 pub mod record;
+/// Persist emitted records through the configured storage MCP.
+#[cfg(feature = "mcp")]
+pub mod mcp;
 use std::collections::{HashMap, HashSet};
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicUsize, Ordering};
