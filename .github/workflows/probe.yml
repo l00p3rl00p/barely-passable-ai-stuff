@@ -10,3 +10,5 @@ jobs:
           python3 -m venv v && v/bin/pip install --quiet mcp-server-ladybug ladybug
           v/bin/pip list 2>/dev/null | grep -i ladybug
           PATH="$PWD/v/bin:$PATH" v/bin/python probe/mcp_probe.py
+          python3 -m venv old && old/bin/pip install --quiet ladybug==0.24.1
+          cd probe && OLD_PY="$PWD/../old/bin/python" PATH="$PWD/../v/bin:$PATH" ../v/bin/python lock.py
