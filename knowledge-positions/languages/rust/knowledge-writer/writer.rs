@@ -21,6 +21,9 @@ pub mod source_key;
 
 /// The one record of a `Source` that every storage is handed.
 pub mod record;
+
+/// Touch 1 on stored positions: the blanks, computed as the emit computes them.
+pub mod touch1;
 use std::collections::{HashMap, HashSet};
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicUsize, Ordering};
@@ -820,6 +823,15 @@ mod tests {
 /// identity (universal-extractor, `parse`), so that sources already held are written again once.
 pub const EXTRACTED: &str = "3";
 
+/// What is embedded for one position, "name text", and the limits; None: it gets no vector. The span's text
+/// first, as Ladybug's touch 1 reads it.
+pub fn vector_input(kind: &str, name: Option<&str>, recorded: Option<&str>, span: Option<&str>) -> Option<String> {
+    let text = span.or(recorded).filter(|t| t.len() <= 8192 && t.chars().any(char::is_alphanumeric))?;
+    let name = name.or_else(|| recorded.filter(|_| matches!(kind, "title" | "section_header")));
+    let input = format!("{} {text}", name.unwrap_or(""));
+    (input.len() <= 32768).then_some(input)
+}
+
 /// Construct from an already extracted native document, without invoking another parser.
 /// Native groups and structure become positions; the entire native result remains an observation.
 impl Source {
@@ -837,13 +849,8 @@ impl Source {
         for i in 0..self.position.num_rows() {
             if has.contains(&i) || units.value(i) == "source" { continue }
             let recorded = lexical.is_valid(i).then(|| lexical.value(i));
-            let own = || if starts.is_valid(i) && ends.is_valid(i) { original?.get(starts.value(i) as usize..ends.value(i) as usize) } else { None };
-            // The span's text first, as touch 1 reads it.
-            let Some(text) = own().or(recorded).filter(|t| t.len() <= 8192 && t.chars().any(char::is_alphanumeric)) else { continue };
-            let heading = matches!(kinds.value(i), "title" | "section_header");
-            let name = names.is_valid(i).then(|| names.value(i)).or_else(|| recorded.filter(|_| heading));
-            let input = format!("{} {text}", name.unwrap_or(""));
-            if input.len() > 32768 { continue }
+            let span = (starts.is_valid(i) && ends.is_valid(i)).then(|| original?.get(starts.value(i) as usize..ends.value(i) as usize)).flatten();
+            let Some(input) = vector_input(kinds.value(i), names.is_valid(i).then(|| names.value(i)), recorded, span) else { continue };
             if let Some(vector) = embed(&input)? { self.vectors.push((i, vector)) }
         }
         Ok(())

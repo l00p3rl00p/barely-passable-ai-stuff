@@ -16,7 +16,7 @@ pub struct Edge { pub from: String, pub to: String, pub data: Value }
 pub struct Record { pub positions: Vec<Position>, pub edges: Vec<Edge> }
 
 /// The words of one position's own text, for full-text search: lower case, each once.
-fn terms(text: &str) -> Option<String> {
+pub(crate) fn terms(text: &str) -> Option<String> {
     let words: BTreeSet<String> = text.split(|c: char| !c.is_alphanumeric() && c != '_').filter(|w| !w.is_empty()).map(str::to_lowercase).collect();
     (!words.is_empty()).then(|| words.into_iter().collect::<Vec<_>>().join(" "))
 }
