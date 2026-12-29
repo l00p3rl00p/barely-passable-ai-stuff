@@ -115,3 +115,48 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
       - name: Time the grammar prefetch, debug against optimised
         run: bash knowledge-positions/research/ladybug/runtime/tests/ci/grammar_probe.sh knowledge-positions/research/ladybug/runtime/Cargo.lock
+
+  tests:
+    runs-on: macos-15
+    timeout-minutes: 90
+    env:
+      LBUG_PREBUILT_CACHE_DIR: ${{ github.workspace }}/.lbug-prebuilt
+      CARGO_TARGET_DIR: ${{ github.workspace }}/target-tests
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: knowledge-positions/research/ladybug/runtime
+          cache-on-failure: true
+      # The program that links no engine, first: it must build and pass with nothing of Ladybug present.
+      - name: Universal Read and Write, and the storage list
+        working-directory: knowledge-positions/languages/rust/universal-extractor
+        run: |
+          set -euo pipefail
+          if cargo tree --locked -e all | grep -E '(^| )lbug( |$)'; then echo "the universal program depends on lbug" >&2; exit 1; fi
+          cargo test --locked
+          cargo test --locked -p jitk-storages -p jitk-knowledge-writer
+          cargo clippy --locked --all-targets
+      - name: Newest engine, checked
+        working-directory: knowledge-positions/research/ladybug/runtime
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          bash tests/ci/engine.sh >> "$GITHUB_ENV"
+          brew list --versions openssl@3 || brew install openssl@3
+          prefix="$(brew --prefix openssl@3)"
+          echo "OPENSSL_ROOT_DIR=$prefix" >> "$GITHUB_ENV"
+          echo "OPENSSL_DIR=$prefix" >> "$GITHUB_ENV"
+          echo "CMAKE_PREFIX_PATH=$prefix" >> "$GITHUB_ENV"
+      - name: Server tests and clippy
+        working-directory: knowledge-positions/research/ladybug/runtime
+        run: |
+          set -uo pipefail
+          failed=0
+          cargo test --locked --no-fail-fast || failed=1
+          cargo clippy --locked --all-targets || failed=1
+          exit $failed
