@@ -16,6 +16,28 @@
 //! supplied values at touch 0). Not here on purpose: computing vectors, evolution hashes, grouping,
 //! link resolution, pruning. They are derivable from what is stored and belong to touch-1 enrichment
 //! or maintenance.
+//!
+//! Architecture decision (2026-12-29): succinct, whole Knowledge Positions.
+//! Access, Parse and Emit produce the inputs to Write; OKF is a transient translation, not an
+//! additional persisted representation. Persist only knowledge and the evidence needed to use it:
+//! source authority/key/identity, version and available timestamps, the complete KP dimensions
+//! (location, relationships, lexical proximity, vectors with their spaces, and resonance inputs),
+//! and any information necessary to resolve the original or parsed content at its designated location.
+//! Ingestion and reference differ only in that retrieval location. Diagnostic metadata, full parser
+//! responses, intermediate payloads, warnings, and operational timing belong to optional diagnostic
+//! trace events, not OKF or knowledge storage. Use the existing tracing library's default on/off,
+//! filtering, formatting and destination configuration; do not invent per-component trace switches.
+//! Algorithmic traversal and resonance are not diagnostic tracing: their durable relationship,
+//! revision, time and learned-use evidence must be available with tracing disabled.
+//!
+//! Migration guard: the current Ladybug runtime still consumes JNative/sourceText and JNativeChunk
+//! in resonance (text fallback), resolve (non-byte units), link planning, deterministic enrichment,
+//! admission and maintenance. The current storage format is NOT yet this decision's implementation.
+//! Project the necessary evidence into KPs or the designated retrievable source before removing
+//! observations. Prove equivalent retrieval, graph traversal, resolution, resonance (including
+//! recorded use dates), and maintenance with tracing off; trace-on must not change knowledge output.
+//! The JSON write experiment (run 52622734319) exposed a 7,850-byte parser response and a duplicate
+//! 256-dimensional vector for a 49-byte source. Do not preserve copies just because a parser emits them.
 #![cfg_attr(not(feature = "reader"), allow(unused_imports, dead_code))]
 pub mod source_key;
 
