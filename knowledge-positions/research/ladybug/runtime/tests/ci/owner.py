@@ -1,5 +1,14 @@
 """A real jitk-ladybug shared owner on a new database, for the CI checks. Nothing is mocked."""
-import hashlib, json, os, pathlib, secrets, socket, subprocess, tempfile, time, urllib.request
+import hashlib
+import json
+import os
+import pathlib
+import secrets
+import socket
+import subprocess
+import tempfile
+import time
+import urllib.request
 
 
 def free_port():
@@ -51,8 +60,8 @@ class Owner:
         self.database = next(str(p) for p in self.home.rglob(f"{self.name}.lbdb"))
 
     def start(self, **env):
-        log = open(self.log_path, "a")
-        self.process = subprocess.Popen([self.binary, "shared-service", str(self.port)], env=dict(self.env, **env), stderr=log, stdout=log)
+        with self.log_path.open("a") as log:
+            self.process = subprocess.Popen([self.binary, "shared-service", str(self.port)], env=dict(self.env, **env), stderr=log, stdout=log)
         deadline = time.time() + 90
         while time.time() < deadline:
             if self.process.poll() is not None:

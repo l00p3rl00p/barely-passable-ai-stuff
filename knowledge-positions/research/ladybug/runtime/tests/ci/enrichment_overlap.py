@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Calls made while the background enrichment worker runs must be answered, not refused.
 Usage: enrichment_overlap.py JITK_LADYBUG"""
-import sys, time
+import sys
+import time
 from concurrent.futures import ThreadPoolExecutor
 
 from owner import Owner

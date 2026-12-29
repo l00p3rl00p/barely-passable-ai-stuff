@@ -25,7 +25,6 @@ mod okf;
 mod remote;
 mod reset;
 mod resolve;
-mod retrieval;
 mod schema;
 mod search;
 mod service;
@@ -56,7 +55,7 @@ const USAGE: &str = "usage: jitk-ladybug <command>
 commands:
   mcp                     MCP over stdio, owning the database (default when no command is given)
   shared-service PORT     loopback HTTP MCP owner on 127.0.0.1:PORT (bounded drain on SIGTERM)
-  read-mcp               universal read-only MCP, no database required
+  prefetch-grammars       fetch the parser's grammars now (installer), so that no scan waits for them
   shared-proxy PORT       stateless stdio proxy to the owner on PORT
   create-database NAME    create one new, empty database under $JITK_HOME/databases; an existing
                           one is refused and unchanged
@@ -86,7 +85,12 @@ fn run() -> Result<(), String> {
     // Admission's settings are checked before anything is served: a wrong one stops the start, with its reason.
     if matches!(cmd, "mcp" | "shared-service") { bundle::check()?; }
     match cmd {
-        "read-mcp" => retrieval::serve_stdio(),
+        "prefetch-grammars" => {
+            bundle::check()?;
+            let folder = jitk_universal_extractor::prefetch_grammars().map_err(|e| format!("{e:#}"))?;
+            println!("Grammars are in {folder}");
+            Ok(())
+        }
         "mcp" => {
             service::serve_stdio(database()?, workspace)
         }

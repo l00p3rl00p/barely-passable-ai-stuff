@@ -149,7 +149,20 @@ impl Server {
             o.insert("name".into(), json!(n));
             o.insert("description".into(), json!(description));
             o.insert("inputSchema".into(), input);
-            if !t["output_schema"].is_null() { o.insert("outputSchema".into(), t["output_schema"].clone()); }
+            let mut output = t["output_schema"].clone();
+            if op == "search" {
+                // A search over several domains echoes its selection and answers with one receipt per domain
+                // (search_domains); a refusal of one echoes it too.
+                output["properties"]["scope"]["anyOf"].as_array_mut().expect("search scope schema").extend([
+                    json!({"type":"object","properties":{"projects":{"type":"array","items":{"type":"string"}}},"required":["projects"],"additionalProperties":false}),
+                    json!({"type":"object","properties":{"all":{"const":true}},"required":["all"],"additionalProperties":false})]);
+                for rule in output["allOf"].as_array_mut().expect("search result rule") {
+                    rule["then"]["properties"]["data"] = json!({"anyOf":[
+                        {"properties":{"results":{"type":"array"}},"required":["results"]},
+                        {"properties":{"domains":{"type":"array"}},"required":["domains"]}]});
+                }
+            }
+            if !output.is_null() { o.insert("outputSchema".into(), output); }
             if let Some(a) = t["annotations"].as_object() {
                 // The captured surface records annotations with snake_case keys (read_only_hint ...).
                 // MCP's ToolAnnotations are camelCase (readOnlyHint ...); rmcp's typed model keeps only
@@ -758,7 +771,7 @@ impl ServerHandler for Mcp {
 
     async fn list_tools(&self, _r: Option<PaginatedRequestParams>, _c: RequestContext<RoleServer>) -> Result<ListToolsResult, ErrorData> {
         let mut tools = self.server.tools();
-        tools.as_array_mut().unwrap().extend(crate::retrieval::tools());
+        tools.as_array_mut().unwrap().extend(jitk_universal_extractor::read::tools());
         if self.server.workspace && diagnostics::available() {
             tools.as_array_mut().unwrap().extend(diagnostics::tools());
         }
@@ -767,7 +780,7 @@ impl ServerHandler for Mcp {
 
     async fn call_tool(&self, r: CallToolRequestParams, c: RequestContext<RoleServer>) -> Result<CallToolResponse, ErrorData> {
         // Universal Read uses only the selected provider MCP. Never enter native Ladybug dispatch.
-        if crate::retrieval::NAMES.contains(&r.name.as_ref()) { return crate::retrieval::invoke(r).await; }
+        if jitk_universal_extractor::read::NAMES.contains(&r.name.as_ref()) { return jitk_universal_extractor::read::invoke(r).await; }
         let server = self.server.clone();
         let name = r.name.to_string();
         let args = r.arguments.map(J::Object).unwrap_or(J::Null);
@@ -809,6 +822,10 @@ impl ServerHandler for Mcp {
         }
         let env = if name == "native_delete_database_ladybug" && self.stdio { self.delete_with_approval(name, args, c).await? } else {
             let request = std::sync::Arc::new(crate::touch1::Request::default());
+            // A read nobody waits for is stopped, also when the client only went away. A write goes on:
+            // over HTTP a lost connection is not a cancellation of it.
+            let reads = surface()["tools"][name.as_str()]["annotations"]["read_only_hint"] == true;
+            let _abandoned = reads.then(|| Abandoned(request.clone()));
             let work = request.clone();
             let mut task = tokio::task::spawn_blocking(move || work.run(|| {
                 let start = std::time::Instant::now();
@@ -818,13 +835,13 @@ impl ServerHandler for Mcp {
                 result
             }));
             // The client's own notifications/cancelled reaches the work (public-operations.md, Operation
-            // control). Direct stdio only: on the stateless HTTP owner this token also fires when a client
-            // merely disconnects, which is not a cancellation. Asked again until the work has stopped,
+            // control). On the stateless HTTP owner this token also fires when a client merely disconnects,
+            // which is not a cancellation of a write: there it stops reads only. Asked again until the work has stopped,
             // because a read that starts just after the first request would miss it.
             loop {
                 tokio::select! {
                     done = &mut task => break done,
-                    _ = c.ct.cancelled(), if self.stdio && !request.cancelled() => request.cancel(),
+                    _ = c.ct.cancelled(), if (self.stdio || reads) && !request.cancelled() => request.cancel(),
                     _ = tokio::time::sleep(std::time::Duration::from_millis(50)), if request.cancelled() => request.cancel(),
                 }
             }
@@ -833,6 +850,10 @@ impl ServerHandler for Mcp {
         answer(env)
     }
 }
+
+/// Stops the request it holds when dropped: the server drops a call whose client has gone.
+struct Abandoned(std::sync::Arc<crate::touch1::Request>);
+impl Drop for Abandoned { fn drop(&mut self) { self.0.cancel() } }
 
 /// MRTR approval state (protocol 2026-07-28): a per-process signing key that never leaves memory,
 /// and the nonces this process issued and not yet redeemed (single use; SEP-2322 leaves replay
@@ -1279,28 +1300,21 @@ impl ServerHandler for IdleMcp {
     }
     async fn list_tools(&self, _r: Option<PaginatedRequestParams>, _c: RequestContext<RoleServer>) -> Result<ListToolsResult, ErrorData> {
         let mut tools = Server::tools_for(self.workspace);
-        tools.as_array_mut().unwrap().extend(crate::retrieval::tools());
+        tools.as_array_mut().unwrap().extend(jitk_universal_extractor::read::tools());
         if self.workspace && diagnostics::available() { tools.as_array_mut().unwrap().extend(diagnostics::tools()); }
         model(json!({"tools":tools}))
     }
     async fn call_tool(&self, r: CallToolRequestParams, c: RequestContext<RoleServer>) -> Result<CallToolResponse, ErrorData> {
         // Route universal read before opening any Ladybug database.
-        if crate::retrieval::NAMES.contains(&r.name.as_ref()) { return crate::retrieval::invoke(r).await; }
+        if jitk_universal_extractor::read::NAMES.contains(&r.name.as_ref()) { return jitk_universal_extractor::read::invoke(r).await; }
         // Overlapping calls share one open database; the last to finish closes it, so nothing is owned while idle.
         static OPEN: std::sync::Mutex<std::sync::Weak<Server>> = std::sync::Mutex::new(std::sync::Weak::new());
         let (path, workspace) = (self.path.clone(), self.workspace);
         let server = tokio::task::spawn_blocking(move || {
             let mut open = OPEN.lock().unwrap_or_else(|e| e.into_inner());
             if let Some(server) = open.upgrade() { return Ok(server) }
-            // The last user may still be closing: wait briefly, then report the lock.
-            let end = std::time::Instant::now() + std::time::Duration::from_secs(2);
-            let db = loop {
-                match Db::open(&path, true, false) {
-                    Err(e) if e.starts_with("database_locked") && std::time::Instant::now() < end => std::thread::sleep(std::time::Duration::from_millis(50)),
-                    other => break other,
-                }
-            }?;
-            let server = std::sync::Arc::new(Server { ws: crate::workspace::Workspace::new(std::sync::Arc::new(db)), workspace });
+            let db = Db::shared(&path)?;
+            let server = std::sync::Arc::new(Server { ws: crate::workspace::Workspace::new(db), workspace });
             *open = std::sync::Arc::downgrade(&server);
             Ok::<_, String>(server)
         }).await

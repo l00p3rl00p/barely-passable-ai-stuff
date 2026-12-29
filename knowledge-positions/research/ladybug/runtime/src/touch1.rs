@@ -18,6 +18,7 @@ use serde_json::{json, Value as J};
 use std::collections::HashMap;
 use std::sync::mpsc::{channel, Sender};
 use std::sync::{Arc, Mutex, MutexGuard, OnceLock};
+use std::time::{Duration, Instant};
 
 use crate::db::Db;
 
@@ -35,6 +36,31 @@ struct Reading(*const lbug::Connection<'static>);
 // and lbug documents a connection as usable from several threads.
 unsafe impl Send for Reading {}
 thread_local! { static REQUEST: std::cell::RefCell<Option<Arc<Request>>> = const { std::cell::RefCell::new(None) }; }
+/// The end of the time budget of the work this thread is doing (see `within`).
+thread_local! { static DEADLINE: std::cell::Cell<Option<Instant>> = const { std::cell::Cell::new(None) }; }
+
+/// Run `f` with one time budget over all its statements and loops, not one per statement.
+pub fn within<T>(budget: Duration, f: impl FnOnce() -> T) -> T {
+    let before = DEADLINE.replace(Some(Instant::now() + budget));
+    let out = f();
+    DEADLINE.set(before);
+    out
+}
+
+/// Why this thread's work has to stop now. Long loops and every read statement ask.
+pub fn check() -> Result<(), String> {
+    if REQUEST.with(|r| r.borrow().as_ref().is_some_and(|r| r.cancelled())) { return Err("cancelled: the caller stopped this request".into()) }
+    if DEADLINE.get().is_some_and(|end| Instant::now() >= end) {
+        return Err("query_timeout: the search ran past the query timeout (JITK_LADYBUG_QUERY_TIMEOUT_MS)".into())
+    }
+    Ok(())
+}
+
+/// The native timeout for the next statement: what is left of the budget, never more than `each` and
+/// never 0, which would switch the engine's timeout off.
+pub fn remaining_ms(each: u64) -> u64 {
+    DEADLINE.get().map_or(each, |end| (end.saturating_duration_since(Instant::now()).as_millis() as u64).clamp(1, each))
+}
 
 impl Request {
     /// Ask the work to stop: a running read is interrupted by the engine; a write finishes its
@@ -66,12 +92,13 @@ pub fn detached<T>(f: impl FnOnce() -> T) -> T {
 /// write is left alone: interrupting it could not say whether it applied.
 pub fn read<T>(conn: &lbug::Connection, query: &str, f: impl FnOnce() -> Result<T, String>) -> Result<T, String> {
     if ["SET ", "CREATE ", "MERGE ", "DELETE ", "ALTER ", "CHECKPOINT"].iter().any(|w| query.contains(w)) { return f() }
-    let Some(req) = REQUEST.with(|r| r.borrow().clone()) else { return f() };
-    if req.cancelled() { return Err("cancelled: the caller stopped this request".into()) }
-    *req.reading.lock().unwrap_or_else(|e| e.into_inner()) = Some(Reading(std::ptr::from_ref(conn).cast()));
+    check()?;
+    let request = REQUEST.with(|r| r.borrow().clone());
+    if let Some(req) = &request { *req.reading.lock().unwrap_or_else(|e| e.into_inner()) = Some(Reading(std::ptr::from_ref(conn).cast())); }
     let out = f();
-    *req.reading.lock().unwrap_or_else(|e| e.into_inner()) = None;
-    if req.cancelled() { return Err("cancelled: the caller stopped this request".into()) }
+    if let Some(req) = &request { *req.reading.lock().unwrap_or_else(|e| e.into_inner()) = None; }
+    // Says why, rather than the engine's "Interrupted.".
+    check()?;
     out
 }
 
@@ -86,13 +113,13 @@ pub fn stopping() -> bool {
 /// (the guard is leaked) until the process exits, so no later write transaction can start.
 /// false = the deadline passed while a batch was still writing (that uncommitted transaction is
 /// not applied: the process exits without committing it).
-pub fn stop(deadline: std::time::Instant) -> bool {
+pub fn stop(deadline: Instant) -> bool {
     STOPPING.store(true, std::sync::atomic::Ordering::SeqCst);
     loop {
         match WRITER.try_lock() {
             Ok(g) => { std::mem::forget(g); return true }
             Err(std::sync::TryLockError::Poisoned(e)) => { std::mem::forget(e.into_inner()); return true }
-            Err(std::sync::TryLockError::WouldBlock) if std::time::Instant::now() < deadline => std::thread::sleep(std::time::Duration::from_millis(20)),
+            Err(std::sync::TryLockError::WouldBlock) if Instant::now() < deadline => std::thread::sleep(Duration::from_millis(20)),
             Err(_) => return false,
         }
     }
@@ -166,9 +193,9 @@ fn run(job: Job) {
     let name = job.name.clone();
     let db = loop {
         if stopping() { return }
-        match Db::open(&job.path, true, false) {
+        match Db::shared(&job.path) {
             Ok(db) => break db,
-            Err(e) => { set(&name, |v| { v["state"] = json!("waiting"); v["message"] = json!(e); }); std::thread::sleep(std::time::Duration::from_millis(100)); }
+            Err(e) => { set(&name, |v| { v["state"] = json!("waiting"); v["message"] = json!(e); }); std::thread::sleep(Duration::from_millis(100)); }
         }
     };
     set(&name, |e| { e["state"] = json!("running"); e["started_at"] = json!(now()); });

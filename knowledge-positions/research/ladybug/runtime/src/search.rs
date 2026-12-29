@@ -25,7 +25,7 @@ const PREVIOUS_PROFILE_INPUT: &str = "ladybug-profile-input-v1-with-source-key";
 const DEFERRED: &str = "deferred";
 
 fn s(v: &str) -> Value { Value::String(v.to_string()) }
-fn native(e: String) -> Fault { fault("native_failure", e) }
+fn native(e: String) -> Fault { fault(if e.starts_with("query_timeout") { "query_timeout" } else { "native_failure" }, e) }
 
 struct Scope { prefix: String, kind: Option<String> }
 impl Scope {
@@ -335,7 +335,10 @@ pub fn search(db: &Db, a: &J) -> Done {
             // Enumerable alone: enumerate exactly through this page plus one row (has_more).
             let cap = if enumerable { offset as i64 + limit + 1 } else { oj["candidate_limit"].as_i64().unwrap_or((limit * 3).max(10)).min(200) };
             let attempt: Result<Vec<(String, f64, Option<J>)>, Fault> = (|| Ok(match m.as_str() {
-                "exact" | "structural" | "lexical" => basic(db, query, m, cap, &sc)?.into_iter().map(|(i, x)| (i, x, None)).collect(),
+                "exact" | "structural" => basic(db, query, m, cap, &sc)?.into_iter().map(|(i, x)| (i, x, None)).collect(),
+                // Literal search reads recorded text position by position: one budget over the whole of it.
+                "lexical" => crate::touch1::within(Duration::from_millis(crate::db::query_timeout_ms()), || basic(db, query, m, cap, &sc))?
+                    .into_iter().map(|(i, x)| (i, x, None)).collect(),
                 "ranked" => {
                     let d = crate::ranked::ranked(db, query, &oj, None)?;
                     for l in d["coverage"]["limitations"].as_array().into_iter().flatten() { limitations.push(l.as_str().unwrap_or("").into()) }

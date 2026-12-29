@@ -12,7 +12,7 @@
 //! are covered. Each repair takes the
 //! process-wide writer lock (touch1::writer), so it never overlaps a call or a touch-1 batch.
 use serde_json::{json, Value as J};
-use std::sync::{Arc, Mutex};
+use std::sync::Mutex;
 use std::time::{Duration, SystemTime};
 
 const DAILY: u64 = 24 * 60 * 60;
@@ -66,8 +66,8 @@ pub fn start(path: std::path::PathBuf, workspace: bool) {
         let mut due = SystemTime::now();
         while !crate::touch1::stopping() {
             if SystemTime::now() >= due {
-                if let Ok(db) = crate::db::Db::open(&path, true, false) {
-                    let ws = crate::workspace::Workspace::new(Arc::new(db));
+                if let Ok(db) = crate::db::Db::shared(&path) {
+                    let ws = crate::workspace::Workspace::new(db);
                     run(&ws);
                 }
                 due = SystemTime::now() + Duration::from_secs(every);

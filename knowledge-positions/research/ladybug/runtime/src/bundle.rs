@@ -30,11 +30,11 @@ pub fn check() -> Result<String, String> {
             std::env::set_var("JITK_PARSER_CONFIG", path);
         }
     });
-    // Another storage must be in the list, and take records: a scan here parses, and hands over records.
+    // Another storage must be in the list and say how to write to it: a tool, or records.
     if let Some(name) = elsewhere() {
         let storage = bundle::storages::storage(&name).map_err(|e| format!("JITK_STORAGE: {e:#}"))?;
-        if !storage.write.is_some_and(|w| w.tool.is_none() && w.records.is_some()) {
-            return Err(format!("JITK_STORAGE: scan can send records only; storage {name} has no write.records (write to it with jitk-universal-extractor)"))
+        if !storage.write.is_some_and(|w| w.tool.is_some() != w.records.is_some()) {
+            return Err(format!("JITK_STORAGE: storage {name} needs a write entry with either tool or records"))
         }
     }
     let config = bundle::setting("JITK_PARSER_CONFIG").map_err(text)?;
@@ -71,11 +71,51 @@ pub fn source(authority: &str, key: &str, parse_as: &str, raw: &[u8], reference:
     Ok(source)
 }
 
-/// Writes to another storage instead. This server searches Ladybug only, so the row says where the source went.
+/// The list's entry for another storage, when it takes the location itself and not records.
+pub fn location_write(storage: &str) -> Result<Option<bundle::storages::Write>, String> {
+    let entry = bundle::storages::storage(storage).map_err(|e| format!("{e:#}"))?;
+    Ok(entry.write.filter(|w| w.tool.is_some()))
+}
+
+/// Hands one location to another storage's write tool, by the same path as the bundle program. This server
+/// searches Ladybug only, so the row says where the source went.
+pub fn send_location(storage: &str, binding: &str, write: bundle::storages::Write, key: &str, address: &str) -> Result<serde_json::Value, String> {
+    // Another name for this very database would wait on the scan that is calling it.
+    let own = bundle::storages::storage(storage).map_err(|e| format!("{e:#}"))?.headers.iter()
+        .any(|(k, v)| k.eq_ignore_ascii_case("x-jitk-database-binding") && v == binding);
+    if own { return Err(format!("storage {storage} is this server's own database: use JITK_STORAGE=ladybug")) }
+    let mut row = serde_json::json!({"key": key, "status": "admitted", "count": 0, "removed": 0, "written_to": written_to(storage)});
+    match bundle::write::location(storage, write, address) {
+        Ok(result) => {
+            if let Some(why) = bundle::write::unfinished(&result) {
+                row["status"] = "failed".into();
+                row["error"] = format!("storage {storage}: the write is not complete: {why}").into();
+            }
+            row["receipt"] = result;
+        }
+        Err(e @ bundle::storages::Error::Unknown(_)) => {
+            row["status"] = "unknown".into();
+            row["error"] = crate::db::unanswered(&e.to_string()).into();
+        }
+        Err(e) => return Err(e.to_string()),
+    }
+    Ok(row)
+}
+
+fn written_to(storage: &str) -> String { format!("storage {storage}; this server's search does not read it") }
+
+/// Writes records to another storage instead.
 pub fn to_storage(storage: &str, source: &Source) -> Result<serde_json::Value, String> {
-    let status = bundle::records::write(storage, source).map_err(|e| format!("{e:#}"))?;
-    Ok(serde_json::json!({"key": source.key, "status": status, "count": source.position.num_rows(), "removed": 0, "written_to":
-        format!("storage {storage}; this server's search does not read it")}))
+    let status = bundle::records::write(storage, source).map_err(|e| match e.downcast_ref::<bundle::storages::Error>() {
+        Some(bundle::storages::Error::Unknown(_)) => crate::db::unanswered(&e.to_string()),
+        _ => format!("{e:#}"),
+    })?;
+    let mut row = serde_json::json!({"key": source.key, "status": status, "count": source.position.num_rows(), "removed": 0, "written_to": written_to(storage)});
+    if source.completion != jitk_knowledge_writer::Completeness::Complete {
+        row["status"] = "failed".into();
+        row["error"] = format!("stored as {}: {}", source.completion.as_str(), source.diagnostic.as_deref().unwrap_or("")).into();
+    }
+    Ok(row)
 }
 
 /// Where the writer puts its Parquet files between building and loading them.

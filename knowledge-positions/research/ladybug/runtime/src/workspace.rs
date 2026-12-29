@@ -83,13 +83,12 @@ impl Workspace {
         let mut slot = self.other.lock().unwrap();
         if let Some(d) = slot.as_ref() { if d.path == p { return Ok(d.clone()) } }
         *slot = None; // release our handle on the previous database before opening another
-        let d = Db::open(&p, true, false).map_err(|e| if e.starts_with("database_locked") {
+        let d = Db::shared(&p).map_err(|e| if e.starts_with("database_locked") {
             fault("database_busy", format!("{project} is owned by another process or still in use; retry shortly"))
         } else { fault("native_failure", e) })?;
         if d.authority != project {
             return Err(fault("invalid_scope", format!("database file {project} records authority {}; select that project", d.authority)));
         }
-        let d = Arc::new(d);
         *slot = Some(d.clone());
         Ok(d)
     }
@@ -102,7 +101,7 @@ impl Workspace {
             else { self.other.lock().unwrap().as_ref().filter(|d| d.path == p).map(|d| (d.clone(), "open")) };
         match open {
             Some((d, role)) => { e["authority"] = json!(d.authority); e["availability"] = json!("available"); e["role"] = json!(role); }
-            None => match Db::open(p, true, true) {
+            None => match Db::held(p).map_or_else(|| Db::open(p, true, true).map(Arc::new), Ok) {
                 Ok(d) => { e["authority"] = json!(d.authority); e["availability"] = json!("available"); }
                 Err(x) if x.starts_with("database_locked") => { e["authority"] = J::Null; e["availability"] = json!("busy"); e["reason"] = json!("owned by another process; authority not read"); }
                 Err(x) => { e["authority"] = J::Null; e["availability"] = json!("unavailable"); e["reason"] = json!(x); }
@@ -291,7 +290,7 @@ impl Workspace {
                 // database we own would fail on our own lock and misreport the replay as a name clash.
                 let held = if self.is_anchor(&path) { self.anchor.clone() }
                     else { self.other.lock().unwrap().as_ref().filter(|d| d.path == path).cloned() };
-                if let Some(d) = held.or_else(|| Db::open(&path, true, true).ok().map(Arc::new)) {
+                if let Some(d) = held.or_else(|| Db::held(&path)).or_else(|| Db::open(&path, true, true).ok().map(Arc::new)) {
                     let rec = d.config("create_request").ok().flatten();
                     if rec.as_ref().and_then(|v| v["request_id"].as_str()) == Some(rq) {
                         if rec.as_ref().map(|v| &v["payload"]) != Some(&payload) {

@@ -37,10 +37,26 @@ pub fn native_texts(db: &crate::db::Db, ids: &[String]) -> Result<HashMap<String
 pub fn span_filter(db: &crate::db::Db, rows: Vec<Vec<serde_json::Value>>, keep: &dyn Fn(&str) -> bool) -> Result<Vec<Vec<serde_json::Value>>, String> {
     let natives: Vec<String> = rows.iter().filter_map(|r| r[1].as_str().map(str::to_string)).collect();
     let texts = native_texts(db, &natives)?;
-    Ok(rows.into_iter().filter(|r| {
-        let (Some(t), Some(a), Some(b)) = (r[1].as_str().and_then(|n| texts.get(n)), r[2].as_i64(), r[3].as_i64()) else { return false };
-        keep(&cp_slice(t, a, b))
-    }).collect())
+    let marks: HashMap<&str, Vec<usize>> = texts.iter().map(|(id, t)| (id.as_str(), marks(t))).collect();
+    let mut kept = vec![];
+    for r in rows {
+        crate::touch1::check()?;
+        let (Some(id), Some(a), Some(b)) = (r[1].as_str(), r[2].as_i64(), r[3].as_i64()) else { continue };
+        let (Some(t), Some(at)) = (texts.get(id), marks.get(id)) else { continue };
+        let start = byte_of(t, at, a.max(0) as usize);
+        if keep(&t[start..byte_of(t, at, b.max(0) as usize).max(start)]) { kept.push(r) }
+    }
+    Ok(kept)
+}
+
+/// The byte offset of every MARK-th code point. Counting from the start of the source for every position
+/// made a literal search of a large source run for many minutes.
+const MARK: usize = 128;
+fn marks(t: &str) -> Vec<usize> { t.char_indices().step_by(MARK).map(|(i, _)| i).collect() }
+/// The byte offset of code point `n`, or the end of the text.
+fn byte_of(t: &str, marks: &[usize], n: usize) -> usize {
+    let Some(&from) = marks.get(n / MARK) else { return t.len() };
+    t[from..].char_indices().nth(n % MARK).map_or(t.len(), |(i, _)| from + i)
 }
 
 /// `ukc:v1:` + sha256 of the compact JSON array ["ukc/1",authority,key,version,kind,unit].
@@ -132,6 +148,15 @@ mod ngram_hash_tests {
     /// The n-gram vector space is keyed by BLAKE2b with an 8-byte digest length. The reference
     /// value is Python's hashlib.blake2b(b"w:hello", digest_size=8), the same parameter set the
     /// stored vectors were built with; a crate upgrade that changed it would silently re-key them.
+    #[test]
+    fn marked_offsets_slice_like_counting_code_points() {
+        let t = "a\u{e9}\u{1F600}b".repeat(200);
+        let at = marks(&t);
+        for (a, b) in [(0, 1), (127, 129), (128, 256), (300, 799), (799, 900), (900, 901), (5, 2)] {
+            let start = byte_of(&t, &at, a);
+            assert_eq!(&t[start..byte_of(&t, &at, b).max(start)], cp_slice(&t, a as i64, b as i64), "{a}..{b}");
+        }
+    }
     #[test]
     fn ngram_hash_is_blake2b_8() {
         assert_eq!(hex::encode(Blake2b::<U8>::digest(b"w:hello")), "89baa78f012f696e");

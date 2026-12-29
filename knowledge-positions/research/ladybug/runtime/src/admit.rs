@@ -135,7 +135,18 @@ pub(crate) fn admit_one(db: &Db, key: &str, raw: &[u8], reference: Option<&str>)
     let native_id = identity(&db.authority,key,&version,"native","source");
     let parser = crate::bundle::check()?;
     let parse_as = parser_key(db, key)?;
-    if let Some(storage) = crate::bundle::elsewhere() { return crate::bundle::to_storage(&storage, &crate::bundle::source(&db.authority, key, &parse_as, raw, reference.is_some())?) }
+    if let Some(storage) = crate::bundle::elsewhere() {
+        let Some(write) = crate::bundle::location_write(&storage)? else {
+            return crate::bundle::to_storage(&storage, &crate::bundle::source(&db.authority, key, &parse_as, raw, reference.is_some())?)
+        };
+        // The storage's own tool reads the original: it gets where it is, not what was read here.
+        let remote = db.config(&format!("remote:{key}"))?.and_then(|m| m["url"].as_str().map(str::to_string));
+        let address = match remote.filter(|_| key.starts_with("remote/")) {
+            Some(url) => url,
+            None => bound_root(db).map_err(|f| f.message)?.join(key).to_str().ok_or("the path is not UTF-8")?.to_string(),
+        };
+        return crate::bundle::send_location(&storage, &db.binding, write, key, &address)
+    }
     // The receipt commits with the rows it describes, so a receipt for these bytes and a complete
     // observation by this parser under these settings mean the work is done. Damage is maintenance's to find.
     let receipt = db.q("MATCH (r:JReceipt {sourceKey:$k}) RETURN r.version,r.count", vec![("k", s(key))])?;
@@ -461,6 +472,9 @@ pub(crate) fn rebuild(db: &Db, root: Option<&Path>, originals: &[crate::reset::O
 
 // ---------------------------------------------------------------- public operation
 
+/// Whether a source was handed to another storage's tool, which reports no position count here.
+pub(crate) fn handed_over(rows: &[J]) -> bool { rows.iter().any(|r| r["status"] == "admitted" && r["written_to"].is_string()) }
+
 pub(crate) fn bound_root(db: &Db) -> Result<PathBuf, Fault> {
     let scope = db.config("scope").map_err(|e| fault("native_error", e))?.ok_or_else(|| fault("invalid_scope", "Database has no native scope binding"))?;
     PathBuf::from(scope["root"].as_str().ok_or_else(|| fault("invalid_scope", "Scope binding lacks a root"))?).canonicalize().map_err(|_| fault("source_inaccessible", "Bound source root is unavailable"))
@@ -556,6 +570,7 @@ pub fn scan(db: &Db, a: &J) -> Done {
     let admitted: i64 = rows.iter().filter(|r| r["status"] == "admitted").map(|r| r["count"].as_i64().unwrap_or(0)).sum();
     let emitted = rows.iter().filter(|r| r["status"] == "admitted").count();
     let removed: i64 = rows.iter().filter(|r| r["status"] == "admitted").map(|r| r["removed"].as_i64().unwrap_or(0)).sum();
+    let handed = handed_over(&rows);
     let mut receipt = Map::new();
     for (k, v) in [("emitted", json!(emitted)), ("admitted", json!(admitted)), ("sources_completed", json!(rows.iter().filter(|r| r["status"] != "failed" && r["status"] != "unknown").count())),
         ("failures", json!(failures)), ("sources", json!(rows)), ("changed", json!(emitted)),
@@ -574,7 +589,8 @@ pub fn scan(db: &Db, a: &J) -> Done {
     // An unacknowledged write makes the whole result unknown (mcp-operations.md:13 "An uncertain
     // mutation requires reconciliation before retry"; :75 `unknown_outcome`); the receipt still
     // reports every acknowledged source.
-    let outcome = if unknown { "unknown" } else if !failures.is_empty() || unresolved { "partial" } else if admitted == 0 && removed == 0 && carried.is_empty() { "no_op" } else { "completed" };
+    let outcome = if unknown { "unknown" } else if !failures.is_empty() || unresolved { "partial" } else if admitted == 0 && removed == 0 && carried.is_empty() && !handed {
+        "no_op" } else { "completed" };
     Ok((outcome, json!({"receipt": receipt})))
 }
 

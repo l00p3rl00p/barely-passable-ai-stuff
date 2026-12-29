@@ -93,6 +93,7 @@ pub fn scan(db: &Db, a: &J, selections: &[String]) -> Done {
     let logins: Vec<J> = rows.iter().filter(|r| r["status"] == "login_required").map(|r| r["login"].clone()).collect();
     let admitted: i64 = rows.iter().filter(|r| r["status"] == "admitted").map(|r| r["count"].as_i64().unwrap_or(0)).sum();
     let emitted = rows.iter().filter(|r| r["status"] == "admitted").count();
+    let handed = crate::admit::handed_over(&rows);
     let mut receipt = Map::new();
     for (k, v) in [("emitted", json!(emitted)), ("admitted", json!(admitted)), ("sources_completed", json!(rows.len() - failed_rows - logins.len())),
         ("failures", json!(failures)), ("sources", json!(rows)), ("changed", json!(emitted)),
@@ -105,7 +106,7 @@ pub fn scan(db: &Db, a: &J, selections: &[String]) -> Done {
     let retired = crate::admit::retired_notes(&rows);
     if !retired.is_empty() { receipt.insert("unresolved_findings".into(), json!(retired)); }
     if !logins.is_empty() { receipt.insert("login_required".into(), json!(logins)); receipt.insert("completion".into(), json!(false)); }
-    let outcome = if unknown { "unknown" } else if !failures.is_empty() { if rows.len() > failures.len() { "partial" } else { "failed" } } else if !retired.is_empty() { "partial" } else if !logins.is_empty() { if rows.len() > logins.len() { "partial" } else { "blocked" } } else if admitted == 0 { "no_op" } else { "completed" };
+    let outcome = if unknown { "unknown" } else if !failures.is_empty() { if rows.len() > failures.len() { "partial" } else { "failed" } } else if !retired.is_empty() { "partial" } else if !logins.is_empty() { if rows.len() > logins.len() { "partial" } else { "blocked" } } else if admitted == 0 && !handed { "no_op" } else { "completed" };
     let code = if failures.iter().all(|f| f["error"].as_str().is_some_and(|e| e.contains("changes mode"))) { "duplicate_conflict" }
         else if failures.iter().all(|f| f["error"].as_str().is_some_and(|e| e.starts_with("source_locator_invalid"))) { "invalid_input" } else { "source_inaccessible" };
     if outcome == "failed" { return Err(fault(code, failures.iter().filter_map(|f| f["error"].as_str()).collect::<Vec<_>>().join("; "))) }

@@ -2,7 +2,7 @@
 //! a fresh Connection per call. No second store, no copies.
 use lbug::{Connection, Database, SystemConfig, Value};
 use serde_json::Value as J;
-use std::{fs::File, os::fd::AsRawFd, path::{Path, PathBuf}};
+use std::{collections::BTreeMap, fs::File, os::fd::AsRawFd, path::{Path, PathBuf}, sync::{Arc, Mutex, Weak}, time::{Duration, Instant}};
 
 use crate::values::{decode, to_json};
 
@@ -22,9 +22,16 @@ fn file_identity(path: &Path) -> Option<(u64, u64)> {
 }
 
 /// The query budget: 1..=300000 ms, else the default. Zero would disable the native timeout.
-fn query_timeout_ms() -> u64 {
+pub(crate) fn query_timeout_ms() -> u64 {
     std::env::var("JITK_LADYBUG_QUERY_TIMEOUT_MS").ok().and_then(|v| v.parse().ok()).filter(|v| (1..=300_000).contains(v)).unwrap_or(60_000)
 }
+
+/// The read-write handles this process has open, by resolved path. The lock on a database is per open
+/// file, so a second open inside one process is refused like a stranger's: calls, the enrichment worker
+/// and the daily refresh therefore share one handle. The last user closes it; nothing is held while idle.
+static OPEN: Mutex<BTreeMap<PathBuf, Weak<Db>>> = Mutex::new(BTreeMap::new());
+
+fn resolved(path: &Path) -> PathBuf { path.canonicalize().unwrap_or_else(|_| path.to_path_buf()) }
 
 /// sha256 of the resolved database path bytes (shared_service.database_binding).
 pub fn database_binding(path: &Path) -> String {
@@ -33,6 +40,30 @@ pub fn database_binding(path: &Path) -> String {
 }
 
 impl Db {
+    /// This process's handle on a database, when it has one open and the file is still the same.
+    pub fn held(path: &Path) -> Option<Arc<Db>> {
+        let open = OPEN.lock().unwrap_or_else(|e| e.into_inner());
+        open.get(&resolved(path)).and_then(Weak::upgrade).filter(|db| db.file == file_identity(&db.path))
+    }
+
+    /// The shared read-write owner handle, opened when nobody in this process has it. The last user may
+    /// still be closing: that is waited for briefly, then the lock is reported.
+    pub fn shared(path: &Path) -> Result<Arc<Db>, String> {
+        let mut open = OPEN.lock().unwrap_or_else(|e| e.into_inner());
+        let key = resolved(path);
+        if let Some(db) = open.get(&key).and_then(Weak::upgrade).filter(|db| db.file == file_identity(&db.path)) { return Ok(db) }
+        let end = Instant::now() + Duration::from_secs(2);
+        let db = loop {
+            match Db::open(path, true, false) {
+                Err(e) if e.starts_with("database_locked") && Instant::now() < end => std::thread::sleep(Duration::from_millis(50)),
+                other => break other,
+            }
+        }?;
+        let db = Arc::new(db);
+        open.insert(key, Arc::downgrade(&db));
+        Ok(db)
+    }
+
     /// Open an existing database. `owner` takes the established exclusive flock on `<db>.lock`
     /// (the same lock the Python owner used), so two owners can never write one file.
     pub fn open(path: &Path, owner: bool, read_only: bool) -> Result<Db, String> {
@@ -70,8 +101,7 @@ impl Db {
     /// Parameterized read. Rows as JSON arrays.
     pub fn q(&self, query: &str, params: Vec<(&str, Value)>) -> Result<Vec<Vec<J>>, String> {
         let conn = Connection::new(&self.db).map_err(|e| e.to_string())?;
-        let timeout = query_timeout_ms();
-        conn.set_query_timeout(timeout);
+        conn.set_query_timeout(crate::touch1::remaining_ms(query_timeout_ms()));
         crate::touch1::read(&conn, query, || {
             let rows = if params.is_empty() {
                 conn.query(query).map_err(|e| e.to_string())?
@@ -167,6 +197,11 @@ pub const UNKNOWN_OUTCOME: &str = "unknown_outcome";
 pub fn uncertain(e: &str) -> String {
     format!("{UNKNOWN_OUTCOME}: the native commit was submitted but not acknowledged ({e}); the write may or may not have applied. \
 Nothing is retried automatically: reconcile first (status_ladybug or a read of the target), then repeat the call; a repeat of an applied write is a no-op")
+}
+
+/// The same for a write sent to another storage that was not answered.
+pub fn unanswered(e: &str) -> String {
+    format!("{UNKNOWN_OUTCOME}: the write was sent and not answered ({e}); it may or may not have applied. Nothing is retried automatically: reconcile first")
 }
 
 /// True when a write error carries an unknown outcome (see `Tx::commit`).
