@@ -82,4 +82,21 @@ is old. `research/omnigraph/graph.policy.yaml` is a different policy from the li
 
 ## Log
 
+- 2026-12-29 07:15 UTC:
+  - OmniGraph results (throwaway server, branch `wip-r3-methods`, `cmt-r3-10-m01` to `-m12`): word search
+    puts the expected KP 1st twice; structure 2nd and 3rd after one requery; vector 3rd and 10th on
+    substitute questions; graph did not find it (no link from a section to its paragraphs). The first
+    search combinatrix put it 13th, because it ordered by a count of calls. The owner's order is vectors,
+    the others in parallel, then word search last.
+  - After a rescan OmniGraph has vectors on 16 of 236 KPs, Ladybug on 215. By the owner's rule that is a
+    fault in the single emit, for `iss-r3-06`. The worker's lead: Ladybug's count is after a second
+    enrichment step that OmniGraph does not have.
+  - Ladybug: do not wait for the Mac build. Use an already built Ladybug on a copy of the database.
+  - Live schema upgrade: the owner approved it at 07:08 UTC. NOT applied; the live graph is unchanged.
+    Backup made: `~/.local/share/omnigraph/backups/2026-12-29-before-release-3-schema` (file copy, opens
+    with all 6 branches, and an export of each). The plan only adds: 4 properties, 2 indexes. OmniGraph
+    refuses it while branches other than `main` exist. Merging `kp-working` is a clean fast-forward.
+    `jitk-exp` and `jitk-proof` are identical; `jitk-proof2` has about 20,500 items that are not in
+    `kp-working`. Removing those branches was blocked by the permission check and needs the owner's
+    explicit yes. Afterwards create `kp-working` again from `main`. Steps: `cmt-handover-08`.
 - 2026-12-29 07:05 UTC: first version.
