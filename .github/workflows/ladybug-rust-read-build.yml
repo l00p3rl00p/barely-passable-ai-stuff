@@ -107,30 +107,34 @@ jobs:
           path: knowledge-positions/languages/rust/universal-extractor/jitk-universal-extractor-macos-arm64.tar.gz
           if-no-files-found: error
 
-  # Real processes against what was built above (tests/ci/proofs.py).
+  # Real processes (tests/ci/proofs.py), on Linux with its own debug binaries: waits for no other job.
   proofs:
-    needs: build
-    runs-on: macos-15
-    timeout-minutes: 45
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      CARGO_TARGET_DIR: ${{ github.workspace }}/target-proofs
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
         with:
-          name: jitk-ladybug-macos-arm64
-          path: built
-      - uses: actions/download-artifact@v4
-        with:
-          name: jitk-universal-extractor-macos-arm64
-          path: built
-      - name: Unpack, and fetch the other servers (newest releases)
+          workspaces: knowledge-positions/research/ladybug/runtime -> ../../../../target-proofs
+          cache-on-failure: true
+          cache-workspace-crates: true
+      - name: Build the server and the bundle program
+        run: |
+          set -euo pipefail
+          (cd knowledge-positions/research/ladybug/runtime && cargo build --locked --bin jitk-ladybug)
+          (cd knowledge-positions/languages/rust/universal-extractor && cargo build --locked)
+          mkdir bundle && cp "$CARGO_TARGET_DIR/debug/jitk-universal-extractor" knowledge-positions/languages/rust/universal-extractor/xberg.toml bundle/
+      - name: Fetch the other servers (newest releases)
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          chmod 755 built/jitk-ladybug
-          mkdir bundle omnigraph && tar -xzf built/jitk-universal-extractor-macos-arm64.tar.gz -C bundle
-          gh release download --repo ModernRelay/omnigraph --pattern 'omnigraph-macos-arm64.*' --dir omnigraph
-          (cd omnigraph && shasum -a 256 -c omnigraph-macos-arm64.sha256 && tar -xzf omnigraph-macos-arm64.tar.gz)
+          mkdir omnigraph
+          gh release download --repo ModernRelay/omnigraph --pattern 'omnigraph-linux-x86_64.*' --dir omnigraph
+          (cd omnigraph && sha256sum -c omnigraph-linux-x86_64.sha256 && tar -xzf omnigraph-linux-x86_64.tar.gz)
           python3 -m venv venv
           venv/bin/pip install --quiet mcp-server-ladybug ladybug jsonschema
           venv/bin/pip list 2>/dev/null | grep -i -E 'ladybug|jsonschema'
@@ -139,11 +143,12 @@ jobs:
           JITK_LADYBUG_BUFFER_MB: '1500'
         run: |
           set -euo pipefail
-          export SERVER="$PWD/built/jitk-ladybug" BUNDLE="$PWD/bundle" REPO="$PWD" LADYBUG_MCP="$PWD/venv/bin/mcp-server-ladybug"
+          export SERVER="$CARGO_TARGET_DIR/debug/jitk-ladybug" BUNDLE="$PWD/bundle" REPO="$PWD" LADYBUG_MCP="$PWD/venv/bin/mcp-server-ladybug"
           OMNIGRAPH="$(dirname "$(find "$PWD/omnigraph" -name omnigraph-server -type f | head -1)")"
           export OMNIGRAPH
           venv/bin/python knowledge-positions/research/ladybug/runtime/tests/ci/proofs.py
 
+  # Upgrades a LaunchAgent with the Mac binary, so it needs `build` and a Mac.
   installer:
     needs: build
     runs-on: macos-15
@@ -173,20 +178,10 @@ jobs:
           chmod 755 built/jitk-ladybug
           python3 knowledge-positions/research/ladybug/runtime/tests/ci/install_e2e.py "$PWD/built/jitk-ladybug" "$PWD" "$GITHUB_REF_NAME" "$GITHUB_SHA"
 
-  grammar-download:
-    runs-on: macos-15
-    timeout-minutes: 30
-    steps:
-      - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@stable
-      - name: Time the grammar prefetch, debug against optimised
-        run: bash knowledge-positions/research/ladybug/runtime/tests/ci/grammar_probe.sh knowledge-positions/research/ladybug/runtime/Cargo.lock
-
   tests:
-    runs-on: macos-15
+    runs-on: ubuntu-latest
     timeout-minutes: 90
     env:
-      LBUG_PREBUILT_CACHE_DIR: ${{ github.workspace }}/.lbug-prebuilt
       CARGO_TARGET_DIR: ${{ github.workspace }}/target-tests
     steps:
       - uses: actions/checkout@v4
@@ -195,8 +190,9 @@ jobs:
           components: clippy
       - uses: Swatinem/rust-cache@v2
         with:
-          workspaces: knowledge-positions/research/ladybug/runtime
+          workspaces: knowledge-positions/research/ladybug/runtime -> ../../../../target-tests
           cache-on-failure: true
+          cache-workspace-crates: true
       # The program that links no engine, first: it must build and pass with nothing of Ladybug present.
       - name: Universal Read and Write, and the storage list
         working-directory: knowledge-positions/languages/rust/universal-extractor
@@ -208,18 +204,6 @@ jobs:
           cargo test --manifest-path ../storages/Cargo.toml
           cargo test --manifest-path ../knowledge-writer/Cargo.toml
           cargo clippy --locked --all-targets
-      - name: Newest engine, checked
-        working-directory: knowledge-positions/research/ladybug/runtime
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          set -euo pipefail
-          bash tests/ci/engine.sh >> "$GITHUB_ENV"
-          brew list --versions openssl@3 || brew install openssl@3
-          prefix="$(brew --prefix openssl@3)"
-          echo "OPENSSL_ROOT_DIR=$prefix" >> "$GITHUB_ENV"
-          echo "OPENSSL_DIR=$prefix" >> "$GITHUB_ENV"
-          echo "CMAKE_PREFIX_PATH=$prefix" >> "$GITHUB_ENV"
       - name: Server tests and clippy
         working-directory: knowledge-positions/research/ladybug/runtime
         run: |
