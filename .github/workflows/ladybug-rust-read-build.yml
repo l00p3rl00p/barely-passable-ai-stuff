@@ -12,7 +12,6 @@ jobs:
       # Optimised build, without link-time optimisation: it only lengthens the build.
       CARGO_PROFILE_RELEASE_LTO: 'off'
       CARGO_PROFILE_RELEASE_CODEGEN_UNITS: '16'
-      LBUG_VERSION: '0.23.1'
       LBUG_PREBUILT_CACHE_DIR: ${{ github.workspace }}/.lbug-prebuilt
     defaults:
       run:
@@ -25,22 +24,13 @@ jobs:
           workspaces: knowledge-positions/research/ladybug/runtime
           cache-on-failure: true
           cache-workspace-crates: true
-      - uses: actions/cache@v4
-        with:
-          path: .lbug-prebuilt
-          key: lbug-0.23.1-${{ runner.os }}-${{ runner.arch }}
-      - name: Prepare verified native dependency
+      - name: Prepare verified native dependency (newest release, published digest)
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           test "$(uname -m)" = arm64
-          mkdir -p "$LBUG_PREBUILT_CACHE_DIR"
-          archive="$LBUG_PREBUILT_CACHE_DIR/liblbug-static-osx-arm64.tar.gz"
-          if [ ! -f "$archive" ]; then
-            curl --fail --location --retry 2 "https://github.com/LadybugDB/ladybug/releases/download/v0.23.1/liblbug-static-osx-arm64.tar.gz" -o "$archive.tmp"
-            mv "$archive.tmp" "$archive"
-          fi
-          echo "eded81f952d251e092fdf6b486f2db98db7e369a0731755166b7c9f2b0befb01  $archive" | shasum -a 256 -c -
-          tar -tzf "$archive"
+          bash tests/ci/engine.sh >> "$GITHUB_ENV"
           brew list --versions openssl@3 || brew install openssl@3
           prefix="$(brew --prefix openssl@3)"
           echo "OPENSSL_ROOT_DIR=$prefix" >> "$GITHUB_ENV"
@@ -81,6 +71,10 @@ jobs:
               "https://huggingface.co/minishlab/potion-base-8M/resolve/bf8b056651a2c21b8d2565580b8569da283cab23/$name"
           done
           python3 check-scan-and-answer.py target/release/jitk-ladybug ../../../core/lifecycle.md
+      - name: Calls are answered while enrichment runs
+        env:
+          JITK_LADYBUG_BUFFER_MB: '1500'
+        run: python3 tests/ci/enrichment_overlap.py target/release/jitk-ladybug
       - name: Package verified macOS installer payload
         run: |
           set -euo pipefail
@@ -112,3 +106,12 @@ jobs:
           name: jitk-universal-extractor-macos-arm64
           path: knowledge-positions/languages/rust/universal-extractor/jitk-universal-extractor-macos-arm64.tar.gz
           if-no-files-found: error
+
+  grammar-download:
+    runs-on: macos-15
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Time the grammar prefetch, debug against optimised
+        run: bash knowledge-positions/research/ladybug/runtime/tests/ci/grammar_probe.sh knowledge-positions/research/ladybug/runtime/Cargo.lock
