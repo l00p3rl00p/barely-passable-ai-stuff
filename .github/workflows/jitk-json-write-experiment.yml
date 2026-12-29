@@ -35,7 +35,7 @@ jobs:
         run: |
           set -euo pipefail
           time cargo build --locked
-      - name: Write original fixture to JSON
+      - name: Run five native parser inputs through selection, OKF and KP Write
         run: |
           set -euo pipefail
           set -a
@@ -44,15 +44,45 @@ jobs:
           export JITK_STORAGE=json
           export JITK_AUTHORITY=jitk-custody-experiment-20261227
           export JITK_VECTOR_SPACE=ladybug-model2vec-0.11.0-e894d7bca4ea79148bc7294370eae5b1fee1e0deff4dad689c3e9729b41802b4
-          export JITK_JSON_PATH="$RUNNER_TEMP/write.json"
-          printf 'fn multiply(a: i32, b: i32) -> i32 {\n    a * b\n}\n' > "$RUNNER_TEMP/multiply.rs"
-          target/debug/jitk-universal-extractor "$RUNNER_TEMP/multiply.rs" | tee "$RUNNER_TEMP/timing.txt"
-          python3 -m json.tool "$JITK_JSON_PATH"
+          mkdir -p "$RUNNER_TEMP/kp-selection"
+          cd "$RUNNER_TEMP/kp-selection"
+          printf '# Multiply\n\nMultiply two integers.\n\n[Reference](https://example.com/)\n' > sample.md
+          printf 'fn multiply(a: i32, b: i32) -> i32 {\n    a * b\n}\n' > sample.rs
+          printf 'export function multiply(a: number, b: number): number {\n    return a * b;\n}\n' > sample.ts
+          printf 'def multiply(a: int, b: int) -> int:\n    """Multiply two integers."""\n    return a * b\n' > sample.py
+          python3 - <<'PY'
+          from zipfile import ZipFile
+          with ZipFile("sample.docx", "w") as doc:
+              doc.writestr("[Content_Types].xml", '<?xml version="1.0"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>')
+              doc.writestr("_rels/.rels", '<?xml version="1.0"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>')
+              doc.writestr("word/document.xml", '<?xml version="1.0"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body><w:p><w:r><w:t>Multiply two integers.</w:t></w:r></w:p><w:sectPr/></w:body></w:document>')
+          PY
+          cd "$GITHUB_WORKSPACE/knowledge-positions/languages/rust/universal-extractor"
+          failed=0
+          for ext in md rs ts py docx; do
+            export JITK_JSON_PATH="$RUNNER_TEMP/kp-selection/$ext.json"
+            if ! target/debug/jitk-universal-extractor "$RUNNER_TEMP/kp-selection/sample.$ext" 2>&1 | tee -a "$RUNNER_TEMP/kp-selection/timing.txt"; then
+              failed=1
+              continue
+            fi
+            if ! python3 - "$JITK_JSON_PATH" <<'PY'
+          import json, sys
+          with open(sys.argv[1]) as f:
+              result = json.load(f)
+          assert result["observation_count"] == 0, "legacy payloads were constructed"
+          assert result["position"], "no KPs written"
+          assert result["position"][0]["lexical"] is not None, "source lexical absent"
+          assert "selected_input" in result and "diagnostic_remainder" in result
+          print(json.dumps(result, indent=2, ensure_ascii=False))
+          PY
+            then failed=1; fi
+          done
+          exit "$failed"
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
           name: actual-json-write
           path: |
-            ${{ runner.temp }}/write.json
-            ${{ runner.temp }}/timing.txt
+            ${{ runner.temp }}/kp-selection/
             knowledge-positions/languages/rust/universal-extractor/Cargo.lock
           if-no-files-found: error

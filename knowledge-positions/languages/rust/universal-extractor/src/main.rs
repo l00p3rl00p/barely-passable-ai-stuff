@@ -23,14 +23,15 @@ async fn main() -> Result<()> {
     let accessed = start.elapsed();
     let extracted = parse(&address, &original.raw).await?;
     let parsed = start.elapsed();
-    let mut source = from_extracted(&setting("JITK_AUTHORITY")?, &key, &original.raw, &extracted.parser, &extracted.native, &extracted.source_lexical)?;
+    let mut source = from_extracted(&setting("JITK_AUTHORITY")?, &key, &original.raw, &extracted.parser, &extracted.native, &extracted.source_lexical, extracted.diagnostic_remainder.is_none())?;
     // Unset: the parser's vectors stay in its stored output, and search does not compare them.
     source.vector_space = setting("JITK_VECTOR_SPACE").ok();
     let built = start.elapsed();
     let outcome = match &ladybug {
         Some(db) => db.write(&source, &address, &original)?,
         None if setting("JITK_STORAGE")? == "json" => {
-            source.write_json(std::path::Path::new(&setting("JITK_JSON_PATH")?))?;
+            source.write_json(std::path::Path::new(&setting("JITK_JSON_PATH")?), &extracted.native,
+                extracted.diagnostic_remainder.as_ref().context("selected JSON experiment did not classify diagnostics")?)?;
             "admitted"
         },
         None => omnigraph::write(&source)?,

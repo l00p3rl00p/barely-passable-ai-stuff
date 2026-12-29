@@ -144,6 +144,8 @@ pub struct Extracted {
     pub native: serde_json::Value,
     /// Native source text before the transient OKF envelope; the source KP records this lexical value.
     pub source_lexical: String,
+    /// Experiment-only diagnostic remainder of the pre-OKF native selection.
+    pub diagnostic_remainder: Option<serde_json::Value>,
     /// One vector per group, in order; empty when the configuration has no `[chunking.embedding]`.
     pub vectors: Vec<Vec<f32>>,
 }
@@ -154,6 +156,83 @@ pub fn settings() -> Result<(ExtractionConfig, String)> {
     let settings = serde_json::to_vec(&serde_json::json!([jitk_knowledge_writer::EXTRACTED, config, setting("JITK_OKF_FRONTMATTER")?, setting("JITK_VECTOR_SPACE").ok()]))?;
     let settings: String = sha2::Digest::finalize(sha2::Digest::chain_update(<sha2::Sha256 as sha2::Digest>::new(), settings)).iter().take(8).map(|b| format!("{b:02x}")).collect();
     Ok((config, format!("{}+settings-{settings}", setting("JITK_PARSER")?)))
+}
+
+// 2026-12-29: positive selection at the typed Xberg result, before OKF. The
+// JSON experiment exercises this mapping without retaining the old observation
+// payloads. Native storage migration follows after its consumers are reconciled.
+// This is code, not a saved mapping file or an independently maintained schema.
+fn select_knowledge(mut remaining: serde_json::Value) -> (serde_json::Value, serde_json::Value) {
+    use serde_json::{Map, Value};
+    fn select(source: &mut Value, keys: &[&str]) -> Value {
+        let mut kept = Map::new();
+        if let Some(object) = source.as_object_mut() {
+            for key in keys {
+                if let Some(value) = object.remove(*key) { kept.insert((*key).into(), value); }
+            }
+        }
+        Value::Object(kept)
+    }
+    // The common result covers the enabled format readers. Typed document units,
+    // their coordinates and relationships are knowledge, not diagnostic metadata.
+    let mut knowledge = select(&mut remaining, &[
+        "content", "mime_type", "extraction_method", "document", "tables", "pages",
+        "elements", "images", "ocr_elements", "annotations", "children", "uris",
+        "revisions", "formulas", "form_fields", "detected_languages",
+    ]);
+    if let Some(metadata) = remaining.get_mut("metadata") {
+        let mut kept = select(metadata, &[
+            "title", "subject", "authors", "keywords", "language", "created_at",
+            "modified_at", "created_by", "modified_by", "pages", "json_schema",
+            "category", "tags", "document_version", "abstract_text",
+        ]);
+        if let Some(additional) = metadata.get_mut("additional") {
+            kept["additional"] = select(additional, &["source_uri", "final_uri", "source_kind"]);
+        }
+        if let Some(format) = metadata.get_mut("format") {
+            // The tagged format-specific source structure is knowledge; select
+            // recognised source-bearing properties, not duplicate text/chunk copies.
+            kept["format"] = select(format, &[
+                "format_type", "language", "sheet_names", "sheet_count", "slide_count",
+                "sender", "recipients", "subject", "date", "message_id", "attachments",
+                "links", "canonical_url", "title", "description", "root_element",
+                "encoding", "entries", "width", "height",
+            ]);
+        }
+        knowledge["metadata"] = kept;
+    }
+    if let Some(chunks) = remaining.get_mut("chunks").and_then(Value::as_array_mut) {
+        knowledge["chunks"] = Value::Array(chunks.iter_mut().map(|chunk| {
+            let mut kept = select(chunk, &["content", "chunk_type", "embedding"]);
+            if let Some(metadata) = chunk.get_mut("metadata") {
+                kept["metadata"] = select(metadata, &[
+                    "byte_start", "byte_end", "chunk_index", "total_chunks",
+                    "first_page", "last_page", "page_spans", "heading_context",
+                    "heading_path", "node_ids", "image_indices",
+                ]);
+            }
+            kept
+        }).collect());
+    }
+    if let Some(code) = remaining.get_mut("code_intelligence").filter(|v| v.is_object()) {
+        let mut kept = select(code, &[
+            "language", "structure", "imports", "exports", "symbols", "comments", "docstrings",
+        ]);
+        if let Some(chunks) = code.get_mut("chunks").and_then(Value::as_array_mut) {
+            kept["chunks"] = Value::Array(chunks.iter_mut().map(|chunk| {
+                let mut part = select(chunk, &["start_byte", "end_byte", "start_line", "end_line"]);
+                if let Some(metadata) = chunk.get_mut("metadata") {
+                    part["metadata"] = select(metadata, &[
+                        "language", "chunk_index", "context_path", "node_types",
+                        "symbols_defined", "comments", "docstrings", "has_error_nodes",
+                    ]);
+                }
+                part
+            }).collect());
+        }
+        knowledge["code_intelligence"] = kept;
+    }
+    (knowledge, remaining)
 }
 
 pub async fn parse(address: &str, raw: &[u8]) -> Result<Extracted> {
@@ -181,9 +260,21 @@ pub async fn parse(address: &str, raw: &[u8]) -> Result<Extracted> {
     for (group, vector) in groups.iter_mut().zip(&vectors) { group.embedding = Some(vector.clone()) }
     document.chunks = Some(groups);
     // The envelope goes around the finished content, so it cannot reach the groups.
+    // Exercise the selected path end to end on JSON first. Native readers still
+    // consume legacy observations; do not change their storage during this experiment.
+    let mapped = if setting("JITK_STORAGE")?.as_str() == "json" {
+        Some(select_knowledge(serde_json::to_value(&document)?))
+    } else { None };
     let source_lexical = std::mem::take(&mut document.content);
     document.content = Document::new(Frontmatter::parse(&setting("JITK_OKF_FRONTMATTER")?)?, &source_lexical).serialize();
-    Ok(Extracted { parser, native: serde_json::to_value(&document)?, vectors, source_lexical })
+    let (native, diagnostic_remainder) = match mapped {
+        Some((mut knowledge, diagnostics)) => {
+            knowledge["content"] = serde_json::Value::String(document.content);
+            (knowledge, Some(diagnostics))
+        }
+        None => (serde_json::to_value(&document)?, None),
+    };
+    Ok(Extracted { parser, native, vectors, source_lexical, diagnostic_remainder })
 }
 
 /// The writer's own rule (`ingest`): a source held in this version, by this parser, is not written again.

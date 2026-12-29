@@ -8,6 +8,15 @@ title: "Roadmap"
 
 The technical means by which Knowledge Positions intends to achieve its [mission](MISSION.md). The [architecture](ARCHITECTURE.md) defines the high-level design; the [environment](ENVIRONMENT.md) describes the actual implementation; the [runbook](RUNBOOK.md) explains how humans use it today. This roadmap describes planned engineering work and its validation.
 
+## Knowledge Capture Review — planned (2026-12-29)
+
+- [ ] Review diagnostic output from real supported-parser samples periodically (monthly is a suggested starting cadence).
+- [ ] Compare excluded fields to the current SDF/FDF and actual use of core, location, graph, lexical, vector, resonance and algorithmic traversal evidence.
+- [ ] Recommend specific additions or corrections to the code mapping, with original field paths and evidence of value; accept improvements explicitly, without automatic schema changes.
+- [ ] Re-run the small representative corpus and compare selected fields to actual KPs after each accepted change.
+
+This is improvement work, not an admission prerequisite, automatic LLM job, or requirement to persist diagnostics. See [capture selection](languages/rust/universal-extractor/KP-CAPTURE-MAPPING.md).
+
 ## Concurrent source processing and single persistence — planned (2026-12-27)
 
 **Status: not implemented/verified as an end-to-end capability; no runtime changes in this clarification.** Outcome: independent sources can progress concurrently through Access, Parse, Emit and in-memory KP construction, then become available through one logical native write path. Do not create a second persisted representation or require parallel writes of the same source. The existing Scan/Focus Scan MCP interface is the application boundary; no new tool or orchestrator is required. See [normative concurrency and construction contract](contracts/native-ingestion.md#knowledge-positions-boundary) and [MCP contract](contracts/mcp-operations.md).

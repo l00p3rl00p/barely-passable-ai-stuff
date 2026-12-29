@@ -841,7 +841,7 @@ pub const EXTRACTED: &str = "3";
 
 /// Construct from an already extracted native document, without invoking another parser.
 /// Native groups and structure become positions; the entire native result remains an observation.
-pub fn from_extracted(authority:&str,key:&str,raw:&[u8],parser:&str,native:&Value,source_lexical:&str)->Result<Source>{
+pub fn from_extracted(authority:&str,key:&str,raw:&[u8],parser:&str,native:&Value,source_lexical:&str,retain_observations:bool)->Result<Source>{
     let version=format!("sha256:{}",hex::encode(Sha256::digest(raw)));
     let identity=Identity::new(authority,key,&version);
     let source_id=canonical(&identity.id("native","source"));
@@ -895,17 +895,20 @@ pub fn from_extracted(authority:&str,key:&str,raw:&[u8],parser:&str,native:&Valu
             if node["annotations"].as_array().into_iter().flatten().any(|a|a["kind"]["url"].is_string()){linked.push(at[i])}
         }
     }
-    let payload=serde_json::to_vec(native)?;
-    // As in `ingest`: the original is kept beside the parser's output when it is text.
-    let kept=if std::str::from_utf8(raw).is_ok(){2}else{1};
-    let mut bytes=LargeBinaryBuilder::new(); bytes.append_value(&payload); bytes.append_value(raw);
-    let observation=RecordBatch::try_new(OBSERVATION_SCHEMA.clone(),vec![Arc::new(StringArray::from_iter_values([&source_id,&source_id])),Arc::new(Int64Array::from(vec![0,-1])),Arc::new(StringArray::from(vec![parser,"source"])),Arc::new(StringArray::from(vec![encoding::JSON,encoding::SOURCE_TEXT])),Arc::new(bytes.finish())])?.slice(0,kept);
+    // The selected JSON experiment deliberately constructs neither old hex payload.
+    // Keep the existing storage path unchanged until its read consumers migrate.
+    let observation=if retain_observations {
+        let payload=serde_json::to_vec(native)?;
+        let kept=if std::str::from_utf8(raw).is_ok(){2}else{1};
+        let mut bytes=LargeBinaryBuilder::new(); bytes.append_value(&payload); bytes.append_value(raw);
+        RecordBatch::try_new(OBSERVATION_SCHEMA.clone(),vec![Arc::new(StringArray::from_iter_values([&source_id,&source_id])),Arc::new(Int64Array::from(vec![0,-1])),Arc::new(StringArray::from(vec![parser,"source"])),Arc::new(StringArray::from(vec![encoding::JSON,encoding::SOURCE_TEXT])),Arc::new(bytes.finish())])?.slice(0,kept)
+    } else { RecordBatch::new_empty(OBSERVATION_SCHEMA.clone()) };
     Ok(Source{authority:authority.into(),key:key.into(),source_id:source_id.clone(),version,parser:parser.into(),extractor:parser.into(),completion:Completeness::Complete,diagnostic:None,observed_unix_ns:SystemTime::now().duration_since(UNIX_EPOCH)?.as_nanos() as i64,observation,position:positions.finish(&source_id)?,vectors,vector_space:None,linked})
 }
 
 impl Source {
     /// Lossless JSON representation of the destination-neutral write input.
-    pub fn write_json(&self, path: &std::path::Path) -> Result<()> {
+    pub fn write_json(&self, path: &std::path::Path, selected: &Value, diagnostics: &Value) -> Result<()> {
         use arrow_array::{Array, LargeBinaryArray, LargeStringArray, Int64Array, StringArray};
         fn rows(batch: &RecordBatch) -> Result<Vec<Value>> {
             (0..batch.num_rows()).map(|i| {
@@ -929,7 +932,8 @@ impl Source {
             "version": self.version, "parser": self.parser, "extractor": self.extractor,
             "completion": self.completion.as_str(), "diagnostic": self.diagnostic,
             "observed_unix_ns": self.observed_unix_ns,
-            "observation": rows(&self.observation)?, "position": rows(&self.position)?,
+            "observation_count": self.observation.num_rows(), "position": rows(&self.position)?,
+            "selected_input": selected, "diagnostic_remainder": diagnostics,
             "vectors": self.vectors, "vector_space": self.vector_space, "linked": self.linked
         });
         serde_json::to_writer_pretty(std::fs::File::create(path)?, &value)?;
