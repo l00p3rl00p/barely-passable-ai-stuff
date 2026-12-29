@@ -333,7 +333,6 @@ class Kit:
         if getattr(self,'intake_source_keys',None) is not None and key not in self.intake_source_keys:
             raise ValueError('source_changed')
         meta=self.remote_meta(key)
-        if remote.kind(url)=='dropbox' and mode!='reference': raise ValueError('invalid_source_mode: Dropbox requires reference mode')
         if meta and meta['mode']!=mode: raise ValueError('version_conflict')
         if meta and meta['url']!=url: raise ValueError('source_changed')
         if not meta and self.path(key).exists(): raise ValueError('version_conflict')
