@@ -99,7 +99,7 @@ pub fn inventory(db: &Db, search_methods: &J, graph_algorithms: &J) -> (J, J) {
     let official = rows("CALL show_official_extensions() RETURN *");
     let algo_loaded = loaded.to_string().to_lowercase().contains("algo");
     let native = json!({
-        "engine": {"crate": "lbug", "crate_version": "0.23.1", "db_version": version.unwrap_or_else(|e| json!({"error": e})),
+        "engine": {"crate": "lbug", "crate_version": lbug::VERSION, "db_version": version.unwrap_or_else(|e| json!({"error": e})),
                    "buffer_pool_mb": std::env::var("JITK_LADYBUG_BUFFER_MB").ok(), "settings": settings},
         "discovery": "native calls DB_VERSION, SHOW_FUNCTIONS, SHOW_LOADED_EXTENSIONS, SHOW_OFFICIAL_EXTENSIONS, SHOW_INDEXES, CURRENT_SETTING on this database",
         "functions": {"offered": offered.len(), "by_type": by_type, "error": functions.as_ref().err()},

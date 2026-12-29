@@ -1,0 +1,453 @@
+{
+  "source": "knowledge-positions/JITK-retrieval-capability-handoff.md at 0059b6fce53c040a53b4b1eb2f009a014375580e",
+  "notes": [
+    "Reconstructed requests, not verbatim historical wire captures. Previous results are baseline evidence, not new execution.",
+    "The three vector methods use vector_metric (confirmed by current provider schema), rather than the handoff's metric spelling.",
+    "All requests are read-only. Actual graph algorithms use the provider's neighbors_ladybug schema. Historical hybrid is not Combinatrix.",
+    "Provider-specific inputs stay in this fixture, not in universal Read code. Do not reuse these Ladybug IDs as OmniGraph IDs without evidence."
+  ],
+  "calls": [
+    {
+      "method": "exact",
+      "source_observation": {
+        "elapsed_ms": 1574,
+        "kp_count": 1,
+        "outcome": "completed",
+        "errors": []
+      },
+      "recorded_arguments": {
+        "scope": {
+          "project": "jitk-knowledge"
+        },
+        "method": "exact",
+        "query": "ukc:v1:05806e54f64faaed6e28b7c4fae084ab78cc72557a3852ae94b9e571652cf1ca",
+        "options": {
+          "limit": 3
+        }
+      },
+      "tool": "read",
+      "arguments": {
+        "storage": "ladybug",
+        "tool": "search_ladybug",
+        "arguments": {
+          "scope": {
+            "project": "jitk-knowledge"
+          },
+          "method": "exact",
+          "query": "ukc:v1:05806e54f64faaed6e28b7c4fae084ab78cc72557a3852ae94b9e571652cf1ca",
+          "options": {
+            "limit": 3
+          }
+        }
+      }
+    },
+    {
+      "method": "structural",
+      "source_observation": {
+        "elapsed_ms": 1127,
+        "kp_count": 3,
+        "outcome": "completed",
+        "errors": []
+      },
+      "recorded_arguments": {
+        "scope": {
+          "project": "jitk-knowledge"
+        },
+        "method": "structural",
+        "query": "remote/0b2af3fbf6f7b1b6374b1188eeedc9ad1db921a5c28458bbf3219cb836d28c72/mcp_seam.py",
+        "options": {
+          "limit": 3
+        }
+      },
+      "tool": "read",
+      "arguments": {
+        "storage": "ladybug",
+        "tool": "search_ladybug",
+        "arguments": {
+          "scope": {
+            "project": "jitk-knowledge"
+          },
+          "method": "structural",
+          "query": "remote/0b2af3fbf6f7b1b6374b1188eeedc9ad1db921a5c28458bbf3219cb836d28c72/mcp_seam.py",
+          "options": {
+            "limit": 3
+          }
+        }
+      }
+    },
+    {
+      "method": "vector",
+      "source_observation": {
+        "elapsed_ms": 950,
+        "kp_count": 3,
+        "outcome": "partial",
+        "errors": []
+      },
+      "recorded_arguments": {
+        "scope": {
+          "project": "jitk-knowledge"
+        },
+        "method": "vector",
+        "query": "knowledge position",
+        "options": {
+          "limit": 3,
+          "metric": "cosine"
+        }
+      },
+      "tool": "read",
+      "arguments": {
+        "storage": "ladybug",
+        "tool": "search_ladybug",
+        "arguments": {
+          "scope": {
+            "project": "jitk-knowledge"
+          },
+          "method": "vector",
+          "query": "knowledge position",
+          "options": {
+            "limit": 3,
+            "vector_metric": "cosine"
+          }
+        }
+      }
+    },
+    {
+      "method": "ngram_vector",
+      "source_observation": {
+        "elapsed_ms": 993,
+        "kp_count": 3,
+        "outcome": "partial",
+        "errors": []
+      },
+      "recorded_arguments": {
+        "scope": {
+          "project": "jitk-knowledge"
+        },
+        "method": "ngram_vector",
+        "query": "knowledge position",
+        "options": {
+          "limit": 3,
+          "metric": "cosine"
+        }
+      },
+      "tool": "read",
+      "arguments": {
+        "storage": "ladybug",
+        "tool": "search_ladybug",
+        "arguments": {
+          "scope": {
+            "project": "jitk-knowledge"
+          },
+          "method": "ngram_vector",
+          "query": "knowledge position",
+          "options": {
+            "limit": 3,
+            "vector_metric": "cosine"
+          }
+        }
+      }
+    },
+    {
+      "method": "semantic_vector",
+      "source_observation": {
+        "elapsed_ms": 1029,
+        "kp_count": 3,
+        "outcome": "partial",
+        "errors": []
+      },
+      "recorded_arguments": {
+        "scope": {
+          "project": "jitk-knowledge"
+        },
+        "method": "semantic_vector",
+        "query": "knowledge position",
+        "options": {
+          "limit": 3,
+          "metric": "cosine"
+        }
+      },
+      "tool": "read",
+      "arguments": {
+        "storage": "ladybug",
+        "tool": "search_ladybug",
+        "arguments": {
+          "scope": {
+            "project": "jitk-knowledge"
+          },
+          "method": "semantic_vector",
+          "query": "knowledge position",
+          "options": {
+            "limit": 3,
+            "vector_metric": "cosine"
+          }
+        }
+      }
+    },
+    {
+      "method": "fuzzy",
+      "source_observation": {
+        "elapsed_ms": 1102,
+        "kp_count": 3,
+        "outcome": "partial",
+        "errors": []
+      },
+      "recorded_arguments": {
+        "scope": {
+          "project": "jitk-knowledge"
+        },
+        "method": "fuzzy",
+        "query": "knowlege positon",
+        "options": {
+          "limit": 3,
+          "threshold": 0.7
+        }
+      },
+      "tool": "read",
+      "arguments": {
+        "storage": "ladybug",
+        "tool": "search_ladybug",
+        "arguments": {
+          "scope": {
+            "project": "jitk-knowledge"
+          },
+          "method": "fuzzy",
+          "query": "knowlege positon",
+          "options": {
+            "limit": 3,
+            "threshold": 0.7
+          }
+        }
+      }
+    },
+    {
+      "method": "token_overlap",
+      "source_observation": {
+        "elapsed_ms": 1493,
+        "kp_count": 3,
+        "outcome": "partial",
+        "errors": []
+      },
+      "recorded_arguments": {
+        "scope": {
+          "project": "jitk-knowledge"
+        },
+        "method": "token_overlap",
+        "query": "knowledge position",
+        "options": {
+          "limit": 3,
+          "threshold": 0.1
+        }
+      },
+      "tool": "read",
+      "arguments": {
+        "storage": "ladybug",
+        "tool": "search_ladybug",
+        "arguments": {
+          "scope": {
+            "project": "jitk-knowledge"
+          },
+          "method": "token_overlap",
+          "query": "knowledge position",
+          "options": {
+            "limit": 3,
+            "threshold": 0.1
+          }
+        }
+      }
+    },
+    {
+      "method": "resonance",
+      "source_observation": {
+        "elapsed_ms": 729,
+        "kp_count": 0,
+        "outcome": "partial",
+        "errors": []
+      },
+      "recorded_arguments": {
+        "scope": {
+          "project": "jitk-knowledge"
+        },
+        "method": "resonance",
+        "query": "knowledge position",
+        "options": {
+          "limit": 3
+        }
+      },
+      "tool": "read",
+      "arguments": {
+        "storage": "ladybug",
+        "tool": "search_ladybug",
+        "arguments": {
+          "scope": {
+            "project": "jitk-knowledge"
+          },
+          "method": "resonance",
+          "query": "knowledge position",
+          "options": {
+            "limit": 3
+          }
+        }
+      }
+    },
+    {
+      "method": "graph",
+      "source_observation": {
+        "elapsed_ms": 698,
+        "kp_count": 3,
+        "outcome": "completed",
+        "errors": []
+      },
+      "recorded_arguments": {
+        "scope": {
+          "project": "jitk-knowledge"
+        },
+        "method": "graph",
+        "query": "ukc:v1:05806e54f64faaed6e28b7c4fae084ab78cc72557a3852ae94b9e571652cf1ca",
+        "options": {
+          "limit": 3,
+          "hops": 1,
+          "direction": "both"
+        }
+      },
+      "tool": "read",
+      "arguments": {
+        "storage": "ladybug",
+        "tool": "search_ladybug",
+        "arguments": {
+          "scope": {
+            "project": "jitk-knowledge"
+          },
+          "method": "graph",
+          "query": "ukc:v1:05806e54f64faaed6e28b7c4fae084ab78cc72557a3852ae94b9e571652cf1ca",
+          "options": {
+            "limit": 3,
+            "hops": 1,
+            "direction": "both"
+          }
+        }
+      }
+    },
+    {
+      "method": "lexical",
+      "source_observation": {
+        "elapsed_ms": 5158,
+        "kp_count": 3,
+        "outcome": "partial",
+        "errors": []
+      },
+      "recorded_arguments": {
+        "scope": {
+          "project": "jitk-knowledge"
+        },
+        "method": "lexical",
+        "query": "knowledge position",
+        "options": {
+          "limit": 3
+        }
+      },
+      "tool": "read",
+      "arguments": {
+        "storage": "ladybug",
+        "tool": "search_ladybug",
+        "arguments": {
+          "scope": {
+            "project": "jitk-knowledge"
+          },
+          "method": "lexical",
+          "query": "knowledge position",
+          "options": {
+            "limit": 3
+          }
+        }
+      }
+    },
+    {
+      "method": "ranked",
+      "source_observation": {
+        "elapsed_ms": 3059,
+        "kp_count": 3,
+        "outcome": "partial",
+        "errors": []
+      },
+      "recorded_arguments": {
+        "scope": {
+          "project": "jitk-knowledge"
+        },
+        "method": "ranked",
+        "query": "knowledge position",
+        "options": {
+          "limit": 3
+        }
+      },
+      "tool": "read",
+      "arguments": {
+        "storage": "ladybug",
+        "tool": "search_ladybug",
+        "arguments": {
+          "scope": {
+            "project": "jitk-knowledge"
+          },
+          "method": "ranked",
+          "query": "knowledge position",
+          "options": {
+            "limit": 3
+          }
+        }
+      }
+    },
+    {
+      "method": "hybrid",
+      "source_observation": {
+        "elapsed_ms": 1380,
+        "kp_count": 3,
+        "outcome": "partial",
+        "errors": []
+      },
+      "recorded_arguments": {
+        "scope": {
+          "project": "jitk-knowledge"
+        },
+        "method": "hybrid",
+        "query": "knowledge position",
+        "options": {
+          "limit": 3
+        }
+      },
+      "tool": "read",
+      "arguments": {
+        "storage": "ladybug",
+        "tool": "search_ladybug",
+        "arguments": {
+          "scope": {
+            "project": "jitk-knowledge"
+          },
+          "method": "hybrid",
+          "query": "knowledge position",
+          "options": {
+            "limit": 3
+          }
+        }
+      }
+    },
+    {
+      "method": "resonance_activate",
+      "source_observation": {
+        "kp_count": 0,
+        "outcome": "completed",
+        "coverage": "complete"
+      },
+      "tool": "read",
+      "arguments": {
+        "storage": "ladybug",
+        "tool": "resonance_activate_ladybug",
+        "arguments": {
+          "scope": {
+            "project": "jitk-knowledge"
+          },
+          "cue": "knowledge position",
+          "limit": 5
+        }
+      }
+    }
+  ]
+}

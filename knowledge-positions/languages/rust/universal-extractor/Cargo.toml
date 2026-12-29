@@ -3,6 +3,20 @@ name = "jitk-universal-extractor"
 version = "0.1.0"
 edition = "2021"
 [dependencies]
+# Shared retrieval capabilities, independent of the selected storage.
+# Native fuzzy matching; normalized Indel similarity on Unicode code points.
+rapidfuzz = "0.5"
+# Graph algorithms over selected KP edges; no additional persistent graph store.
+petgraph = "0.8"
+# Learned-use activation, associative recall and temporal reinforcement.
+lucid-core = "0.6"
+# Semble and Trouve are external knowledge providers selected through the storage list, not build dependencies.
+# Established token-set comparisons for Resonance.
+textdistance = "1.1"
+# Ranked lexical retrieval using transient computation, never a shadow persistent index.
+tantivy = { version = "0.27", default-features = false }
+
+
 # formats-no-heic: `formats` without HEIC/HEIF photos, which need the libheif system library. This bundle has
 # no OCR and refuses every picture, so no readable format is lost.
 xberg = { version = "=1.1.0", features = ["formats-no-heic", "tree-sitter", "chunking", "static-embeddings"] }
@@ -16,7 +30,7 @@ okf-core = "=0.3.0"
 jitk-knowledge-writer = { path = "../knowledge-writer", default-features = false }
 jitk-omnigraph-writer = { path = "../../../research/omnigraph/writer", default-features = false }
 jitk-ladybug-writer = { path = "../../../research/ladybug/writer", default-features = false }
-lbug = "=0.23.1"
+lbug = "0.24.1"
 ureq = { version = "3.6.0", default-features = false, features = ["rustls"] }
 
 # Xberg 1.1.0 needs this ZIP and accepts 9.x too, which does not compile. Cargo.lock holds it.

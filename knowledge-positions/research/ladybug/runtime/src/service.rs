@@ -16,7 +16,7 @@ use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
-use crate::mcp::{Mcp, Server};
+use crate::mcp::IdleMcp;
 
 pub const DRAIN_SECONDS: u64 = 10;
 
@@ -47,10 +47,11 @@ fn runtime() -> std::io::Result<tokio::runtime::Runtime> {
 }
 
 /// MCP over stdio via rmcp's stdio transport (newline-delimited JSON-RPC).
-pub fn serve_stdio(server: Server) -> Result<(), String> {
+pub fn serve_stdio(path: std::path::PathBuf, workspace: bool) -> Result<(), String> {
     use rmcp::ServiceExt;
     runtime().map_err(|e| e.to_string())?.block_on(async move {
-        let running = Mcp { server: Arc::new(server), stdio: true }.serve(rmcp::transport::stdio()).await.map_err(|e| e.to_string())?;
+        let handler = IdleMcp { path, workspace, stdio: true };
+        let running = handler.serve(rmcp::transport::stdio()).await.map_err(|e| e.to_string())?;
         running.waiting().await.map(|_| ()).map_err(|e| e.to_string())
     })
 }
@@ -87,22 +88,13 @@ async fn gate(State(g): State<Arc<Gate>>, req: axum::extract::Request, next: axu
 }
 
 /// Loopback HTTP owner: rmcp Streamable HTTP at /mcp, stateless, JSON responses, with bounded drain.
-pub fn serve_http(server: Server, port: u16, token: String, gateway: Option<String>) -> Result<(), String> {
+pub fn serve_http(db_path: std::path::PathBuf, workspace: bool, port: u16, token: String, gateway: Option<String>) -> Result<(), String> {
     use rmcp::transport::streamable_http_server::{session::never::NeverSessionManager, StreamableHttpServerConfig, StreamableHttpService};
-    let name = server.ws.anchor().name();
-    let db_path = server.ws.anchor().path.clone();
-    let anchor = server.ws.anchor().clone();
-    let g = Arc::new(Gate { token, gateway, binding: server.ws.anchor().binding.clone(), draining: AtomicBool::new(false), inflight: AtomicUsize::new(0) });
-    let server = Arc::new(server);
-    let handler = Mcp { server: server.clone(), stdio: false };
-    // Hosted owner: automatic touch 1 after intake runs on its single background worker (lifecycle.md:70).
+    let name = db_path.file_name().unwrap_or_default().to_string_lossy().into_owned();
+    let g = Arc::new(Gate { token, gateway, binding: crate::db::database_binding(&db_path), draining: AtomicBool::new(false), inflight: AtomicUsize::new(0) });
+    let handler = IdleMcp { path: db_path.clone(), workspace, stdio: false };
     crate::touch1::start();
-    // Resume after a restart (review F5): positions a stopped or interrupted touch 1 left pending
-    // are selected again; with nothing pending this run is a no-op.
-    let resume = crate::touch1::schedule(&anchor, "owner_start", None);
-    eprintln!("JITK touch 1 at start: {}", resume["state"]);
-    // Automatic Refresh (lifecycle.md:110): at start, then daily.
-    crate::refresh::start(server.clone());
+    crate::refresh::start(db_path.clone(), workspace);
     let mut cfg = StreamableHttpServerConfig::default();
     cfg.legacy_session_mode = false; // stateless: every POST is independent, no session survives an owner restart to go stale
     cfg.json_response = true;        // plain application/json for request/response tools

@@ -43,6 +43,10 @@ class Client:
         if not wait: return None
         result = result.get("structuredContent") or json.loads(result["content"][0]["text"])
         print(f"{tool}: {result['outcome']} in {time.time() - started:.1f} s", json.dumps(result.get("errors") or "")[:600])
+        if result["outcome"] not in ("completed", "no_op"):
+            print(json.dumps(result, ensure_ascii=False, indent=2), file=sys.stderr)
+            log.flush()
+            with open(log.name) as diagnostics: print(diagnostics.read(), file=sys.stderr)
         return result
 
     def close(self):

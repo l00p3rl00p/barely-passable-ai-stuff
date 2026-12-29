@@ -54,9 +54,9 @@ fn run(ws: &crate::workspace::Workspace) {
 
 /// Start the schedule. Wall-clock time is compared on a short poll, so a machine that slept
 /// through the due time refreshes when it wakes.
-pub fn start(server: Arc<crate::mcp::Server>) {
+pub fn start(path: std::path::PathBuf, workspace: bool) {
     let every = std::env::var("JITK_REFRESH_SECONDS").ok().and_then(|v| v.parse().ok()).unwrap_or(DAILY);
-    if every == 0 || !server.workspace {
+    if every == 0 || !workspace {
         let why = if every == 0 { "JITK_REFRESH_SECONDS=0" } else { "no write grant (JITK_MCP_WORKSPACE=1); maintain stays callable for audit" };
         *STATE.lock().unwrap_or_else(|e| e.into_inner()) = json!({"state": "off", "reason": why});
         return;
@@ -66,7 +66,10 @@ pub fn start(server: Arc<crate::mcp::Server>) {
         let mut due = SystemTime::now();
         while !crate::touch1::stopping() {
             if SystemTime::now() >= due {
-                run(&server.ws);
+                if let Ok(db) = crate::db::Db::open(&path, true, false) {
+                    let ws = crate::workspace::Workspace::new(Arc::new(db));
+                    run(&ws);
+                }
                 due = SystemTime::now() + Duration::from_secs(every);
             }
             std::thread::sleep(poll);

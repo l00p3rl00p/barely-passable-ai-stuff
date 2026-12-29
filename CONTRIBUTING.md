@@ -38,3 +38,7 @@ Prefer configuration, reuse and simplicity over additional code. Remove unnecess
 5. Submit a focused pull request describing what changed and why, reproducible commands, actual results, and unresolved issues. Document applicable coverage in [COVERAGE.md](knowledge-positions/COVERAGE.md).
 
 The [Knowledge Positions contribution notes](knowledge-positions/CONTRIBUTING.md) contain framework-specific context.
+
+## Dependency versions
+
+Dependencies follow the newest release. An exact version pin is allowed only for a specific architectural reason, recorded in [ARCHITECTURE.md](knowledge-positions/ARCHITECTURE.md). Storage engine versions are never pinned.

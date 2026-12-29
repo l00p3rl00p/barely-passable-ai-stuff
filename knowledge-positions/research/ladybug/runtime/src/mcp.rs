@@ -18,7 +18,25 @@ pub const VERSION: &str = env!("JITK_RELEASE");
 
 fn surface() -> &'static J {
     static S: OnceLock<J> = OnceLock::new();
-    S.get_or_init(|| serde_json::from_str(include_str!("../contract/surface.json")).expect("surface contract"))
+    S.get_or_init(|| {
+        let mut surface: J = serde_json::from_str(include_str!("../contract/surface.json")).expect("surface contract");
+        let scope = surface["tools"]["resonance_activate_ladybug"]["input_schema"]["properties"]["scope"].clone();
+        for (method, operation) in crate::resonance::CAPABILITIES {
+            let name = format!("{operation}_ladybug");
+            let mut properties = json!({"capability":{"const":format!("jitk.resonance.{method}")},
+                "scope":scope.clone(),"question":{"type":"string","minLength":1},
+                "ids":{"type":"array","items":{"type":"string","minLength":1},"uniqueItems":true},
+                "limit":{"type":"integer","minimum":1,"maximum":200}});
+            if *method == "tversky" {
+                for key in ["alpha","beta","bias"] { properties[key]=json!({"type":"number","minimum":0,"maximum":1}); }
+            }
+            surface["tools"][&name]=json!({"description":format!("Execute the actual {method} library capability against scoped knowledge and recorded experience. Read only."),
+                "input_schema":{"type":"object","properties":properties,"required":["scope","question","capability"],"additionalProperties":false},
+                "annotations":{"read_only_hint":true,"destructive_hint":false,"idempotent_hint":true,"open_world_hint":false}});
+            for list in ["plain_tools","workspace_tools"] { surface[list].as_array_mut().expect("tool list").push(json!(name)); }
+        }
+        surface
+    })
 }
 
 /// Operations implemented in this runtime. Anything else in the surface answers
@@ -26,6 +44,7 @@ fn surface() -> &'static J {
 pub const IMPLEMENTED: &[&str] = &["capabilities", "list_projects", "native_list_sources", "status", "get", "neighbors", "search", "answer", "native_working_set", "resolve",
     "verify", "maintain", "scan", "enrich_deterministic", "native_list_databases", "native_create_database", "export_sources",
     "native_guide", "native_skill", "native_observation", "native_retrieval_feedback", "resonance_activate", "resonance_reinforce",
+    "resonance_overlap", "resonance_tversky", "resonance_jaccard", "resonance_lucid_core",
     "rescan", "enrich", "native_register_database", "reset_knowledge", "reset_enrichment", "reset_all", "resonance_reset", "native_delete_database"];
 /// Search methods implemented over admitted values.
 pub const METHODS: &[&str] = crate::search::METHODS;
@@ -76,7 +95,7 @@ pub fn identity() -> J {
     json!({"framework_id": "jitk-kp-sdf", "sdf_version": SDF_VERSION, "spec_revision": SPEC_REVISION, "record_contract": "ukc/1",
         "implementation_id": "l00p3rl00p/barely-passable-ai-stuff/knowledge-positions/research/ladybug/runtime",
         "implementation_version": VERSION, "implementation_language": "Rust", "destination": DEST,
-        "runtime_dependencies": {"native_destination": "lbug==0.23.1 (same storage engine as ladybug==0.23.1)", "python": false},
+        "runtime_dependencies": {"native_destination": format!("lbug=={}", lbug::VERSION), "python": false},
         "conformance": {"status": "in_progress", "evidence": "see runtime/README.md; Phase 1 not established"}})
 }
 
@@ -101,16 +120,18 @@ impl Server {
         surface()[key].as_array().unwrap().iter().map(|v| v.as_str().unwrap().to_string()).collect()
     }
 
-    fn tools(&self) -> J {
+    fn tools(&self) -> J { Self::tools_for(self.workspace) }
+
+    fn tools_for(workspace: bool) -> J {
         let tools = &surface()["tools"];
-        J::Array(self.tool_names().iter().map(|n| {
-            let t = &tools[n];
+        J::Array(surface()[if workspace { "workspace_tools" } else { "plain_tools" }].as_array().unwrap().iter().map(|v| v.as_str().unwrap().to_string()).map(|n| {
+            let t = &tools[n.as_str()];
             let mut o = Map::new();
             let op = n.trim_end_matches("_ladybug");
             let mut input = t["input_schema"].clone();
             let mut description = t["description"].as_str().unwrap_or("").to_string();
             if op == "search" {
-                if self.workspace {
+                if workspace {
                     let single = input["properties"]["scope"].clone();
                     input["properties"]["scope"] = json!({"oneOf":[single,
                         {"type":"object","properties":{"projects":{"type":"array","items":{"type":"string","minLength":1},"minItems":1,"uniqueItems":true}},"required":["projects"],"additionalProperties":false},
@@ -120,8 +141,8 @@ impl Server {
                 // Callable schema offers exactly the implemented methods (agrees with capabilities).
                 input["properties"]["method"]["enum"] = json!(METHODS);
                 input["properties"]["options"]["properties"]["methods"]["items"]["enum"] = json!(METHODS.iter().filter(|m| **m != "hybrid").collect::<Vec<_>>());
-                description = format!("Discover canonical KPs from admitted knowledge. Methods: {}. Hybrid fuses selected methods (default {}). ranked searches verified original passages. Ranked and fused retrieval page with pagination.next_cursor passed back as options.cursor (same query, scope and options). Default 50, max 200 KPs. Results are leads with recorded identities; resolve an ID to verify its original.", METHODS.join(", "), crate::search::DEFAULT_HYBRID.join(", "));
-                if self.workspace { description.push_str(" Workspace search also accepts scope.projects (selected domains) or scope.all:true (all managed domains). Returns native receipts per domain, with independent pagination and coverage."); }
+                description = format!("Discover canonical KPs from admitted knowledge. Methods: {}. Hybrid collects selected methods in first-seen order (default {}). ranked searches verified original passages. Ranked and fused retrieval page with pagination.next_cursor passed back as options.cursor (same query, scope and options). Default 50, max 200 KPs. Results are leads with recorded identities; resolve an ID to verify its original.", METHODS.join(", "), crate::search::DEFAULT_HYBRID.join(", "));
+                if workspace { description.push_str(" Workspace search also accepts scope.projects (selected domains) or scope.all:true (all managed domains). Returns native receipts per domain, with independent pagination and coverage."); }
             } else if !IMPLEMENTED.contains(&op) {
                 description = format!("[Unsupported in this Rust runtime release; capabilities_ladybug reports availability] {description}");
             }
@@ -231,7 +252,7 @@ impl Server {
                 "lexical": "Literal recorded values (names, lexical text, ingest-mode native text); reference-only text not indexed.",
                 "vector": "Legacy lexical-hash proximity over recorded profiles; a lead, not evidence.",
                 "ngram_vector": "Signed n-gram proximity over current-binding recorded profiles; a lead, not evidence.",
-                "hybrid": format!("Reciprocal-rank fusion of selected methods (default {}). Ranked original reads only when explicitly selected.", crate::search::DEFAULT_HYBRID.join(", ")),
+                "hybrid": format!("Ordered native contributions from selected methods (default {}). Ranked original reads only when explicitly selected.", crate::search::DEFAULT_HYBRID.join(", ")),
                 "ranked": "Reads and verifies originals at query time; pages with options.cursor."},
             "ranked_continuation": {"cursor": "pagination.next_cursor, passed back as options.cursor with the same query, scope and options",
                 "default_rows": crate::ranked::DEFAULT_ROWS, "page_rows": crate::ranked::PAGE_ROWS, "ttl_seconds": crate::ranked::TTL_SECONDS},
@@ -632,6 +653,7 @@ Choose \"export first\" to delete nothing now and save the source list first. Ch
                 "native_observation" => crate::tools::native_observation(db, a),
                 "native_retrieval_feedback" => crate::tools::feedback(db, a),
                 "resonance_activate" => crate::resonance::activate(db, a),
+                "resonance_overlap" | "resonance_tversky" | "resonance_jaccard" | "resonance_lucid_core" => crate::resonance::capability(db, op, a),
                 "resonance_reinforce" => crate::resonance::reinforce(db, a),
                 "rescan" => crate::tools::rescan(db, a),
                 // Destructive resets (mcp-operations.md:29-31, :49): confirm:true never replaces
@@ -736,6 +758,7 @@ impl ServerHandler for Mcp {
 
     async fn list_tools(&self, _r: Option<PaginatedRequestParams>, _c: RequestContext<RoleServer>) -> Result<ListToolsResult, ErrorData> {
         let mut tools = self.server.tools();
+        tools.as_array_mut().unwrap().extend(crate::retrieval::tools());
         if self.server.workspace && diagnostics::available() {
             tools.as_array_mut().unwrap().extend(diagnostics::tools());
         }
@@ -743,6 +766,8 @@ impl ServerHandler for Mcp {
     }
 
     async fn call_tool(&self, r: CallToolRequestParams, c: RequestContext<RoleServer>) -> Result<CallToolResponse, ErrorData> {
+        // Universal Read uses only the selected provider MCP. Never enter native Ladybug dispatch.
+        if crate::retrieval::NAMES.contains(&r.name.as_ref()) { return crate::retrieval::invoke(r).await; }
         let server = self.server.clone();
         let name = r.name.to_string();
         let args = r.arguments.map(J::Object).unwrap_or(J::Null);
@@ -1237,3 +1262,60 @@ mod audit_jobs {
     }
 
 }
+
+/** Transport identity without a persistent native database handle. */
+#[derive(Clone)]
+pub struct IdleMcp {
+    pub path: std::path::PathBuf,
+    pub workspace: bool,
+    pub stdio: bool,
+}
+impl ServerHandler for IdleMcp {
+    fn get_info(&self) -> ServerConfig {
+        let caps: ServerCapabilities = serde_json::from_value(json!({"tools":{"listChanged":false},"resources":{"listChanged":false,"subscribe":false}})).expect("capabilities");
+        let mut info = ServerConfig::new(caps).with_server_info(Implementation::new(SERVER_NAME, VERSION));
+        if let Some(i) = surface()["instructions"].as_str() { info = info.with_instructions(i) }
+        info
+    }
+    async fn list_tools(&self, _r: Option<PaginatedRequestParams>, _c: RequestContext<RoleServer>) -> Result<ListToolsResult, ErrorData> {
+        let mut tools = Server::tools_for(self.workspace);
+        tools.as_array_mut().unwrap().extend(crate::retrieval::tools());
+        if self.workspace && diagnostics::available() { tools.as_array_mut().unwrap().extend(diagnostics::tools()); }
+        model(json!({"tools":tools}))
+    }
+    async fn call_tool(&self, r: CallToolRequestParams, c: RequestContext<RoleServer>) -> Result<CallToolResponse, ErrorData> {
+        // Route universal read before opening any Ladybug database.
+        if crate::retrieval::NAMES.contains(&r.name.as_ref()) { return crate::retrieval::invoke(r).await; }
+        // Overlapping calls share one open database; the last to finish closes it, so nothing is owned while idle.
+        static OPEN: std::sync::Mutex<std::sync::Weak<Server>> = std::sync::Mutex::new(std::sync::Weak::new());
+        let (path, workspace) = (self.path.clone(), self.workspace);
+        let server = tokio::task::spawn_blocking(move || {
+            let mut open = OPEN.lock().unwrap_or_else(|e| e.into_inner());
+            if let Some(server) = open.upgrade() { return Ok(server) }
+            // The last user may still be closing: wait briefly, then report the lock.
+            let end = std::time::Instant::now() + std::time::Duration::from_secs(2);
+            let db = loop {
+                match Db::open(&path, true, false) {
+                    Err(e) if e.starts_with("database_locked") && std::time::Instant::now() < end => std::thread::sleep(std::time::Duration::from_millis(50)),
+                    other => break other,
+                }
+            }?;
+            let server = std::sync::Arc::new(Server { ws: crate::workspace::Workspace::new(std::sync::Arc::new(db)), workspace });
+            *open = std::sync::Arc::downgrade(&server);
+            Ok::<_, String>(server)
+        }).await
+            .map_err(|e| ErrorData::internal_error(e.to_string(), None))?
+            .map_err(|e| ErrorData::internal_error(e, None))?;
+        let scoped = Mcp { server, stdio: self.stdio };
+        scoped.call_tool(r,c).await
+    }
+    async fn list_resources(&self, _r: Option<PaginatedRequestParams>, _c: RequestContext<RoleServer>) -> Result<rmcp::model::ListResourcesResult, ErrorData> {
+        model(json!({"resources": crate::tools::skill_files().into_iter().map(|(uri,p,c)| json!({"uri":uri,"name":p,"description":c,"mimeType":if p.ends_with(".md") {"text/markdown"} else {"text/x-shellscript"}})).collect::<Vec<_>>()}))
+    }
+    async fn read_resource(&self, r: rmcp::model::ReadResourceRequestParams, _c: RequestContext<RoleServer>) -> Result<rmcp::model::ReadResourceResponse, ErrorData> {
+        let Some((uri,p,c)) = crate::tools::skill_files().into_iter().find(|(u,_,_)| *u == r.uri) else { return Err(ErrorData::resource_not_found("unknown resource",None)); };
+        let result: rmcp::model::ReadResourceResult = model(json!({"contents":[{"uri":uri,"mimeType":if p.ends_with(".md") {"text/markdown"} else {"text/x-shellscript"},"text":c}]}))?;
+        Ok(result.into())
+    }
+}
+

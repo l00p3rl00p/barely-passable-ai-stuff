@@ -1,100 +1,23 @@
-//! fuzzy / token_overlap (difflib.SequenceMatcher parity), resonance activation over JUse,
+//! Native fuzzy / token overlap, Resonance activation over JUse,
 //! and semantic_vector query encoding (model2vec-rs 0.5.1, pinned local artifact).
 //! All three read admitted knowledge or the local model only; no original is read.
 use lbug::Value;
 use serde_json::Value as J;
-use sha2::{Digest, Sha256};
-use std::collections::{BTreeSet, HashMap};
-use std::path::{Path, PathBuf};
-use std::sync::OnceLock;
+use std::collections::BTreeSet;
 
 use crate::db::Db;
 use crate::ops::{fault, Fault};
-use crate::text::{identity, words};
+use crate::text::words;
 
-// ---------------------------------------------------------------- difflib
-
-/// Total matched length of difflib.SequenceMatcher(None, a, b, autojunk=False).
-/// Same recursion as get_matching_blocks: the longest match splits the problem into
-/// independent left/right halves, so the matched total does not depend on queue order.
-fn matched(a: &[char], b: &[char]) -> usize {
-    // __chain_b without junk or popular elements: b2j[c] = ascending indices of c in b.
-    let mut b2j: HashMap<char, Vec<usize>> = HashMap::new();
-    for (j, c) in b.iter().enumerate() { b2j.entry(*c).or_default().push(j) }
-    let mut total = 0;
-    let mut queue = vec![(0usize, a.len(), 0usize, b.len())];
-    while let Some((alo, ahi, blo, bhi)) = queue.pop() {
-        let (i, j, k) = longest(a, b, &b2j, alo, ahi, blo, bhi);
-        if k > 0 {
-            total += k;
-            if alo < i && blo < j { queue.push((alo, i, blo, j)) }
-            if i + k < ahi && j + k < bhi { queue.push((i + k, ahi, j + k, bhi)) }
-        }
-    }
-    total
-}
-
-/// difflib.SequenceMatcher.find_longest_match with no junk: earliest-in-a, then
-/// earliest-in-b longest block (ties keep the first found, exactly as Python's `k > bestsize`).
-#[allow(clippy::needless_range_loop, clippy::too_many_arguments)] // index-for-index with CPython
-fn longest(a: &[char], b: &[char], b2j: &HashMap<char, Vec<usize>>, alo: usize, ahi: usize, blo: usize, bhi: usize) -> (usize, usize, usize) {
-    let (mut besti, mut bestj, mut bestsize) = (alo, blo, 0usize);
-    let mut j2len: HashMap<usize, usize> = HashMap::new();
-    for i in alo..ahi {
-        let mut newj2len: HashMap<usize, usize> = HashMap::new();
-        if let Some(js) = b2j.get(&a[i]) {
-            for &j in js {
-                if j < blo { continue }
-                if j >= bhi { break }
-                let k = j.checked_sub(1).and_then(|p| j2len.get(&p)).copied().unwrap_or(0) + 1;
-                newj2len.insert(j, k);
-                if k > bestsize { besti = i + 1 - k; bestj = j + 1 - k; bestsize = k }
-            }
-        }
-        j2len = newj2len;
-    }
-    // Non-junk extension loops (no-ops for a maximal block, kept for exact parity).
-    while besti > alo && bestj > blo && a[besti - 1] == b[bestj - 1] { besti -= 1; bestj -= 1; bestsize += 1 }
-    while besti + bestsize < ahi && bestj + bestsize < bhi && a[besti + bestsize] == b[bestj + bestsize] { bestsize += 1 }
-    (besti, bestj, bestsize)
-}
-
-/// difflib.SequenceMatcher(None, a, b, autojunk=False).ratio() over code points.
-fn ratio(a: &[char], b: &[char]) -> f64 {
-    let length = a.len() + b.len();
-    if length == 0 { return 1.0 }
-    2.0 * matched(a, b) as f64 / length as f64
-}
-
-/// CPython >= 3.12 builtin sum() over floats: Neumaier compensated summation (exact parity).
-fn pysum(xs: impl IntoIterator<Item = f64>) -> f64 {
-    let (mut f, mut c) = (0.0f64, 0.0f64);
-    for x in xs {
-        let t = f + x;
-        if f.abs() >= x.abs() { c += (f - t) + x } else { c += (x - t) + f }
-        f = t;
-    }
-    if c != 0.0 && c.is_finite() { f += c }
-    f
-}
-
-/// retrieval.terms: set of `\w+` over casefold.
+/// Use the actual library score. Token overlap shares the established Jaccard adapter.
 fn terms(s: &str) -> BTreeSet<String> { words(s).into_iter().collect() }
 
-/// retrieval.similarity. Fuzzy sums per-term maxima in sorted term order; Python sums in
-/// hash-randomized set order, so Python's own last bit varies between processes.
 pub fn similarity(query: &str, candidate: &str, method: &str) -> f64 {
-    let (q, c) = (terms(query), terms(candidate));
-    if q.is_empty() || c.is_empty() { return 0.0 }
+    if query.trim().is_empty() || candidate.trim().is_empty() { return 0.0 }
     if method == "token_overlap" {
-        return q.intersection(&c).count() as f64 / q.union(&c).count() as f64;
+        return jitk_universal_extractor::resonance_capabilities::jaccard(&terms(query), &terms(candidate));
     }
-    let cs: Vec<Vec<char>> = c.iter().map(|x| x.chars().collect()).collect();
-    let sum = pysum(q.iter().map(|a| {
-        let ac: Vec<char> = a.chars().collect();
-        cs.iter().map(|bc| ratio(&ac, bc)).fold(f64::NEG_INFINITY, f64::max)
-    }));
-    sum / q.len() as f64
+    jitk_universal_extractor::retrieval_capabilities::fuzzy(&crate::text::casefold(query), &crate::text::casefold(candidate))
 }
 
 /// Candidate (id, score) list and limitations for method "fuzzy" | "token_overlap".
@@ -132,13 +55,7 @@ pub fn similarity_hits(db: &Db, query: &str, method: &str, options: &J, limit: u
     for r in rows.iter().take(cap) {
         // ' '.join(x for x in (p,name,lex) if x)
         let text = [&r[1], &r[2], &r[3]].iter().filter_map(|x| x.as_str()).filter(|x| !x.is_empty()).collect::<Vec<_>>().join(" ");
-        let mut tokens: Vec<String> = terms(&text).into_iter().collect(); // BTreeSet order == Python sorted()
-        if tokens.len() > 2000 {
-            tokens.truncate(2000);
-            let l = "similarity text token budget reached".to_string();
-            if !limitations.contains(&l) { limitations.push(l) }
-        }
-        let score = similarity(query, &tokens.join(" "), method);
+        let score = similarity(query, &text, method);
         if score >= floor { scored.push((score, r[0].as_str().unwrap_or("").to_string())) }
     }
     scored.sort_by(|a, b| b.0.partial_cmp(&a.0).unwrap().then_with(|| a.1.cmp(&b.1)));
@@ -147,73 +64,11 @@ pub fn similarity_hits(db: &Db, query: &str, method: &str, options: &J, limit: u
 
 // ---------------------------------------------------------------- resonance
 
-/// Days since 1970-01-01 for an ISO date "YYYY-MM-DD" (proleptic Gregorian).
-fn days(iso: &str) -> Option<i64> {
-    let mut p = iso.splitn(3, '-');
-    let (y, m, d): (i64, i64, i64) = (p.next()?.parse().ok()?, p.next()?.parse().ok()?, p.next()?.parse().ok()?);
-    if !(1..=12).contains(&m) || !(1..=31).contains(&d) { return None }
-    let y2 = if m <= 2 { y - 1 } else { y };
-    let era = y2.div_euclid(400);
-    let yoe = y2 - era * 400;
-    let doy = (153 * (if m > 2 { m - 3 } else { m + 9 }) + 2) / 5 + d - 1;
-    let doe = yoe * 365 + yoe / 4 - yoe / 100 + doy;
-    Some(era * 146097 + doe - 719468)
-}
-
-/// Resonance activation (Kit.activation with verify=False): recorded learned use only.
-/// Score = max over matching cues of log(sum n/sqrt(1+elapsed_days)) + log(cosine(cue, query)).
 pub fn resonance_hits(db: &Db, query: &str, limit: usize) -> Result<(Vec<(String, f64)>, Vec<String>), Fault> {
-    if query.trim().is_empty() { return Err(fault("invalid_input", "invalid activation")) }
-    let mut limitations = vec![];
-    if limit > 100 { limitations.push("resonance candidate retrieval limited to 100 observations".to_string()) }
-    let limit = limit.clamp(1, 100);
-    let today = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs() as i64 / 86400).unwrap_or(0);
-    let native = |e: String| fault("native_error", e);
-    let count = |s: &str| { let mut m: HashMap<String, i64> = HashMap::new(); for w in words(s) { *m.entry(w).or_insert(0) += 1 } m };
-    let q = count(query);
-    let qn: i64 = q.values().map(|n| n * n).sum();
-    // Python dict preserves first-seen order of ids and cues; mass sums follow row order.
-    let mut order: Vec<String> = vec![];
-    let mut scores: HashMap<String, (Vec<String>, HashMap<String, Vec<(i64, i64)>>)> = HashMap::new();
-    for r in db.q("MATCH (u:JUse),(i:JItem) WHERE u.item=i.id AND i.active=true RETURN u.item,u.cue,u.day,count(u)", vec![]).map_err(native)? {
-        let (id, c, d, n) = (r[0].as_str().unwrap_or("").to_string(), r[1].as_str().unwrap_or("").to_string(), r[2].as_str().unwrap_or(""), r[3].as_i64().unwrap_or(0));
-        let elapsed = today - days(d).ok_or_else(|| fault("corrupt_record", "invalid observation day"))?;
-        if elapsed < 0 { return Err(fault("corrupt_record", "future observation")) }
-        let e = scores.entry(id.clone()).or_insert_with(|| { order.push(id.clone()); (vec![], HashMap::new()) });
-        if !e.1.contains_key(&c) { e.0.push(c.clone()) }
-        e.1.entry(c).or_default().push((elapsed, n));
-    }
-    let mut out: Vec<(f64, String)> = vec![];
-    for id in &order {
-        let (cue_order, cues) = &scores[id];
-        let mut best: Option<(f64, &String, i64)> = None;
-        for c in cue_order {
-            let cv = count(c);
-            let dot: i64 = q.iter().map(|(t, n)| n * cv.get(t).copied().unwrap_or(0)).sum();
-            if dot == 0 { continue }
-            let cn: i64 = cv.values().map(|n| n * n).sum();
-            let sim = dot as f64 / ((qn * cn) as f64).sqrt();
-            let obs = &cues[c];
-            let mass = pysum(obs.iter().map(|(d, n)| *n as f64 / ((1 + d) as f64).sqrt()));
-            let cand = (mass.ln() + sim.ln(), c, obs.iter().map(|(_, n)| n).sum::<i64>());
-            // Python max() over tuples (score, cue, count).
-            let better = match &best { None => true, Some(b) => cand.0 > b.0 || (cand.0 == b.0 && (cand.1 > b.1 || (cand.1 == b.1 && cand.2 > b.2))) };
-            if better { best = Some(cand) }
-        }
-        if let Some((score, _, _)) = best {
-            // source_position: recorded position with identity check, never get().
-            let pos = db.q("MATCH (n:JItem {id:$id}) WHERE n.touch IS NOT NULL RETURN n.sourceKey,n.version,n.kind,n.unitKey", vec![("id", Value::String(id.clone()))]).map_err(native)?;
-            if let Some(p) = pos.first() {
-                let s = |i: usize| p[i].as_str().unwrap_or("").to_string();
-                if identity(&db.authority, &s(0), &s(1), &s(2), &s(3)) != *id { return Err(fault("corrupt_record", "identity mismatch")) }
-                out.push((score, id.clone()));
-            }
-        }
-    }
-    out.sort_by(|a, b| b.0.partial_cmp(&a.0).unwrap().then_with(|| a.1.cmp(&b.1)));
-    out.truncate(limit);
-    if out.is_empty() { limitations.push("No matching learned-use observations; resonance cannot corroborate".into()) }
-    Ok((out.into_iter().map(|(s, i)| (i, s)).collect(), limitations))
+    let (_,data)=crate::resonance::capability(db,"resonance_lucid_core",&serde_json::json!({"capability":"jitk.resonance.lucid_core","question":query,"limit":limit}))?;
+    let hits=data["results"].as_array().into_iter().flatten().filter_map(|r|Some((r["id"].as_str()?.into(),r["score"].as_f64()?))).collect();
+    let limitations=data["coverage"]["limitations"].as_array().into_iter().flatten().filter_map(J::as_str).map(str::to_owned).collect();
+    Ok((hits,limitations))
 }
 
 // ---------------------------------------------------------------- semantic
@@ -236,24 +91,11 @@ mod tests {
     }
 
     #[test]
-    fn ratio_matches_python_difflib_exactly() {
-        let f = fixture();
-        let mut n = 0;
-        for c in f["ratio"].as_array().unwrap() {
-            let (a, b, want) = (c[0].as_str().unwrap(), c[1].as_str().unwrap(), c[2].as_u64().unwrap());
-            assert_eq!(ratio(&a.chars().collect::<Vec<_>>(), &b.chars().collect::<Vec<_>>()).to_bits(), want, "ratio({a:?},{b:?})");
-            n += 1;
-        }
-        assert!(n > 100);
-    }
-
-    #[test]
-    fn similarity_matches_python_exactly() {
-        let f = fixture();
-        for c in f["similarity"].as_array().unwrap() {
-            let (q, cand, m, want) = (c[0].as_str().unwrap(), c[1].as_str().unwrap(), c[2].as_str().unwrap(), c[3].as_u64().unwrap());
-            assert_eq!(similarity(q, cand, m).to_bits(), want, "{m}({q:?},{cand:?})");
-        }
+    fn fuzzy_returns_native_score() {
+        let actual = similarity("knowledge", "knowlege", "fuzzy");
+        assert_eq!(actual, jitk_universal_extractor::retrieval_capabilities::fuzzy("knowledge", "knowlege"));
+        assert_eq!(similarity("knowledge", "knowledge", "fuzzy"), 1.0);
+        assert_eq!(similarity("", "knowledge", "fuzzy"), 0.0);
     }
 
     #[test]

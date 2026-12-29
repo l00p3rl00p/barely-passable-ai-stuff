@@ -25,6 +25,7 @@ mod okf;
 mod remote;
 mod reset;
 mod resolve;
+mod retrieval;
 mod schema;
 mod search;
 mod service;
@@ -55,6 +56,7 @@ const USAGE: &str = "usage: jitk-ladybug <command>
 commands:
   mcp                     MCP over stdio, owning the database (default when no command is given)
   shared-service PORT     loopback HTTP MCP owner on 127.0.0.1:PORT (bounded drain on SIGTERM)
+  read-mcp               universal read-only MCP, no database required
   shared-proxy PORT       stateless stdio proxy to the owner on PORT
   create-database NAME    create one new, empty database under $JITK_HOME/databases; an existing
                           one is refused and unchanged
@@ -82,21 +84,20 @@ fn run() -> Result<(), String> {
     // Admission's settings are checked before anything is served: a wrong one stops the start, with its reason.
     if matches!(cmd, "mcp" | "shared-service") { bundle::check()?; }
     match cmd {
+        "read-mcp" => retrieval::serve_stdio(),
         "mcp" => {
-            let db = std::sync::Arc::new(db::Db::open(&database()?, true, false)?);
-            service::serve_stdio(mcp::Server { ws: workspace::Workspace::new(db), workspace })
+            service::serve_stdio(database()?, workspace)
         }
         "shared-service" => {
             let p = port(args.get(1))?;
             let path = database()?;
-            let db = std::sync::Arc::new(db::Db::open(&path, true, false)?);
             let t = service::token(&path, true)?;
             // A second, separately installed key for a remote gateway, with the same actions.
             let gateway = match std::env::var_os("JITK_READ_MCP_TOKEN_BASE") {
                 Some(base) => Some(service::token(std::path::Path::new(&base), false)?),
                 None => None,
             };
-            service::serve_http(mcp::Server { ws: workspace::Workspace::new(db), workspace }, p, t, gateway)
+            service::serve_http(path, workspace, p, t, gateway)
         }
         "shared-proxy" => {
             let p = port(args.get(1))?;

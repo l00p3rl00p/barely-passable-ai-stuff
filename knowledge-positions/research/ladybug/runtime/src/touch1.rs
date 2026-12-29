@@ -103,7 +103,7 @@ static STATE: Mutex<Option<HashMap<String, J>>> = Mutex::new(None);
 /// source, so this covers 65,536 small sources; a call without progress ends the job sooner.
 const MAX_CALLS: usize = 1024;
 
-struct Job { db: Arc<Db>, sources: Option<Vec<String>>, trigger: String }
+struct Job { path: std::path::PathBuf, name: String, sources: Option<Vec<String>>, trigger: String }
 
 /// The process-wide writer lock (one native write transaction at a time).
 pub fn writer() -> MutexGuard<'static, ()> { WRITER.lock().unwrap_or_else(|e| e.into_inner()) }
@@ -163,11 +163,19 @@ pub fn complete(db: &Db, sources: Option<&[String]>, mut progress: impl FnMut(u6
 }
 
 fn run(job: Job) {
-    let name = job.db.name();
+    let name = job.name.clone();
+    let db = loop {
+        if stopping() { return }
+        match Db::open(&job.path, true, false) {
+            Ok(db) => break db,
+            Err(e) => { set(&name, |v| { v["state"] = json!("waiting"); v["message"] = json!(e); }); std::thread::sleep(std::time::Duration::from_millis(100)); }
+        }
+    };
     set(&name, |e| { e["state"] = json!("running"); e["started_at"] = json!(now()); });
-    let done = complete(&job.db, job.sources.as_deref(), |affected, no_op, calls| {
+    let done = complete(&db, job.sources.as_deref(), |affected, no_op, calls| {
         set(&name, |e| { e["affected"] = json!(affected); e["no_op"] = json!(no_op); e["calls"] = json!(calls); });
     });
+    drop(db);
     set(&name, |e| {
         for (k, v) in done.as_object().into_iter().flatten() { e[k] = v.clone() }
         e["finished_at"] = json!(now()); e["trigger"] = json!(job.trigger);
@@ -186,7 +194,7 @@ pub fn schedule(db: &Arc<Db>, trigger: &str, sources: Option<Vec<String>>) -> J 
         *e = json!({"state": "pending", "trigger": trigger, "queued_at": now(), "sources": sources.as_ref().map(|s| s.len()),
             "status": "status_ladybug mode:summary reports data.deterministic_enrichment"});
     });
-    let sent = q.lock().unwrap_or_else(|e| e.into_inner()).send(Job { db: db.clone(), sources, trigger: trigger.to_string() });
+    let sent = q.lock().unwrap_or_else(|e| e.into_inner()).send(Job { path: db.path.clone(), name: name.clone(), sources, trigger: trigger.to_string() });
     if sent.is_err() { return set(&name, |e| { e["state"] = json!("failed"); e["failures"] = json!([{"code": "native_failure", "message": "touch-1 worker unavailable"}]); }) }
     st
 }

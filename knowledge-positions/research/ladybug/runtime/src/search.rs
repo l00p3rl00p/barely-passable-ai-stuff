@@ -111,29 +111,19 @@ fn vector(db: &Db, query: &str, method: &str, cap: i64, metric: &str, sc: &Scope
     }
     let mixed = ranked.len() > 1;
     let mut out: Vec<(String, f64, J)> = vec![];
-    if mixed {
-        // Tie-aware reciprocal-rank share within each cohort, then merge.
-        let mut all = vec![];
-        for items in &ranked {
-            let mut start = 0;
-            while start < items.len() {
-                let mut end = start + 1;
-                while end < items.len() && items[end].1 == items[start].1 { end += 1 }
-                let share = (start..end).map(|r| 1.0 / (r as f64 + 1.0)).sum::<f64>() / (end - start) as f64;
-                for it in &items[start..end] { all.push((share, it.clone())) }
-                start = end;
-            }
+    for items in ranked {
+        for (id, score, raw, ver) in items {
+            let mut sig = json!({"vector_metric": metric, "native_raw_score": raw});
+            if let Some(v) = ver { sig["profile_input"] = json!(v); }
+            out.push((id, score, sig));
         }
-        all.sort_by(|a, b| b.0.partial_cmp(&a.0).unwrap().then((a.1 .3 != Some(PROFILE_INPUT)).cmp(&(b.1 .3 != Some(PROFILE_INPUT)))).then(a.1 .0.cmp(&b.1 .0)));
-        for (share, (id, score, raw, ver)) in all { out.push((id, share, json!({"vector_metric": metric, "native_raw_score": raw, "profile_input": ver, "migration_rank_score": share, "native_normalized_score": score}))) }
-    } else if let Some(items) = ranked.into_iter().next() {
-        for (id, score, raw, ver) in items { let mut sig = json!({"vector_metric": metric, "native_raw_score": raw}); if let Some(v) = ver { sig["profile_input"] = json!(v) } out.push((id, score, sig)) }
     }
+    out.sort_by(|a,b| b.1.total_cmp(&a.1).then(a.0.cmp(&b.0)));
     out.truncate(cap as usize);
     diag.insert("invalid_excluded".into(), json!(invalid));
     diag.insert("candidate_bound_reached".into(), json!(bounded));
     diag.insert("metric".into(), json!(metric));
-    if mixed { diag.insert("migration_rank_fusion".into(), json!(true)); }
+    if mixed { diag.insert("multiple_compatible_profile_cohorts".into(), json!(true)); }
     Ok(out)
 }
 
@@ -192,8 +182,8 @@ impl Fuse {
         let c = &mut self.candidates[at].1;
         if c["matched_methods"].as_array().unwrap().iter().any(|x| x == m) { return }
         c["matched_methods"].as_array_mut().unwrap().push(json!(m));
-        c["score"] = json!(c["score"].as_f64().unwrap() + score);
-        let mut sg = json!({"score": raw.unwrap_or(score), "fusion_contribution": score});
+        if c["matched_methods"].as_array().unwrap().len() == 1 { c["score"] = json!(score); }
+        let mut sg = json!({"score": raw.unwrap_or(score)});
         if let Some(J::Object(x)) = sig { for (k, v) in x { sg[k] = v.clone() } }
         c["signals"][m] = sg;
     }
@@ -336,6 +326,7 @@ pub fn search(db: &Db, a: &J) -> Done {
         let view = crate::graph::traverse(db, query, &J::Object(f))?;
         for i in view["ids"].as_array().into_iter().flatten() { fuse.accept(i.as_str().unwrap_or(""), 1.0, "graph", None, None) }
         for l in view["coverage"]["limitations"].as_array().into_iter().flatten() { limitations.push(l.as_str().unwrap_or("").into()) }
+        graph_view = view;
     } else {
         for m in &methods {
             if matches!(m.as_str(), "lexical" | "fuzzy" | "token_overlap") {
@@ -389,17 +380,7 @@ pub fn search(db: &Db, a: &J) -> Done {
             };
             if !enumerable && !matches!(m.as_str(), "fuzzy" | "token_overlap" | "resonance") && hits.len() as i64 >= cap { limitations.push(format!("{m} candidate result bound reached")) }
             method_hits.insert(m.clone(), json!(hits.len()));
-            // Tie-aware reciprocal-rank weights for hybrid; raw scores otherwise.
-            let mut w = vec![0.0; hits.len()];
-            let mut st = 0;
-            while st < hits.len() {
-                let mut en = st;
-                while en + 1 < hits.len() && hits[en + 1].1 == hits[st].1 { en += 1 }
-                let share = (st..=en).map(|r| 1.0 / (r as f64 + 1.0)).sum::<f64>() / (en - st + 1) as f64;
-                for x in w.iter_mut().take(en + 1).skip(st) { *x = share }
-                st = en + 1;
-            }
-            for (rank, (i, x, sig)) in hits.iter().enumerate() { fuse.accept(i, if method == "hybrid" { w[rank] } else { *x }, m, Some(*x), sig.as_ref()) }
+            for (i, score, sig) in &hits { fuse.accept(i, *score, m, Some(*score), sig.as_ref()) }
         }
         let hops = oj["hops"].as_i64().unwrap_or(0);
         if hops > 0 {
@@ -410,7 +391,7 @@ pub fn search(db: &Db, a: &J) -> Done {
                 let mut f = o.clone(); f.insert("limit".into(), oj.get("edge_limit").cloned().unwrap_or(json!(100)));
                 let g = crate::graph::traverse(db, &i, &J::Object(f))?;
                 for l in g["coverage"]["limitations"].as_array().into_iter().flatten() { limitations.push(l.as_str().unwrap_or("").into()) }
-                for x in g["ids"].as_array().into_iter().flatten().skip(1) { fuse.accept(x.as_str().unwrap_or(""), 0.1, "graph", None, None) }
+                for x in g["ids"].as_array().into_iter().flatten().skip(1) { fuse.accept(x.as_str().unwrap_or(""), 0.0, "graph", None, None) }
                 views.push(g);
             }
             graph_view = J::Array(views);
@@ -432,7 +413,7 @@ pub fn search(db: &Db, a: &J) -> Done {
         Some(c)
     }).collect();
     // Enumerable: keep the native enumeration order (equal scores; the order pages rely on).
-    if !enumerable { results.sort_by(|a, b| b["score"].as_f64().partial_cmp(&a["score"].as_f64()).unwrap().then(a["id"].as_str().cmp(&b["id"].as_str()))); }
+    if !enumerable && method != "hybrid" { results.sort_by(|a, b| b["score"].as_f64().partial_cmp(&a["score"].as_f64()).unwrap().then(a["id"].as_str().cmp(&b["id"].as_str()))); }
     if let Some(b) = &binding {
         let seen = results.len();
         let page: Vec<J> = results.into_iter().skip(offset).take(limit as usize).collect();
@@ -506,3 +487,4 @@ fn finish(db: &Db, verify: bool, mut results: Vec<J>, pagination: J, mut limitat
                     "interpretation": "Matching signals are investigation leads, not independent factual corroboration; compare source provenance, exact evidence and graph relations."},
         "verification": if read { json!({"mode": "mixed", "originals_read": true, "meaning": "ranked hits carry verified original evidence (currency exact); other hits are candidate leads; resolve an ID to verify its original"}) } else { json!({"mode": "candidate", "originals_read": false, "meaning": "recorded identities, scores, metadata and locators; resolve an ID to verify its original"}) }})))
 }
+
