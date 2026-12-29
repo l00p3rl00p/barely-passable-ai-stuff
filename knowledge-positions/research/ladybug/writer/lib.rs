@@ -125,9 +125,10 @@ impl Rows<'_, '_> {
             if kept.contains_key(ids.value(i)) { continue }
             ensure!(vector.len() == 256 && vector.iter().all(|x| x.is_finite()), "{}: the JITK schema holds vectors of 256 finite numbers", s.key);
             let span = original.filter(|_| starts.is_valid(i) && ends.is_valid(i)).and_then(|t| t.get(starts.value(i) as usize..ends.value(i) as usize));
-            // The text and name as `items` stores them: the recorded words first, else the span's.
+            // As touch 1 reads them: the span's text where the original is kept, else the recorded words;
+            // and the name `items` stores.
             let recorded = lexical.is_valid(i).then(|| lexical.value(i));
-            let text = recorded.or(span);
+            let text = span.or(recorded);
             let name = names.is_valid(i).then(|| names.value(i)).or_else(|| recorded.filter(|_| matches!(kinds.value(i), "title" | "section_header")));
             // Keys in sorted order: the hash is over the canonical JSON.
             // Must equal the runtime's (../runtime/src/enrich.rs), or touch 1 refuses the whole source (corrupt_record).

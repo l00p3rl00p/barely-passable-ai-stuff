@@ -838,7 +838,8 @@ impl Source {
             if has.contains(&i) || units.value(i) == "source" { continue }
             let recorded = lexical.is_valid(i).then(|| lexical.value(i));
             let own = || if starts.is_valid(i) && ends.is_valid(i) { original?.get(starts.value(i) as usize..ends.value(i) as usize) } else { None };
-            let Some(text) = recorded.or_else(own).filter(|t| t.len() <= 8192 && t.chars().any(char::is_alphanumeric)) else { continue };
+            // The span's text first, as touch 1 reads it.
+            let Some(text) = own().or(recorded).filter(|t| t.len() <= 8192 && t.chars().any(char::is_alphanumeric)) else { continue };
             let heading = matches!(kinds.value(i), "title" | "section_header");
             let name = names.is_valid(i).then(|| names.value(i)).or_else(|| recorded.filter(|_| heading));
             let input = format!("{} {text}", name.unwrap_or(""));
