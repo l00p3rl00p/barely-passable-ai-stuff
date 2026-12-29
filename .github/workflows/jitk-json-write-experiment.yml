@@ -1,0 +1,45 @@
+name: JITK JSON write experiment
+on:
+  push:
+    branches: [rc2.1-tracing]
+    paths: ['.github/workflows/jitk-json-write-experiment.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  experiment:
+    runs-on: macos-15
+    timeout-minutes: 75
+    defaults:
+      run:
+        working-directory: knowledge-positions/languages/rust/universal-extractor
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: knowledge-positions/languages/rust/universal-extractor
+      - name: Build existing universal extractor
+        run: |
+          set -euo pipefail
+          time cargo build --locked
+      - name: Write original fixture to JSON
+        run: |
+          set -euo pipefail
+          set -a
+          . ./bundle.env
+          set +a
+          export JITK_STORAGE=json
+          export JITK_AUTHORITY=jitk-custody-experiment-20261227
+          export JITK_VECTOR_SPACE=ladybug-model2vec-0.11.0-e894d7bca4ea79148bc7294370eae5b1fee1e0deff4dad689c3e9729b41802b4
+          export JITK_JSON_PATH="$RUNNER_TEMP/write.json"
+          printf 'fn multiply(a: i32, b: i32) -> i32 {\n    a * b\n}\n' > "$RUNNER_TEMP/multiply.rs"
+          target/debug/jitk-universal-extractor "$RUNNER_TEMP/multiply.rs" | tee "$RUNNER_TEMP/timing.txt"
+          python3 -m json.tool "$JITK_JSON_PATH"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: actual-json-write
+          path: |
+            ${{ runner.temp }}/write.json
+            ${{ runner.temp }}/timing.txt
+          if-no-files-found: error
