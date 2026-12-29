@@ -54,12 +54,13 @@ necessity before optimization, reuse, native capability). This list replaces the
 1. **Ladybug MCP** in Rust (agent:r3-lbmcp, running).
 2. **Ladybug as a storage-list entry**, so one writer serves both stores and the old Ladybug writer goes. The
    Ladybug form of the same schema is part of that entry (`research/ladybug/schema.cypher` has the main tables).
-3. **Maintenance by settings**, see the next section: tried on ONE document of the older live groups.
+3. **Touch 1** (agent:r3-touch1): fill the blanks, vectors and search terms, in the older live groups, in place.
+   Corrected by the owner at 14:02 UTC; see "Older rows" below. Other maintenance is by settings.
 4. **Acceptance on the Mac**, by someone other than the builder: relevant conformance, run the wire, Guardian.
 
 | Taken off the list | Why it is not needed |
 |---|---|
-| Rescan of the two older live groups (96,515 rows) | The SDF scopes work to what is touched, not the whole collection (`core/lifecycle.md`, Native maintenance). A document from them is scanned when it is wanted |
+| Rescan of the two older live groups (96,515 rows) | Touch 1 fills their blanks and keeps their ids; a rescan also triggers maintenance. Re-ingest only if Touch 1 does not fix it |
 | Fixing the old Ladybug writer (4 of the 5 failing tests, 32 sections without words) | Item 2 removes that writer |
 | A separate universal schema task (`iss-r3-07`) | It is the same schema written in the store's language: part of item 2 |
 | More resonance work | Optional in the SDF, and an empty learned-use state is valid. What a store cannot do is reported as unavailable |
@@ -76,7 +77,7 @@ From `core/lifecycle.md` (Native maintenance; Source change detection; Source li
 | Which version is current? | We supply it | The writer marks it at admission; superseded rows leave normal search at once. Exists: `settle` in the storage list |
 | Retire a source or KP that is gone | We decide, the store does it | Exists: `retire` in the storage list. A missing file is "unknown", never proof of removal |
 | Keep accepted discoveries | We supply it | Kept outside anything rebuilt; rebound only where the evidence still matches |
-| Is a vector out of date? | We supply the values | A refresh is upkeep, not a touch, so enriched rows may have it. The writer refuses that today; no one needs it yet |
+| Is a vector out of date? | We supply the values | A refresh is upkeep, not a touch, so enriched rows may have it. The writer refuses that today; Touch 1 is being written to do it |
 | Rebuild or repair? | The SDF: rebuild | The projection is disposable; whole-source rescan is the default, over fine-grained repair |
 | Shrink, compact, index, checkpoint, integrity | The store | Its own operations, started by its own schedule. Never rebuilt in our code. JITK does not wait for it |
 | When does it run? | The store's own trigger first | Otherwise a cadence agreed with the owner, on the existing scheduler |
@@ -88,11 +89,16 @@ Per store, only settings: the statement for each row above that the store can ru
 - **OmniGraph 0.18.1:** its MCP has no upkeep tool. `optimize`, `index` and `cleanup` are operator commands, run
   directly on the store with the server stopped (official skill). So JITK reports them as not available there.
 
-**The rescan question, answered by this.** Scan a wanted document with the Release 3 writer, check it, then
-retire its old rows. Nothing accepted is lost: every current live row is at touch 0 or 1, so none holds an
-intelligence discovery. All 75,989 current rows of `repo:quatrus` and 14,334 of the 20,526 in
-`export:jitk-omnigraph-source` have no recorded words either, so word search cannot find them today.
-Not run yet; item 3 above tries it on one document.
+**Older rows: Touch 1 first, then parity** (owner, 14:02 UTC; now in `core/lifecycle.md`, Native maintenance).
+The SDF assumes the right things were done. If they were not, the store is brought up to parity.
+
+1. Run Touch 1 on the two older groups to fill their blanks. No rescan.
+2. If that does not fix it: re-reference, re-ingest, or drop and rebuild the domain, whichever costs least.
+
+CORRECTION: the coordinator wrote here that these rows have no recorded words. That was wrong. Their `terms`
+(the word index) and vector are blank, but the rows looked at hold their text (`values_json`, `native_json`),
+and 96,169 of the 96,237 enriched ones have an exact start and end in the original. That is what Touch 1 needs.
+Every current row is at touch 0 or 1, so no intelligence discovery is at stake.
 
 ## Next, older list (replaced by the one above)
 
