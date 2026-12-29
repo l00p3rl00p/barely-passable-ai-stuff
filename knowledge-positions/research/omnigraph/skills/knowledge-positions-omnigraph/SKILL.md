@@ -79,16 +79,14 @@ Native agent coordination can update the knowledge available at any of gates 1â€
 
 #### When several agents work at the same time
 
-**Use the OmniGraph developer's method: agents coordinate through shared work, not by messaging each other.** Their design notes say shared structured state coordinates better than messages passed between agents ([workload](https://github.com/ModernRelay/omnigraph/blob/main/docs/dev/workload.md)). Their recipe is the [Agent work queue cookbook](https://github.com/ModernRelay/omnigraph-cookbooks/tree/main/beads) (`beads`); read its current version before setting it up. In short:
+**Communication and orchestration are different things. Keep them separate.** Any orchestration needs communication; communication does not need orchestration.
 
-1. **Ask what is ready** (`ready`): open work that nothing unfinished blocks.
-2. **Claim it** (`claim`): one conditional update, so exactly one agent wins. A lease lets a crashed agent's work be reclaimed.
-3. **Work, and comment on that issue.** File newly found work as its own issue, linked to the one it came from.
-4. **Close it** (`close`), which makes the work waiting on it ready, or give it back (`release`).
-5. **Plans and larger changes go on a branch** that a person reviews. Claims and closes go straight to `main`.
-6. **Never blindly repeat a write** whose result is unknown: read the issue first.
+- **Communication:** agents know what the others are doing and can reach them, whichever tool they run in (Claude, Codex, Gemini, Antigravity, LM Studio, Perplexity), while their work stays separate.
+- **Orchestration:** a method the owner chooses for sharing out one piece of work, such as a lead with helpers, fixed assignments, or a queue that agents pull from. Do not claim or pull work unless the owner chose that method.
 
-As of 2026-12-28 the `beads` graph is not installed here; `dev` has `ready` but no `claim`. Until it is, use the rules and channel below, which are our own stopgap and not the developer's method.
+##### Communication: rules and channel
+
+This applies whenever several agents are working, whatever the orchestration. OmniGraph has no separate messaging feature; the channel is our convention on its `dev` graph.
 
 - **Label:** agents may share one login, so each uses a short label named for its work, such as `agent:branchsync`, not a model or session name.
 - **No interference:** give each agent its own branch, worktree and output folder. Name the files, services and databases it must not touch. One writer per set of files.
@@ -104,6 +102,10 @@ As of 2026-12-28 the `beads` graph is not installed here; `dev` has `ready` but 
 3. Post with stored query `add_comment_on_issue`: `slug` (`cmt-<work>-01-<topic>`), `body`, `issue`, `actor`, `at`. It also links the comment to its author.
 
 **After a new OmniGraph install:** apply the `dev` graph's [schema and stored queries](https://github.com/l00p3rl00p/quatrus-scratchpad/tree/main/experiments/omnigraph-installation/dev-graph) first; step 2 then recreates the channel. Old messages are not recreated: export them first if they matter.
+
+##### Orchestration: one available method
+
+OmniGraph's developer publishes a pull-work queue, the [Agent work queue cookbook](https://github.com/ModernRelay/omnigraph-cookbooks/tree/main/beads) (`beads`): agents ask what is `ready`, `claim` it so that only one wins, then `close` or `release` it. It suits several coding agents sharing one plan. It is an option, not the default, and is not installed here (2026-12-28). It does not replace the channel above.
 
 ## 2. Automatic JITK contract (host responsibility)
 
