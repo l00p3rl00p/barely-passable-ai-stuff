@@ -2,7 +2,7 @@
 name = "jitk-knowledge-writer"
 version = "0.1.0"
 edition = "2021"
-description = "Destination-neutral touch-0 knowledge writer: native parser output to Arrow batches to one bulk append"
+description = "Shared Touch-0 knowledge writer through the configured storage MCP"
 license = "MIT"
 
 [lib]
@@ -10,30 +10,11 @@ path = "writer.rs"
 
 [dependencies]
 aho-corasick = "1"
-jitk-extractor = { path = "../extractor", optional = true }
-# Without the default `okf-probe`: OKF is a read-time representation, not a write-path stage.
-jitk-native-serialization = { path = "../serialization", default-features = false, features = ["inline-docling"], optional = true }
 anyhow = "1.0.105"
-base64 = { version = "0.23.1", optional = true }
-jitk-storages = { path = "../storages", optional = true }
+base64 = "0.23.1"
+jitk-storages = { path = "../storages" }
 arrow-array = "60.2.0"
-arrow-ipc = "60.2.0"
 arrow-schema = "60.2.0"
 hex = "0.4.3"
 serde_json = "1.0.157"
 sha2 = "0.11.3"
-tracing = "0.1"
-tree-sitter = { version = "0.27.2", optional = true }
-# Bulk load for any destination with an ADBC driver (PostgreSQL, SQLite, DuckDB, Flight SQL, ...).
-adbc_core = { version = "0.25.0", optional = true }
-arrow-cast = { version = "60.2.0", optional = true }
-
-[features]
-default = ["reader"]
-# `ingest`: reads originals with the earlier extractor. Off in JITK Capture.
-reader = ["dep:jitk-extractor", "dep:jitk-native-serialization", "dep:tree-sitter"]
-adbc = ["dep:adbc_core", "dep:arrow-cast"]
-mcp = ["dep:base64", "dep:jitk-storages"]
-
-[dev-dependencies]
-zip = "9.9.0"

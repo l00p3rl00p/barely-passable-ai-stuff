@@ -11,6 +11,8 @@ Mac on throwaway stores. The newest entry in "Log" replaces older statements in 
 
 ## Owner-directed Write cleanup (2026-12-29)
 
+- Owner directed deletion of the unused legacy reader and direct ADBC implementations from the shared Write crate. Both features and their dependencies are removed, not disabled. The RC2-based experiment workflow using the reader is retired; the historical experiment can be recovered from RC2. The active MCP Write and emitted-record construction remain.
+
 - One shared Write implementation in `languages/rust/knowledge-writer/mcp.rs`; no writer crate in a storage research directory.
 - Delete the two former storage-specific writer directories; RC2 remains the recoverable baseline.
 - Remove source-location delegation and the count-based post-write verification. No fallback to the RC2 scanner.

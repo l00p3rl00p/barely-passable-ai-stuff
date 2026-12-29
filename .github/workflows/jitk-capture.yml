@@ -64,5 +64,5 @@ jobs:
           cargo test --locked
           # Path dependencies are not workspace members: each is tested by its own manifest.
           cargo test --manifest-path ../storages/Cargo.toml
-          cargo test --manifest-path ../knowledge-writer/Cargo.toml --features mcp
+          cargo test --manifest-path ../knowledge-writer/Cargo.toml
           cargo clippy --locked --all-targets

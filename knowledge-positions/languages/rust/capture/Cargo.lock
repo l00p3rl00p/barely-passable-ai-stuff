@@ -243,17 +243,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "arrow-cmp"
-version = "60.3.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "0a1e79782d1f6549e80a63ff41967d6d16bc6b0449b0f3ee8f59b3f9aeeae77c"
-dependencies = [
- "arrow-array",
- "arrow-buffer",
- "arrow-schema",
-]
-
-[[package]]
 name = "arrow-data"
 version = "60.3.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -267,39 +256,10 @@ dependencies = [
 ]
 
 [[package]]
-name = "arrow-ipc"
-version = "60.3.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "2a7217218ea4024f263eda3a276ec53a752ee3a9ba5f99014ff1c42f4bd77568"
-dependencies = [
- "arrow-array",
- "arrow-buffer",
- "arrow-data",
- "arrow-schema",
- "arrow-select",
- "flatbuffers",
-]
-
-[[package]]
 name = "arrow-schema"
 version = "60.3.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "b82b7b940f16b6ff80919f5c029847a4cb2b42fbceddf1cc121563e300509b63"
-
-[[package]]
-name = "arrow-select"
-version = "60.3.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "429c215c4d78816600f01f7eb3418fe4ed5b210df6a55a20a83a3789236de818"
-dependencies = [
- "ahash",
- "arrow-array",
- "arrow-buffer",
- "arrow-cmp",
- "arrow-data",
- "arrow-schema",
- "num-traits",
-]
 
 [[package]]
 name = "as-slice"
@@ -1790,16 +1750,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "09ded33109e99472f809cb7495544506eea45e366725dacf2a383e184f660456"
 
 [[package]]
-name = "flatbuffers"
-version = "26.12.11"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "2b0b29c95a6f9bbe80ede8bc6954f7d58185a9efa2b6de5d37f5fc4234c52a60"
-dependencies = [
- "bitflags",
- "rustc_version",
-]
-
-[[package]]
 name = "flate2"
 version = "1.1.11"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2786,14 +2736,12 @@ dependencies = [
  "aho-corasick",
  "anyhow",
  "arrow-array",
- "arrow-ipc",
  "arrow-schema",
  "base64 0.23.1",
  "hex",
  "jitk-storages",
  "serde_json",
  "sha2 0.11.3",
- "tracing",
 ]
 
 [[package]]
