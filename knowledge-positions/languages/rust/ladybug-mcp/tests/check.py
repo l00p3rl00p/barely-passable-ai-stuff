@@ -164,12 +164,14 @@ def trace():
     stop(server)
     server = start("--trace", log="trace.log")
     ok("maintain", "CHECKPOINT")
-    call("read", "MATCH (x:Nothing) RETURN x")
+    rpc("tools/call", {"name": "read", "arguments": {"query": "MATCH (x:Nothing) RETURN x"},
+                       "_meta": {"io.modelcontextprotocol/clientInfo": {"name": "agent-x", "version": "1"}}})
     time.sleep(0.5)
     text = (TMP / "trace.log").read_text()
     lines = [json.loads(line)["fields"] for line in text.splitlines() if line.startswith("{")]
     print(json.dumps(lines)[:900])
     assert [(l["tool"], l["failed"]) for l in lines] == [("maintain", False), ("read", True)], lines
+    assert lines[0]["client"] == "" and "agent-x" in lines[1]["client"], "the caller as the request names it, never a placeholder"
     assert lines[0]["agent"] == "check/1" and "elapsed_ms" in lines[0] and "do-not-record" not in text
 
 
