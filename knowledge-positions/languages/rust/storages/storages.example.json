@@ -9,7 +9,192 @@
     "omnigraph": {
       "url": "http://127.0.0.1:8765/mcp",
       "tokenFile": "~/path/to/omnigraph.token",
-      "write": { "records": "KnowledgeItem", "arguments": { "graph": "knowledge", "branch": "main" }, "requestBytes": 65536 },
+      "write": {
+        "records": "KnowledgeItem", "arguments": { "graph": "knowledge", "branch": "main" }, "requestBytes": 65536,
+        "statements": {
+          "answer": {
+            "rows": "/rows",
+            "unchanged": {
+              "pointer": "/structuredContent/error/disposition/effects",
+              "value": "none"
+            }
+          },
+          "limits": {
+            "keys": 50,
+            "loadRows": 8000,
+            "loadBytes": 31457280,
+            "vectorBytes": 6144,
+            "pieceBytes": 40000
+          },
+          "rows": {
+            "position": {
+              "type": "KnowledgeItem",
+              "data": "$data"
+            },
+            "edge": {
+              "edge": "Relationship",
+              "from": "$from",
+              "to": "$to",
+              "data": "$data"
+            },
+            "piece": {
+              "type": "NativeOutput",
+              "id": "$id",
+              "data": "$data"
+            }
+          },
+          "load": {
+            "tool": "load",
+            "arguments": {
+              "mode": "merge",
+              "data": "$data"
+            }
+          },
+          "held": {
+            "tool": "query",
+            "arguments": {
+              "query": "query current($authority: String, $keys: [String]) {\n  match { $k: KnowledgeItem { owner_namespace: $authority, kind: \"source\", status: \"stable\" } $k.source_id in $keys }\n  return { $k.source_id as key, $k.source_version_sha256 as version, $k.native_json as native } }",
+              "params": {
+                "authority": "$authority",
+                "keys": "$keys"
+              }
+            }
+          },
+          "count": {
+            "tool": "query",
+            "arguments": {
+              "query": "query stored($authority: String, $key: String) {\n  match { $k: KnowledgeItem { owner_namespace: $authority, source_id: $key } }\n  return { $k.source_version_sha256 as version, count($k) as n } }",
+              "params": {
+                "authority": "$authority",
+                "key": "$key"
+              }
+            }
+          },
+          "existing": {
+            "tool": "query",
+            "arguments": {
+              "query": "query existing($authority: String, $key: String, $version: String, $from: String, $to: String) {\n  match { $k: KnowledgeItem { owner_namespace: $authority, source_id: $key, source_version_sha256: $version } $k.id >= $from $k.id < $to }\n  return { $k.id as id } }",
+              "params": {
+                "authority": "$authority",
+                "key": "$key",
+                "version": "$version",
+                "from": "$from",
+                "to": "$to"
+              }
+            }
+          },
+          "finish": {
+            "tool": "mutate",
+            "arguments": {
+              "query": "query finish($id: String, $native: String, $values: String) {\n  update KnowledgeItem set { status: \"stable\", native_json: $native, values_json: $values } where id = $id }",
+              "params": {
+                "id": "$id",
+                "native": "$native",
+                "values": "$values"
+              }
+            }
+          },
+          "settle": {
+            "tool": "mutate",
+            "arguments": {
+              "query": "query current_version($authority: String, $key: String, $version: String, $from: String, $to: String) {\n  update KnowledgeItem set { status: \"deprecated\" }\n  where owner_namespace = $authority and source_id = $key and source_version_sha256 != $version and status = \"stable\" and id >= $from and id < $to\n  update KnowledgeItem set { status: \"stable\" }\n  where owner_namespace = $authority and source_id = $key and source_version_sha256 = $version and status = \"deprecated\" and id >= $from and id < $to }",
+              "params": {
+                "authority": "$authority",
+                "key": "$key",
+                "version": "$version",
+                "from": "$from",
+                "to": "$to"
+              }
+            }
+          },
+          "places": {
+            "positions": {
+              "table": "KnowledgeItem",
+              "name": "$k.${name}",
+              "tool": "query",
+              "arguments": {
+                "query": "query places() { match { $k: KnowledgeItem { id: \"\" } } return { ${names} } limit 1 }"
+              }
+            },
+            "edges": {
+              "table": "Relationship",
+              "name": "$e.${name}",
+              "tool": "query",
+              "arguments": {
+                "query": "query places() { match { $a: KnowledgeItem { id: \"\" } $a $e:relationship $b } return { ${names} } limit 1 }"
+              }
+            },
+            "pieces": {
+              "table": "NativeOutput",
+              "name": "$n.${name}",
+              "tool": "query",
+              "arguments": {
+                "query": "query places() { match { $n: NativeOutput { source: \"\" } } return { ${names} } limit 1 }"
+              }
+            }
+          },
+          "stored": {
+            "name": "count($k.${name}) as ${name}",
+            "tool": "query",
+            "arguments": {
+              "query": "query stored($authority: String, $key: String, $version: String) { match { $k: KnowledgeItem { owner_namespace: $authority, source_id: $key, source_version_sha256: $version } } return { ${names} } }",
+              "params": {
+                "authority": "$authority",
+                "key": "$key",
+                "version": "$version"
+              }
+            }
+          },
+          "linked": {
+            "column": "relationships",
+            "tool": "query",
+            "arguments": {
+              "query": "query linked($authority: String, $key: String, $version: String) { match { $k: KnowledgeItem { owner_namespace: $authority, source_id: $key, source_version_sha256: $version } $k relationship $b } return { count($b) as relationships } }",
+              "params": {
+                "authority": "$authority",
+                "key": "$key",
+                "version": "$version"
+              }
+            }
+          },
+          "fill": {
+            "tool": "mutate",
+            "arguments": {
+              "query": "query fill(${declared}) {\n${updates}}",
+              "params": "$params"
+            },
+            "declare": "$${param}: ${type}",
+            "set": "${name}: $${param}",
+            "update": "  update KnowledgeItem set { ${set} } where id = ${id}${only}\n",
+            "always": "",
+            "untouched": " and enrichment_touches = 0",
+            "types": {
+              "boolean": "Bool",
+              "integer": "I64",
+              "vector": "Vector(${size})",
+              "string": "String"
+            },
+            "keep": [
+              "id",
+              "ukc_schema",
+              "type",
+              "generated_by",
+              "generated_at",
+              "sources_json",
+              "status",
+              "enrichment_touches",
+              "enrichment_touch_limit",
+              "enrichment_frozen",
+              "x_ukc_record_json"
+            ],
+            "spaced": [
+              "x_ukc_record_json",
+              "vector_model2vec_256",
+              "vector_model2vec_256_status"
+            ]
+          }
+        }
+      },
       "retire": {
         "tool": "mutate",
         "arguments": { "graph": "knowledge", "branch": "main", "params": { "id": "$id" },

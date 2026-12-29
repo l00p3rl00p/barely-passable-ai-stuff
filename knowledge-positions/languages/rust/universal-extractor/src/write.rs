@@ -20,7 +20,7 @@ pub fn location(name: &str, write: storages::Write, address: &str) -> Result<Val
     let refused = |why: String| Error::Refused(format!("storage {name}: {why}"));
     let tool = write.tool.ok_or_else(|| refused("write names no tool".into()))?;
     if write.records.is_some() { return Err(refused("write takes tool or records, not both".into())) }
-    let arguments = storages::fill(&Value::Object(write.arguments), &mut |what| placeholder(what, address))
+    let arguments = storages::fill(&Value::Object(write.arguments), &mut |what| Ok(placeholder(what, address)?.map(Value::String)))
         .map_err(|e| refused(format!("{e:#}")))?;
     storages::Session::open(name)?.call(&tool, arguments)
 }
@@ -71,7 +71,7 @@ fn with_id(template: &Value, id: &str) -> Result<Value> {
     // Text first: what goes into it holds no `$`, and `fill` then sees only the template's own `$id`.
     let mut filled = template.clone();
     text(&mut filled, id)?;
-    storages::fill(&filled, &mut |what| Ok((what == "id").then(|| id.to_owned())))
+    storages::fill(&filled, &mut |what| Ok((what == "id").then(|| id.into())))
 }
 
 /// Whether an answer holds the id as a whole value: a string that is it, or a cell of a text table. A

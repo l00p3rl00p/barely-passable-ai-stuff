@@ -119,9 +119,11 @@ if [[ -f "$STAGE/libraries" ]]; then
   done < <(awk 'NR>1 {print $1}' "$STAGE/libraries")
 fi
 fi
-python3 - "$PLIST" "$BIN" "$NEW" "$GUI" "$LABEL" "$REV" "$PORT" "$BINDING" <<'PY'
+# The write statements of a graph store are configuration: the storage list example of the installed revision.
+STORAGE_EXAMPLE="$(git -C "$REPO" show "$REV:knowledge-positions/languages/rust/storages/storages.example.json")"
+python3 - "$PLIST" "$BIN" "$NEW" "$GUI" "$LABEL" "$REV" "$PORT" "$BINDING" "$STORAGE_EXAMPLE" <<'PY'
 import ctypes, json, os, pathlib, plistlib, re, subprocess, sys, tempfile, time, urllib.request, urllib.error
-plist, binary, new = map(pathlib.Path, sys.argv[1:4]); gui, label, rev, port, binding = sys.argv[4:]
+plist, binary, new = map(pathlib.Path, sys.argv[1:4]); gui, label, rev, port, binding, example = sys.argv[4:]
 service = gui + "/" + label; original = plist.read_bytes(); cfg = plistlib.loads(original); env = cfg["EnvironmentVariables"]
 token = pathlib.Path(env["JITK_READ_MCP_TOKEN_BASE"] + ".mcp-token").read_text().strip()
 assert token and cfg["ProgramArguments"][2] == port
@@ -248,7 +250,7 @@ def storage_list():
         if get("MCP_HEADERS_JSON"): entry["headers"] = json.loads(get("MCP_HEADERS_JSON"))
         if get("MCP_READ_TOOLS"): entry["readTools"] = [t.strip() for t in get("MCP_READ_TOOLS").split(",") if t.strip()]
         if get("GRAPH"):
-            entry["write"] = {"records": "KnowledgeItem", "arguments": {"graph": get("GRAPH"), "branch": get("BRANCH") or "main"}}
+            entry["write"] = dict(json.loads(example)["mcpServers"]["omnigraph"]["write"], arguments={"graph": get("GRAPH"), "branch": get("BRANCH") or "main"})
             if get("MCP_REQUEST_BYTES"): entry["write"]["requestBytes"] = int(get("MCP_REQUEST_BYTES"))
         servers[name] = entry
     path.parent.mkdir(parents=True, exist_ok=True)

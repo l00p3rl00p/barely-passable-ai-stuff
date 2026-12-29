@@ -311,7 +311,7 @@ def _():
         at = {"graph": "knowledge", "branch": "release3-proof"}
         print(mcp("branches_create", {"graph": "knowledge", "name": "release3-proof"}))
         entry = {"url": f"http://127.0.0.1:{port}/mcp", "tokenFile": str(TMP / "token"), "timeout": 120000,
-                 "write": {"records": "KnowledgeItem", "arguments": at, "requestBytes": 65536}, "retire": omnigraph_recipe(**at)}
+                 "write": dict(json.loads((REPO / "knowledge-positions/languages/rust/storages/storages.example.json").read_text())["mcpServers"]["omnigraph"]["write"], arguments=at), "retire": omnigraph_recipe(**at)}
         config = settings("omnigraph", storages("og", {"omnigraph": entry}))
         source = TMP / "kp-source.md"
         source.write_text("# A claim\n\nThe moon is made of green cheese.\n")

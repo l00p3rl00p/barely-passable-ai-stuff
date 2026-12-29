@@ -89,6 +89,8 @@ pub struct Write {
     pub arguments: Map<String, Value>,
     /// With `records`: what one request to the server may hold.
     pub request_bytes: Option<usize>,
+    /// With `records`: what the writer calls, with what, in the store's own language, and how to read answers.
+    pub statements: Option<Value>,
 }
 
 /// `Refused`: nothing ran. `Unknown`: the request may have run, and it is never sent again.
@@ -128,13 +130,29 @@ pub fn storage(name: &str) -> Result<Storage> {
     serde_json::from_value(entry).with_context(|| format!("storage {name} in {}", path.display()))
 }
 
-/// `template` with every string that is exactly `$name` replaced by what `value` gives for `name`.
-/// There is no other substitution.
-pub fn fill(template: &Value, value: &mut dyn FnMut(&str) -> Result<Option<String>>) -> Result<Value> {
+/// `template` with every string that is exactly `$name` replaced by what `value` gives for `name`, and
+/// `${name}` inside a longer string by its text. An unknown `$name` is an error; an unknown `${name}` stays.
+/// What is put in is not looked at again. There is no other substitution.
+pub fn fill(template: &Value, value: &mut dyn FnMut(&str) -> Result<Option<Value>>) -> Result<Value> {
     Ok(match template {
-        Value::String(s) => match s.strip_prefix('$') {
-            Some(name) => match value(name)? { Some(v) => Value::String(v), None => bail!("unknown placeholder {s}") },
-            None => template.clone(),
+        Value::String(s) => match s.strip_prefix('$').filter(|n| !n.is_empty() && n.chars().all(|c| c.is_ascii_alphanumeric() || c == '_')) {
+            Some(name) => match value(name)? { Some(v) => v, None => bail!("unknown placeholder {s}") },
+            None => {
+                let (mut out, mut rest) = (String::new(), s.as_str());
+                while let Some(at) = rest.find("${") {
+                    out.push_str(&rest[..at]);
+                    let tail = &rest[at + 2..];
+                    match tail.find('}').map(|end| (end, value(&tail[..end]))) {
+                        Some((end, found)) => match found? {
+                            Some(v) => { match v { Value::String(t) => out.push_str(&t), other => out.push_str(&other.to_string()) } rest = &tail[end + 1..]; }
+                            None => { out.push_str("${"); rest = tail; }
+                        },
+                        None => { out.push_str("${"); rest = tail; }
+                    }
+                }
+                out.push_str(rest);
+                Value::String(out)
+            }
         },
         Value::Array(items) => Value::Array(items.iter().map(|v| fill(v, value)).collect::<Result<_>>()?),
         Value::Object(map) => Value::Object(map.iter().map(|(k, v)| Ok((k.clone(), fill(v, value)?))).collect::<Result<_>>()?),
@@ -310,7 +328,7 @@ mod tests {
     #[test]
     fn only_a_whole_string_is_replaced() {
         let template = json!({"sources": ["$location"], "note": "at $location", "n": 1});
-        let filled = fill(&template, &mut |name| Ok((name == "location").then(|| "/a".to_owned()))).unwrap();
+        let filled = fill(&template, &mut |name| Ok((name == "location").then(|| "/a".into()))).unwrap();
         assert_eq!(filled, json!({"sources": ["/a"], "note": "at $location", "n": 1}));
         assert!(fill(&json!("$other"), &mut |_| Ok(None)).is_err());
     }
