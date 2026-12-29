@@ -19,6 +19,15 @@ jobs:
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: knowledge-positions/languages/rust/universal-extractor
+          cache-on-failure: true
+      - name: Prepare OpenSSL 3 for native dependency
+        run: |
+          set -euo pipefail
+          brew list --versions openssl@3 || brew install openssl@3
+          prefix="$(brew --prefix openssl@3)"
+          echo "OPENSSL_ROOT_DIR=$prefix" >> "$GITHUB_ENV"
+          echo "OPENSSL_DIR=$prefix" >> "$GITHUB_ENV"
+          echo "CMAKE_PREFIX_PATH=$prefix" >> "$GITHUB_ENV"
       - name: Build existing universal extractor
         run: |
           set -euo pipefail
