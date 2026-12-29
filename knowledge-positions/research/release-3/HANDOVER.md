@@ -83,11 +83,19 @@ From `core/lifecycle.md` (Native maintenance; Source change detection; Source li
 | When does it run? | The store's own trigger first | Otherwise a cadence agreed with the owner, on the existing scheduler |
 | May it apply changes? | The owner | Checking is always read-only; applying needs authorization |
 
+This table is a start, not the whole of maintenance. Owner, 14:03 UTC: "Regular maintenance is extensive."
+The full list of duties is to be taken from the SDF, line by line, before any maintenance is built.
+
 Per store, only settings: the statement for each row above that the store can run through its MCP.
 
 - **Ladybug:** through `maintain` of its MCP, once built.
 - **OmniGraph 0.18.1:** its MCP has no upkeep tool. `optimize`, `index` and `cleanup` are operator commands, run
   directly on the store with the server stopped (official skill). So JITK reports them as not available there.
+
+**Touch 1 is defined by the SDF, not by the blanks we noticed** (owner, 14:03 UTC: "Touch 1 is extensive").
+The first brief to `agent:r3-touch1` covered only terms and vectors; that was too narrow. It was told to first list
+every Touch 1 duty in the SDF, with who does it (the store, the emit, existing code, or missing), in
+`TOUCH-1.md` in this folder, then build only what is missing. No live row is written before that list exists.
 
 **Older rows: Touch 1 first, then parity** (owner, 14:02 UTC; now in `core/lifecycle.md`, Native maintenance).
 The SDF assumes the right things were done. If they were not, the store is brought up to parity.
