@@ -313,3 +313,17 @@ Version 2 governing source references remain applicable: [SDF retrieval](https:/
 **Governing principle:** The flowers are the requirement. The rocks are not.
 
 These definitions describe distinct failure patterns. They do not introduce new hook triggers, prompts, lookups or acceptance gates. Apply them through the existing JITK principles when relevant. Do not presume every justified pin, limit, prototype, MVP or genuine external blocker is a violation.
+
+## 12. Guardian reminder — before and after writing code
+
+Reuse the project's existing Guardian and its established baseline and verification workflow. The Gentle Mentor delivers a reminder; JITK does not evaluate intent, run a second intelligence, or introduce a new Guardian engine.
+
+**Canonical Guardian reminder**
+
+> Run Guardian before and after writing code. Did the obstacle exist before your implementation? Does your proposed fix restore the human's original objective, or merely accommodate something you introduced? Remove the rocks before asking the human to change the flowers.
+
+- Deliver the fixed reminder at existing observable pre-write and post-write code tool boundaries (PreToolUse and PostToolUse), where the installed host supports model-visible delivery. Match native code-writing tool identities or existing explicit workflow boundaries; do not infer writes from arbitrary shell commands or agent reasoning. If pre-write delivery cannot reach the intelligence before the write, report that limitation rather than claim a baseline was obtained.
+- Reuse the existing event identity and deduplication mechanism, once per write phase; coalesce with coincident scheduled messages without changing their wording, order or cadence. Do not add knowledge lookups, counter increments solely for the reminder, continuations, permission gates or a semantic evaluator.
+- Run the existing Guardian baseline before writing code and its verification after writing code. Apply the original human objective and the two Section 11 definitions when reviewing introduced constraints and proposed corrections. Challenge unjustified implementation, restore the intended outcome and preserve genuine external constraints and authorization boundaries. A passing deterministic scan alone does not establish intent alignment.
+- Discover the existing project's Guardian entry point rather than create or copy a replacement. The known original is [AgentFixes Guardian](https://github.com/l00p3rl00p/AgentFixes/blob/main/rules/guardrails/guardian.py); the current Scratchpad/QDocker location is not yet verified. Report missing Guardian or unsupported delivery honestly; do not invent a successful check or add a repair task to the hook.
+- Verify actual pre/post delivery and Guardian execution against a real code-writing action, duplicate callbacks, coincident scheduled reminders, non-writing actions and unsupported host boundaries. Preserve the existing campaign and Section 11 verbatim. Distinguish reminder delivery, Guardian execution and actual restoration of the human outcome; none proves the others. Runtime acceptance remains NOT RUN.
