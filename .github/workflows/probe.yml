@@ -14,3 +14,6 @@ jobs:
           PATH="$PWD/v/bin:$PATH" v/bin/python probe/mcp_probe.py || true
           python3 -m venv old && old/bin/pip install --quiet ladybug==0.24.1
           cd probe && OLD_PY="$PWD/../old/bin/python" PATH="$PWD/../v/bin:$PATH" ../v/bin/python lock.py
+          PATH="$PWD/../v/bin:$PATH" timeout 240 ../v/bin/python multi.py
+          timeout 20 ../v/bin/mcp-server-ladybug --db-path x.lbdb --transport stream || echo "stream exit $?"
+          timeout 20 ../v/bin/mcp-server-ladybug --help
