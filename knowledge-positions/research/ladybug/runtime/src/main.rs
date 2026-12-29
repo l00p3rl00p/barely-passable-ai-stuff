@@ -9,24 +9,18 @@ mod admit;
 mod bundle;
 mod db;
 mod enrich;
-mod graph;
-mod similarity;
 mod mcp;
 mod native_inventory;
 mod native_text;
 mod obs_stream;
 mod ops;
 mod pyuni;
-mod ranked;
-mod refresh;
-mod resonance;
 mod maintain;
 mod okf;
 mod remote;
 mod reset;
 mod resolve;
 mod schema;
-mod search;
 mod service;
 mod text;
 mod tools;
@@ -66,7 +60,6 @@ environment:
   JITK_DB                 database the owner opens (default: the path in $JITK_HOME/default-database)
   JITK_HOME               JITK home (default ~/jitk/jit-ladybug); managed databases live in databases/
   JITK_MCP_WORKSPACE=1    operator write grant: scan, rescan, resets, create and maintain apply
-  JITK_REFRESH_SECONDS    shared-service: how often maintain runs by itself (default daily, 0 off)
   JITK_STORAGE            where scan writes and Read looks: ladybug (default, this server's database)
                           or a name in the storage list
   JITK_STORAGES           the storage list (default $JITK_HOME/storages.json)

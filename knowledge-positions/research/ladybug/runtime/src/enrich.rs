@@ -454,7 +454,7 @@ fn derive(authority: &str, c: &Ctx, items: &[&Item], model_space: &Option<String
         let vec = if it.touch == 0 && cand { text::lexical_vector(&ki) } else { None };
         let kept = model_space.is_some() && it.semantic == *model_space;
         let (ngram, sem) = if cand && profile_input.len() <= MAX_PROFILE_BYTES {
-            (text::ngram_vector(profile_input), if model_space.is_some() && !kept { crate::similarity::semantic_query(profile_input).ok().flatten().map(|x| x.1.iter().map(|v| *v as f64).collect()) } else { None })
+            (text::ngram_vector(profile_input), if model_space.is_some() && !kept { jitk_universal_extractor::semantic::semantic_query(profile_input).ok().flatten().map(|x| x.1.iter().map(|v| *v as f64).collect()) } else { None })
         } else { (None, None) };
         out.push(Delta { id: it.id.clone(), digest, prior: it.prior_keys.clone(), touch: it.touch, group, vec, ki_sha: text::sha_hex(ki.as_bytes()), ngram, sem, kept, office, seal: sealing.then_some(author) });
     }
@@ -497,7 +497,7 @@ pub fn enrich_deterministic(db: &Db, a: &J) -> Done {
     probe.q("MATCH (n:JItem) WHERE n.id = '' SET n.touch = n.touch", vec![])
         .map_err(|e| fault("read_only", format!("enrich_deterministic requires a writable database: {e}")))?;
     drop(probe);
-    let model_space = crate::similarity::semantic_space().map(str::to_string);
+    let model_space = jitk_universal_extractor::semantic::semantic_space().map(str::to_string);
     let (mut results, mut failures, mut limitations): (Vec<J>, Vec<J>, Vec<String>) = (vec![], vec![], vec![]);
     let (mut affected, mut no_op, mut seen) = (0usize, 0usize, 0usize);
     let mut skip: Vec<String> = vec![];
