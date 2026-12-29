@@ -332,7 +332,9 @@ def upkeep():
                   "CALL db_version() RETURN *", "CALL show_loaded_extensions() RETURN *", "CALL DROP_VECTOR_INDEX('KnowledgeItem','kv')",
                   "CALL DROP_FTS_INDEX('KnowledgeItem','kt')"):
         ok("maintain", query)
-    ok("maintain", f"EXPORT DATABASE '{TMP / 'export'}'")
+    # the engine's default export (parquet) has no INT128 (table P has one): its own error arrives, and CSV takes it
+    refused("maintain", f"EXPORT DATABASE '{TMP / 'parquet'}'", says="INT128")
+    ok("maintain", f"EXPORT DATABASE '{TMP / 'export'}' (format=\"csv\")")
     assert (TMP / "export" / "schema.cypher").exists()
 
 
