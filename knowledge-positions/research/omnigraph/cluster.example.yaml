@@ -1,3 +1,12 @@
+# Setup from this folder with a plain OmniGraph (checked on 0.18.1; `omnigraph skill show` for the rest).
+#   1. Copy this file as cluster.yaml, with schema.pg, queries/, graph.policy.yaml and server.policy.yaml.
+#   2. omnigraph cluster apply --config DIR --target file://DIR --as act-admin
+#   3. set -a; . omnigraph-server.env; set +a   then set OMNIGRAPH_SERVER_BEARER_TOKENS_JSON
+#      ({"act-admin": TOKEN, "act-kp-agent": TOKEN, ...}, from the OS keyring; never in Git)
+#   4. omnigraph-server --cluster file://DIR --bind 127.0.0.1:8765     (one server per machine)
+#   5. Each app: the single MCP entry in mcp.example.json.
+# Schema upgrade: merge or delete every branch but main (`branch merge X --into main --delete-branch`),
+# back up, then `cluster plan` and `cluster apply` against the server target. Never `schema apply`.
 version: 1
 metadata:
   name: knowledge-positions
