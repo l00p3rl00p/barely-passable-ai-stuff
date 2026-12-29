@@ -171,3 +171,9 @@ JITK_STORAGE=<name> target/release/jitk-universal-extractor PATH_OR_URL
 | `records: "KnowledgeItem"`, `arguments`, `requestBytes` | Parsed here and written by the [KnowledgeItem writer](../../../research/omnigraph/writer/README.md) with `query`, `load` and `mutate`; `arguments` (graph, branch) go with every call. Lower `requestBytes` is for a stock server (65536, the default) |
 
 Adding a storage that has a tool for writing is an edit of the list only. A storage that needs records of another shape needs a writer for them. `JITK_LADYBUG_DATABASE` and the `OMNIGRAPH_*` settings are no longer read. A call without an answer is reported as unknown and is not sent again; one call waits 60 seconds (the entry's `timeout`, in milliseconds).
+
+## Release 3 (2026-12-28): read server and retiring a position
+
+This program links no storage engine. It now also serves Read (`jitk-universal-extractor read-mcp`), and retires one position: `jitk-universal-extractor retire ID`, against the storage named by `JITK_STORAGE`.
+
+`retire` runs the entry's `retire` recipe, written in that store's own language ([example](../storages/storages.example.json)): a tool, its arguments and, where the tool's answer does not name the id, a `confirm` read. `$id` as a whole string is passed as a value (a query parameter). `${id}` inside query text is for a tool that takes text only; it takes letters, digits and `_-:`, and belongs inside a quoted literal. Success means the store's answer holds the id as a whole value; anything else exits non-zero. Retirement is logical ([lifecycle](../../../core/lifecycle.md)): nothing is deleted. The recipe does not append `status_history`.

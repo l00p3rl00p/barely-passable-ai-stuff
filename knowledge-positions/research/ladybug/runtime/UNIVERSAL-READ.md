@@ -41,3 +41,7 @@ These are acceptance checks, not a claim that both deployed MCP endpoints have a
 The `<NAME>_MCP_*` environment settings are gone. A storage is an entry of the storage list, `$JITK_STORAGES` or else `$JITK_HOME/storages.json` ([example](../../../languages/rust/storages/storages.example.json)), shared with Write: `url` or `command`/`args`; `headers`; `headersHelper` or `tokenFile` for the login; `readTools` (was `<NAME>_MCP_READ_TOOLS`); `timeout` in milliseconds (default 60000). Calls are made by the official Rust MCP SDK's client over Streamable HTTP or a child process. Redirects are not followed, a lost session is not reopened to send again, and an answer is at most 32 MiB. The upgrade script creates the list when there is none and never overwrites it.
 
 - 2026-12-28: no unit test reads `tests/fixtures/universal-read-handoff-calls.json` any more (the payload tests went with the hand-built client); it remains as recorded requests.
+
+## Release 3 (2026-12-28): the universal program is separate (supersedes the `jitk-ladybug read-mcp` entry point above)
+
+`jitk-ladybug read-mcp` is removed. The same three tools are served by `jitk-universal-extractor read-mcp`, a program that links no storage engine, so turning Ladybug off or reinstalling it does not stop Read or Write. Host entries that start `jitk-ladybug read-mcp` must be changed to it.
