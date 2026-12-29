@@ -134,7 +134,13 @@ Every current row is at touch 0 or 1, so no intelligence discovery is at stake.
 - Leave alone: RC2, its database, and the checkout with someone else's uncommitted work.
   Do not install Release 3 on the Mac, and do not compile there; CI builds.
 - Avoid ranked search on RC2: it takes about 2 minutes and holds a lock.
-- Test on throwaway databases. No tokens in Git or on the board. No pull requests.
+- No tokens in Git or on the board. No pull requests.
+- A touched row is not done (owner, 2026-12-29). Touch 1 asks of each duty: is the value there, and did the
+  current rule and version write it? Blank, old rule or no recorded rule: compute again. Replace only values
+  Touch 1 itself derives; a run that would change nothing writes nothing; a row at touch 1 stays at 1.
+- Tests reuse one fixed store; build no new stores or servers, and delete none of the old ones. OmniGraph:
+  the `r3scratch` domain, on the one branch `r3-test` of graph `knowledge`, never merged into main. Ladybug:
+  the one database in `~/.local/share/jitk/test-stores/`.
 
 ## Waiting for the owner (none of it stops the work above)
 
