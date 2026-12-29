@@ -1,6 +1,5 @@
 //! Writing as KnowledgeItem records, for a storage whose list entry says so: the existing writer, with its own
 //! version handling. Nothing is mapped here.
-//! Vectors stay in the source's stored parser output: the writer does not fill `vector_model2vec_256` yet.
 use jitk_knowledge_writer::Source;
 use jitk_omnigraph_writer::OmniGraph;
 

@@ -19,6 +19,8 @@
 #![cfg_attr(not(feature = "reader"), allow(unused_imports, dead_code))]
 pub mod source_key;
 
+/// The one record of a `Source` that every storage is handed.
+pub mod record;
 use std::collections::{HashMap, HashSet};
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicUsize, Ordering};

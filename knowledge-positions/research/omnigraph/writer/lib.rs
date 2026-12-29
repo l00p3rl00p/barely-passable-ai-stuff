@@ -2,15 +2,14 @@
 //!
 //! Three native tools: `query` finds what is stored, `load` writes, `mutate` retires older versions.
 //! Arrow batches in memory become NDJSON in the request; nothing is staged on disk.
-use std::collections::{BTreeSet, HashMap, HashSet};
+use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 
 use anyhow::{anyhow, ensure, Context, Result};
-use arrow_array::{cast::AsArray, types::Int64Type, Array};
+use arrow_array::{cast::AsArray, Array};
 use base64::{engine::general_purpose::STANDARD, Engine};
-use jitk_knowledge_writer::{Completeness, Held, PublishError, Source, Store};
+use jitk_knowledge_writer::{record::{record, Position}, Completeness, Held, PublishError, Source, Store};
 use jitk_storages::Session;
-use serde_json::{json, Value};
-use sha2::{Digest, Sha256};
+use serde_json::{json, Map, Value};
 
 /// OmniGraph's keyed load takes 8,192 rows and 32 MiB of Arrow per type and commit. Every KnowledgeItem
 /// counts the full width of its three vector columns, 1,536 floats, also when they are null.
@@ -20,6 +19,10 @@ const VECTOR_BYTES: usize = 1_536 * 4;
 /// What one piece of a long parser output may take, escaped as an MCP answer carries it. An answer is at
 /// most 96 KiB and holds its data twice, so a larger value could be stored but never read back.
 const PIECE_BYTES: usize = 40_000;
+/// Raised when the record gains values: sources stored before it are written once more, which fills them in.
+const RECORD: u64 = 2;
+/// What a stored position keeps through a rewrite: its identity, lifecycle and enrichment.
+const KEPT: [&str; 11] = ["id", "ukc_schema", "type", "generated_by", "generated_at", "sources_json", "status", "enrichment_touches", "enrichment_touch_limit", "enrichment_frozen", "x_ukc_record_json"];
 
 const CURRENT: &str = r#"query current($authority: String, $keys: [String]) {
   match { $k: KnowledgeItem { owner_namespace: $authority, kind: "source", status: "stable" } $k.source_id in $keys }
@@ -73,8 +76,7 @@ impl OmniGraph {
             for row in found["rows"].as_array().context("rows")? {
                 let native: Value = serde_json::from_str(row["native"].as_str().unwrap_or("{}"))?;
                 let text = |v: &Value| v.as_str().unwrap_or_default().to_string();
-                // Written before positions carried their own text: written once more, which fills it in.
-                let completion = if native["passages"] == json!(true) && native["completion"] == Completeness::Complete.as_str() { Completeness::Complete } else { Completeness::PartialOrFailed };
+                let completion = if native["record"] == RECORD && native["completion"] == Completeness::Complete.as_str() { Completeness::Complete } else { Completeness::PartialOrFailed };
                 let held = Held { version: text(&row["version"]), parser: text(&native["parser"]), extractor: text(&native["extractor"]), completion };
                 // Two current versions: a run stopped between its `load` and its `mutate`. Publishing again settles it.
                 self.held.entry(text(&row["key"])).and_modify(|h| h.completion = Completeness::PartialOrFailed).or_insert(held);
@@ -100,22 +102,68 @@ impl OmniGraph {
         Ok(())
     }
 
-    /// Gives stored positions their text, many per commit. Nothing else on them changes: enrichment and links stay.
-    fn fill(&mut self, fill: &[(String, String)]) -> std::result::Result<(), PublishError> {
-        let mut from = 0;
-        while from < fill.len() {
-            let (mut declared, mut updates, mut params, mut size) = (vec![], String::new(), serde_json::Map::new(), 1024);
-            for (n, (rest, text)) in fill[from..].iter().enumerate() {
-                size += rest.len() + json!(text).to_string().len() + 128;
-                if n > 0 && size > self.request_bytes { break }
-                declared.push(format!("$v{n}: String"));
-                updates += &format!("  update KnowledgeItem set {{ values_json: $v{n}{rest}\n");
-                params.insert(format!("v{n}"), json!(text));
+    /// Gives stored positions the record's values, many positions per commit. No duplicate: each is found
+    /// by its id. The common record is replaced only while nothing has enriched it.
+    fn fill(&mut self, fill: &[(&str, Map<String, Value>)]) -> std::result::Result<(), PublishError> {
+        let (mut declared, mut updates, mut params, mut size) = (vec![], String::new(), Map::new(), 1024);
+        for (id, fields) in fill {
+            let groups = [
+                (fields.iter().filter(|(k, _)| !KEPT.contains(&k.as_str())).collect::<Vec<_>>(), ""),
+                (fields.iter().filter(|(k, _)| *k == "x_ukc_record_json").collect(), " and enrichment_touches = 0")];
+            for (group, only) in groups.into_iter().filter(|g| !g.0.is_empty()) {
+                let bytes = group.iter().map(|(k, v)| 2 * k.len() + json!(v.to_string()).to_string().len() + 64).sum::<usize>() + 128;
+                if !declared.is_empty() && size + bytes > self.request_bytes {
+                    let query = format!("query fill({}) {{\n{}}}", std::mem::take(&mut declared).join(", "), std::mem::take(&mut updates));
+                    self.call("mutate", json!({"query": query, "params": std::mem::take(&mut params)}))?;
+                    size = 1024;
+                }
+                size += bytes;
+                let mut set = vec![];
+                for (name, value) in group {
+                    let p = format!("v{}", declared.len());
+                    declared.push(format!("${p}: {}", match value {
+                        Value::Bool(_) => "Bool".to_string(),
+                        Value::Number(_) => "I64".to_string(),
+                        Value::Array(a) => format!("Vector({})", a.len()),
+                        _ => "String".to_string(),
+                    }));
+                    set.push(format!("{name}: ${p}"));
+                    params.insert(p, value.clone());
+                }
+                updates += &format!("  update KnowledgeItem set {{ {} }} where id = {}{only}\n", set.join(", "), json!(id));
             }
-            from += declared.len();
+        }
+        if !declared.is_empty() {
             self.call("mutate", json!({"query": format!("query fill({}) {{\n{updates}}}", declared.join(", ")), "params": params}))?;
         }
         Ok(())
+    }
+
+    /// Refuses, before anything is written, a value this storage has no place for. OmniGraph's `load` drops
+    /// unknown names and still reports success; a query that names one is refused.
+    fn places(&mut self, table: &str, pattern: &str, variable: &str, names: &BTreeSet<String>) -> std::result::Result<(), PublishError> {
+        if names.is_empty() { return Ok(()) }
+        let query = |names: &[&String]| format!("query places() {{ match {{ {pattern} }} return {{ {} }} limit 1 }}",
+            names.iter().map(|n| format!("{variable}.{n}")).collect::<Vec<_>>().join(", "));
+        let Err(first) = self.call("query", json!({"query": query(&names.iter().collect::<Vec<_>>())})) else { return Ok(()) };
+        let missing: Vec<&str> = names.iter().filter(|n| self.call("query", json!({"query": query(&[*n])})).is_err()).map(String::as_str).collect();
+        Err(if missing.is_empty() { first } else { PublishError::Failed(format!("nothing written: {table} has no place for {}; apply the current schema", missing.join(", "))) })
+    }
+
+    /// Reads back what is stored for one source version and compares it, value by value, with what was
+    /// emitted: the success of a `load` proves nothing.
+    fn verify(&mut self, s: &Source, emitted: &BTreeMap<String, u64>, edges: usize) -> std::result::Result<(), PublishError> {
+        let of = "match { $k: KnowledgeItem { owner_namespace: $authority, source_id: $key, source_version_sha256: $version }";
+        let head = "($authority: String, $key: String, $version: String)";
+        let params = json!({"authority": s.authority, "key": s.key, "version": s.version});
+        let columns = emitted.keys().map(|n| format!("count($k.{n}) as {n}")).collect::<Vec<_>>().join(", ");
+        let found = self.call("query", json!({"query": format!("query stored{head} {{ {of} }} return {{ {columns} }} }}"), "params": params}))?;
+        let linked = self.call("query", json!({"query": format!("query linked{head} {{ {of} $k relationship $b }} return {{ count($b) as relationships }} }}"), "params": params}))?;
+        let stored = |name: &str| found["rows"][0][name].as_u64().or_else(|| linked["rows"][0][name].as_u64()).unwrap_or(0);
+        let short: Vec<String> = emitted.iter().map(|(n, want)| (n.as_str(), *want)).chain([("relationships", edges as u64)])
+            .filter(|(name, want)| stored(name) < *want).map(|(name, want)| format!("{name}: {} of {want}", stored(name))).collect();
+        if short.is_empty() { return Ok(()) }
+        Err(PublishError::Unknown(format!("{}: written, but the store holds less than was emitted: {}", s.key, short.join(", "))))
     }
 
     /// One tool call. Never retried: an unanswered write is `Unknown`.
@@ -136,7 +184,7 @@ impl OmniGraph {
 
 /// What `held` needs to know about a source's extraction; the same on all its positions.
 fn native(s: &Source, pieces: usize) -> String {
-    json!({"values_pieces": pieces, "passages": true, "parser": s.parser, "extractor": s.extractor, "completion": s.completion.as_str(), "diagnostic": s.diagnostic}).to_string()
+    json!({"values_pieces": pieces, "record": RECORD, "parser": s.parser, "extractor": s.extractor, "completion": s.completion.as_str(), "diagnostic": s.diagnostic}).to_string()
 }
 
 /// Every parser output of a source, whole: JSON and text as delivered, Arrow syntax trees as base64.
@@ -149,7 +197,8 @@ fn values(s: &Source) -> Result<String> {
             (true, "arrow-ipc") => json!(STANDARD.encode(payloads.value(i))),
             (true, _) => json!(std::str::from_utf8(payloads.value(i))?),
         };
-        Ok(json!({"seq": i, "kind": kinds.value(i), "encoding": encodings.value(i), "payload": payload}))
+        let ordinal = column("ordinal")?.as_primitive::<arrow_array::types::Int64Type>().value(i);
+        Ok(json!({"seq": i, "ordinal": ordinal, "kind": kinds.value(i), "encoding": encodings.value(i), "payload": payload}))
     }).collect::<Result<Vec<_>>>()?;
     Ok(Value::Array(outputs).to_string())
 }
@@ -166,93 +215,6 @@ fn pieces(text: &str) -> Vec<&str> {
     pieces
 }
 
-/// The id of the position that stands for the whole source: always row 0.
-fn source_position(s: &Source) -> &str { s.position.column(0).as_string::<i32>().value(0) }
-
-/// The words of one position's own text, for the graph's full-text search (`terms`). Lower case, each once.
-/// This is a literal reading, so it belongs to touch 0; computing vectors does not.
-fn terms(text: &str) -> Option<String> {
-    let words: BTreeSet<String> = text.split(|c: char| !c.is_alphanumeric() && c != '_').filter(|w| !w.is_empty()).map(str::to_lowercase).collect();
-    (!words.is_empty()).then(|| words.into_iter().collect::<Vec<_>>().join(" "))
-}
-/// The source's own text, when the writer kept it (observation ordinal -1).
-fn source_text(s: &Source) -> Option<&str> {
-    let ordinals = s.observation.column_by_name("ordinal")?.as_primitive::<Int64Type>();
-    let at = ordinals.values().iter().position(|n| *n == -1)?;
-    std::str::from_utf8(s.observation.column_by_name("payload")?.as_binary::<i64>().value(at)).ok()
-}
-
-/// One source in the KnowledgeItem / Relationship schema.
-struct Records { source: Value, nodes: Vec<String>, edges: Vec<String>,
-    /// Text for positions the graph already has: (update statement without its text parameter, text).
-    fill: Vec<(String, String)> }
-fn records(s: &Source, stored: &HashSet<String>) -> Result<Records> {
-    let column = |name: &str| s.position.column_by_name(name).with_context(|| format!("column {name}"));
-    let (ids, parents, kinds, units) = (column("id")?.as_string::<i32>(), column("parent_id")?.as_string::<i32>(), column("kind")?.as_string::<i32>(), column("unit")?.as_string::<i32>());
-    let (starts, ends) = (column("start_byte")?.as_primitive::<Int64Type>(), column("end_byte")?.as_primitive::<Int64Type>());
-    let (ordinals, names, lexical) = (column("ordinal")?.as_primitive::<Int64Type>(), column("name")?.as_string::<i64>(), column("lexical")?.as_string::<i64>());
-    let observed = chrono::DateTime::from_timestamp_nanos(s.observed_unix_ns).to_rfc3339_opts(chrono::SecondsFormat::Millis, true);
-    let digest = s.version.strip_prefix("sha256:").context("version")?;
-    let original = source_text(s);
-    let (mut source, mut nodes, mut edges, mut fill) = (Value::Null, vec![], vec![], vec![]);
-    for i in 0..s.position.num_rows() {
-        let (id, kind, unit) = (ids.value(i), kinds.value(i), units.value(i));
-        if parents.is_valid(i) {
-            let evidence = json!({"child_key": unit, "source_version": s.version}).to_string();
-            let key = hex::encode(Sha256::digest(json!(["contains", evidence]).to_string()));
-            edges.push(json!({"edge": "Relationship", "from": parents.value(i), "to": id, "data": {
-                "relation": "contains", "evidence_key": key, "evidence": evidence, "qualification": "observed", "status": "observed", "origin": "native-parser"}}).to_string());
-        }
-        let whole = unit == "source";
-        let span = starts.is_valid(i) && ends.is_valid(i);
-        let name = names.is_valid(i).then(|| names.value(i));
-        let text = lexical.is_valid(i).then(|| lexical.value(i));
-        let own = || if span { original?.get(starts.value(i) as usize..ends.value(i) as usize) } else { None };
-        let span_sha256 = if whole { Some(digest.to_string()) } else { own().map(|t| hex::encode(Sha256::digest(t))) };
-        // The common record (`contracts/common-record.md` 3.3), stating what is not recorded.
-        let record = json!({
-            "schema": "ukc/1", "id": id, "kind": kind, "unit_key": unit, "normalization": "literal",
-            "source": {"authority": s.authority, "key": s.key, "version": s.version},
-            "location": if span { json!({"status": "known", "basis": "original-bytes", "unit": "utf8-byte", "span": [starts.value(i), ends.value(i)]}) } else { json!({"status": "unknown"}) },
-            "relations": [], "relations_truncated": true, "proximity": {"status": "not_recorded", "profiles": []},
-            "values": if let Some(name) = name { json!({"name": name}) } else { json!({}) },
-            // The whole parser output is in `values_json` of the source position.
-            "native": {"parser": s.parser, "storage": "verified_reference", "value_status": "recorded", "reference": source_position(s)},
-            "evidence": {"source_sha256": digest, "span_sha256": span_sha256},
-            "lifecycle": {"touch": 0}});
-        let mut item = json!({
-            "id": id, "ukc_schema": "ukc/1", "type": kind, "kind": kind,
-            "generated_by": "jitk-omnigraph-writer/0.1.0", "generated_at": observed, "x_ukc_record_json": record.to_string(),
-            "sources_json": json!([{"id": "source", "resource": s.key}]).to_string(),
-            "native_seq": ordinals.value(i), "native_parser": s.parser,
-            "owner_namespace": s.authority, "source_id": s.key, "source_address": s.key, "source_version_sha256": s.version, "source_precision": "verified",
-            "status": "stable", "enrichment_touches": 0, "enrichment_touch_limit": 3, "enrichment_frozen": false});
-        let heading = if matches!(kind, "title" | "section_header") { text } else { name };
-        if let Some(heading) = heading { item["heading"] = json!(heading) }
-        // A syntax node repeats the text of the nodes in it, so only its name counts.
-        let passage = text.or_else(|| if whole || unit.contains("/node/") { None } else { own() });
-        if let Some(terms) = passage.or(name).and_then(terms) { item["terms"] = json!(terms) }
-        // The same text as it reads, so that one query answers with words and not only with an id. A passage
-        // too long for one answer is left out: its span, or the source position, still leads to it.
-        let readable = passage.map(|text| json!({"text": text}).to_string()).filter(|v| pieces(v).len() == 1);
-        if !whole && stored.contains(id) {
-            let hash = span_sha256.map(|h| format!(", span_sha256: \"{h}\"")).unwrap_or_default();
-            if let Some(readable) = readable { fill.push((format!("{hash} }} where id = \"{id}\""), readable)) }
-            continue
-        }
-        if let Some(readable) = readable { item["values_json"] = json!(readable) }
-        if let Some(hash) = span_sha256 { item["span_sha256"] = json!(hash) }
-        if span {
-            item["position_unit"] = json!("utf8_byte");
-            item["start_byte"] = json!(starts.value(i));
-            item["end_byte"] = json!(ends.value(i));
-        }
-        let node = json!({"type": "KnowledgeItem", "data": item});
-        if whole { source = node } else { nodes.push(node.to_string()) }
-    }
-    Ok(Records { source, nodes, edges, fill })
-}
-
 impl Store for OmniGraph {
     fn held(&mut self, _authority: &str, key: &str) -> Result<Option<Held>> { Ok(self.held.get(key).cloned()) }
 
@@ -260,9 +222,16 @@ impl Store for OmniGraph {
     /// see, so an interrupted run is simply done again. `merge` makes a repeat harmless.
     fn publish(&mut self, sources: &[Source]) -> std::result::Result<(), PublishError> {
         let failed = |e: anyhow::Error| PublishError::Failed(format!("{e:#}"));
+        // One record per source, as emitted. Built before anything is sent.
+        let mut records = sources.iter().map(record).collect::<Result<Vec<_>>>().map_err(failed)?;
         let (mut nodes, mut edges, mut rest, mut current, mut finish, mut settle, mut fill) = (vec![], vec![], vec![], vec![], vec![], vec![], vec![]);
-        for s in sources {
-            // A load replaces the whole row, so a position the graph already has is left as it is: its
+        let (mut names, mut edge_names, mut rest_names, mut emitted) = (BTreeSet::from(["native_json".to_string(), "values_json".to_string()]), BTreeSet::new(), BTreeSet::new(), vec![]);
+        for record in &mut records {
+            // A passage too long for one answer is left out of its position; the source position still holds it.
+            for p in &mut record.positions { if p.fields.get("values_json").and_then(Value::as_str).is_some_and(|v| pieces(v).len() > 1) { p.fields.remove("values_json"); } }
+        }
+        for (s, record) in sources.iter().zip(&records) {
+            // A load replaces the whole row, so a position the graph already has is updated instead: its
             // enrichment belongs to the enricher. A new source has none.
             let mut stored = HashSet::new();
             if self.held.contains_key(&s.key) {
@@ -276,27 +245,37 @@ impl Store for OmniGraph {
                 }
                 settle.push((s, count(true).max(count(false))));
             }
-            let mut r = records(s, &stored).map_err(failed)?;
             // The first piece is in the source position, the rest in `NativeOutput`. Fixed ids: a repeat replaces.
             let all = values(s).map_err(failed)?;
             let cut = pieces(&all);
-            for (seq, piece) in cut.iter().enumerate().skip(1) {
-                rest.push(json!({"type": "NativeOutput", "id": format!("{}:values:{seq}", source_position(s)), "data": {
-                    "source": source_position(s), "authority": s.authority, "address": s.key, "version": s.version,
-                    "seq": seq, "kind": "values_json", "payload": piece}}).to_string());
+            let (native, first) = (native(s, cut.len()), cut[0].to_string());
+            let mut count = BTreeMap::new();
+            for p in &record.positions {
+                names.extend(p.fields.keys().cloned());
+                // The source position gets its parser output and state last, after the read-back.
+                let late = |k: &str| p.is_source && (k == "native_json" || k == "values_json");
+                for k in p.fields.keys().filter(|k| !late(k)) { *count.entry(k.clone()).or_insert(0u64) += 1 }
+                if p.is_source { rest_of_source(s, p, &cut, &mut rest, &mut rest_names) }
+                if stored.contains(&p.id) {
+                    if p.is_source { finish.push((p.id.clone(), native.clone(), first.clone())) }
+                    fill.push((p.id.as_str(), p.fields.iter().filter(|(k, _)| !late(k)).map(|(k, v)| (k.clone(), v.clone())).collect::<Map<_, _>>()));
+                    continue
+                }
+                let mut node = json!({"type": "KnowledgeItem", "data": p.fields});
+                if p.is_source {
+                    node["data"]["status"] = json!("draft");
+                    nodes.push(node.to_string());
+                    node["data"]["status"] = json!("stable");
+                    node["data"]["native_json"] = json!(native);
+                    node["data"]["values_json"] = json!(first);
+                    current.push(node.to_string());
+                } else { nodes.push(node.to_string()) }
             }
-            let (native, values) = (native(s, cut.len()), cut[0].to_string());
-            if stored.contains(source_position(s)) { finish.push((s, native, values)) } else {
-                r.source["data"]["status"] = json!("draft");
-                nodes.push(r.source.to_string());
-                r.source["data"]["status"] = json!("stable");
-                r.source["data"]["native_json"] = json!(native);
-                r.source["data"]["values_json"] = json!(values);
-                current.push(r.source.to_string());
+            for e in &record.edges {
+                edge_names.extend(e.data.as_object().into_iter().flatten().map(|(k, _)| k.clone()));
+                edges.push(json!({"edge": "Relationship", "from": e.from, "to": e.to, "data": e.data}).to_string());
             }
-            nodes.append(&mut r.nodes);
-            edges.append(&mut r.edges);
-            fill.append(&mut r.fill);
+            emitted.push((s, count, record.edges.len()));
         }
         // Refuse before the first write, so a source that cannot be finished leaves nothing behind.
         let largest = nodes.iter().chain(&edges).chain(&rest).chain(&current).map(|l| json!(l).to_string().len())
@@ -304,13 +283,17 @@ impl Store for OmniGraph {
         if largest + 1024 > self.request_bytes {
             return Err(PublishError::Failed(format!("nothing written: a record takes {largest} bytes, and one MCP request holds {}", self.request_bytes)))
         }
+        self.places("KnowledgeItem", "$k: KnowledgeItem { id: \"\" }", "$k", &names)?;
+        self.places("Relationship", "$a: KnowledgeItem { id: \"\" } $a $e:relationship $b", "$e", &edge_names)?;
+        self.places("NativeOutput", "$n: NativeOutput { source: \"\" }", "$n", &rest_names)?;
         self.load(&nodes, VECTOR_BYTES)?;
         self.load(&edges, 0)?;
         self.fill(&fill)?;
         self.load(&rest, 0)?;
+        for (s, count, edges) in &emitted { self.verify(s, count, *edges)?; }
         self.load(&current, VECTOR_BYTES)?;
-        for (s, native, values) in finish {
-            self.call("mutate", json!({"query": FINISH, "params": {"id": source_position(s), "native": native, "values": values}}))?;
+        for (id, native, values) in finish {
+            self.call("mutate", json!({"query": FINISH, "params": {"id": id, "native": native, "values": values}}))?;
         }
         for (s, count) in settle {
             for (from, to) in ranges(count, 2_000) {
@@ -318,5 +301,14 @@ impl Store for OmniGraph {
             }
         }
         Ok(())
+    }
+}
+
+/// The pieces of the source's parser output after the first one.
+fn rest_of_source(s: &Source, p: &Position, cut: &[&str], rest: &mut Vec<String>, names: &mut BTreeSet<String>) {
+    for (seq, piece) in cut.iter().enumerate().skip(1) {
+        let data = json!({"source": p.id, "authority": s.authority, "address": s.key, "version": s.version, "seq": seq, "kind": "values_json", "payload": piece});
+        names.extend(data.as_object().into_iter().flatten().map(|(k, _)| k.clone()));
+        rest.push(json!({"type": "NativeOutput", "id": format!("{}:values:{seq}", p.id), "data": data}).to_string());
     }
 }

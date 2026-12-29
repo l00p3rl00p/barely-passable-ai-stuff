@@ -70,11 +70,11 @@ Writing is touch 0: vectors the parser supplies are kept. Touch 1 is a separate,
 
 | | Ladybug | OmniGraph |
 |---|---|---|
-| Touch 0 | The parser's vector goes on a text group's KP only when that KP holds exactly the text the vector was made from, and `JITK_VECTOR_SPACE` is set | No vectors on KPs. The schema has `vector_model2vec_256`, but the writer does not fill it yet |
+| Touch 0 | The parser's vector goes on a text group's KP only when that KP holds exactly the text the vector was made from, and `JITK_VECTOR_SPACE` is set | The same record as Ladybug: the vector in `vector_model2vec_256`, its space in `x_ukc_record_json`. Without `JITK_VECTOR_SPACE`, a source with vectors is refused |
 | Touch 1 | Makes the missing word, n-gram and Model2Vec vectors | Not in this repository |
 | Also search words (`terms`) | no | written at touch 0 |
 
-An installed OmniGraph graph needs the `vector_model2vec_256` change from [schema.pg](../../../research/omnigraph/schema.pg) applied before anything can fill it.
+An installed OmniGraph graph needs the `vector_model2vec_256` change from [schema.pg](../../../research/omnigraph/schema.pg) applied first: until then the write is refused and names what is missing. A source stored before this is filled when it is given to the bundle again.
 
 **`JITK_VECTOR_SPACE` is on in the Ladybug block**, by owner decision. Vectors from different models must never be compared ([proximity](../../../methods/proximity.md)), so:
 

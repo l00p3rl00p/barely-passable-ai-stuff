@@ -57,8 +57,9 @@ An experiment, for the `schema.pg` and `queries/kp.gq` in the parent folder. Exe
 - One writer per branch at a time.
 - An interrupted run can leave positions of an unfinished file; running again completes it.
 - Removed files are not noticed.
-- No vectors are written. `../schema.pg` has an optional `vector_model2vec_256` column, but the writer
-  does not fill it yet. An installed graph needs that schema change applied first.
+- Supplied vectors are written with the record (2026-12-29). Before writing, a value the graph has no
+  place for is refused by name (`load` alone drops it and reports success); afterwards the stored values
+  are counted against the emitted ones. An installed graph needs `../schema.pg` applied first.
 
 ## Release 3 (2026-12-28): supersedes the command line and `OMNIGRAPH_*` settings above
 
@@ -67,3 +68,5 @@ The writer takes its server, login, graph, branch and request size from a storag
 ```sh
 jitk-omnigraph-writer STORAGE AUTHORITY FILE...
 ```
+
+2026-12-29: the `jitk-omnigraph-writer` program above is removed; write through `jitk-universal-extractor`.
