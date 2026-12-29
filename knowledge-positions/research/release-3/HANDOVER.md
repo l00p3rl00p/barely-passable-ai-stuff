@@ -82,6 +82,16 @@ is old. `research/omnigraph/graph.policy.yaml` is a different policy from the li
 
 ## Log
 
+- 2026-12-29, later:
+  - First Release 3 search on the Mac. The Mac link fix 1ec4e334 works: `ladybug-mcp` (run 52468702678) loads
+    word search and the vector index. On 236 KPs from two documents, the owner's order (vectors, others,
+    word search last) gave the expected KP 1st for one question; for the other, 2nd in vectors and 1st in
+    n-gram and word search. Calls and output: branch `wip-r3-mvp`, folder `release-3/ladybug/`.
+  - Not good: nearest to a stored vector put the expected KPs 34th and 11th; graph neighbours did not find
+    the expected KP. Resonance is not in Release 3 yet.
+  - A question becomes a vector by scanning it with the existing writer into a throwaway database.
+  - Search is one order of calls; the storage is only where the KPs live. Do not build one per storage.
+    The owner's own question on both live stores: `cmt-r3-08-02`.
 - 2026-12-29 07:15 UTC:
   - OmniGraph results (throwaway server, branch `wip-r3-methods`, `cmt-r3-10-m01` to `-m12`): word search
     puts the expected KP 1st twice; structure 2nd and 3rd after one requery; vector 3rd and 10th on
