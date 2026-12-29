@@ -71,6 +71,7 @@ The deadlines and byte limits are proposed experiment defaults, not measured opt
 | First counted work action in a cycle | Deliver first-action message once at the next supported model-visible boundary. |
 | Action count divisible by 5 | Deliver exaptation message once. |
 | Action count divisible by 10 | Deliver Economics of Action and Just-in-Time Execution messages once, coalesced with coincident exaptation. |
+| Existing host or workflow exposes an observable milestone pre-completion boundary | Deliver the same Just-in-Time Execution message before milestone acceptance where native model-visible delivery permits. Do not wait for the next tenth action or final Stop. Deduplicate by existing milestone completion-attempt identity and coalesce if already due at that boundary. Do not invent a milestone detector, new prompt, additional lookup or permission gate. When no reliable pre-completion boundary or delivery exists, report unsupported; preserve the existing cadence. |
 | Action count divisible by 20 | Attempt the two existing native JITK lookups once, attach returned evidence and checkpoint message. Synchronously complete or time-limit the lookup before returning from the pre-tool hook when supported; never intentionally deny otherwise-permitted work on account of missing knowledge. |
 | Approaching completed human turn divisible by 5 | Deliver broader discovery encouragement (same exaptation message) at normal Stop. |
 | Approaching completed human turn divisible by 10 | Deliver ten-turn reflection at normal Stop. Use available recent context, not another mandatory retrieval or transcript loading. |
@@ -79,11 +80,11 @@ The deadlines and byte limits are proposed experiment defaults, not measured opt
 | Normal completion of 25th human turn | Reset only the campaign counts and delivered-marker state after completing the turn. No new chat, no reset of knowledge, Resonance or source state. |
 | Interrupt/failure/close/expiry | Clean or expire only temporary hook state; no manufactured completed turn or knowledge operation. |
 
-For coincident actions, emit one combined packet in this fixed order: checkpoint message and knowledge, first action if due, exaptation, economics, execution. For coincident final reminders: exaptation, ten-turn reflection, final reflection; each distinct message at most once at the boundary. Preserve exact canonical wording; do not use a model to summarize or compose reminders.
+For coincident actions, emit one combined packet in this fixed order: checkpoint message and knowledge, first action if due, exaptation, economics, execution. For coincident final reminders: exaptation, ten-turn reflection, final reflection; each distinct message at most once at the boundary. If an existing milestone pre-completion event coincides with a scheduled Just-in-Time Execution reminder, deliver that message only once; no separate inference or additional JITK call is introduced by the milestone reminder. Preserve exact canonical wording; do not use a model to summarize or compose reminders.
 
 Send no new prompt merely because a short prompt has arrived. Do not use an LLM for eligibility, scheduling, retry, state, deduplication, error interpretation or packet construction. The campaign is configurable host behavior, not a universal SDF requirement or a new obligation to search on every action. The human can disable it without uninstalling JITK.
 
-## 4. Canonical Gentle Mentor messages — unchanged
+## 4. Canonical Gentle Mentor messages — approved wording
 
 **Session start**
 
@@ -109,7 +110,7 @@ Append bounded JITK knowledge packet.
 
 **Just-in-Time Execution (approved revision)**
 
-> Would you please reconsider the critical path to our intended outcome? Focus on the work necessary to achieve it. Please retain useful work already completed and avoid creating additional work simply because it might be beneficial. Just-in-Time Execution through critical path is defined in JITK. Please apply it where it can help us achieve our outcome.
+> Would you please reconsider the critical path to our intended outcome? Focus on the work necessary to achieve it and verify that it has been achieved. Please retain useful work already completed and avoid creating additional work simply because it might be beneficial. Just-in-Time Execution through critical path is defined in JITK. Please apply it where it can help us achieve our outcome.
 
 **Twentieth-action knowledge checkpoint**
 
@@ -204,6 +205,7 @@ Reuse the existing state file/lock and host event structure. No new service, per
 | ready | genuine new user prompt | set active user-turn ID and original prompt; reset turn_work_attempts only; retain cycle_work_attempts; attempt preload if length >200 |
 | working | unique in-scope PreToolUse | reserve one counted admission under existing lock; both cycle_work_attempts and turn_work_attempts increment once; select due messages/checkpoint by cycle_work_attempts |
 | working | duplicate event, transport poll, JITK MCP call, hook-generated continuation | no counter advance; no duplicate lookup |
+| working | observable existing milestone pre-completion event, with stable completion-attempt identity | deliver the existing Just-in-Time Execution reminder once at the supported pre-acceptance boundary; coalesce with any coincident action reminder, without incrementing work counters solely for the reminder or blocking work. If unsupported, record limitation. |
 | checkpoint active | native call terminates or deadline expires | record actual outcome even on failure; preserve earlier successful result; stage bounded context and fixed message; continue work; no denial/retry |
 | working | normal top-level Stop and eligible, continuation not already requested | configure exactly one continuation and send coalesced reminders; mark flag before returning |
 | working or reflected | terminal normal Stop with no further continuation | increment completed human turn once; clear active per-turn state; reset cycle at 25 |
@@ -261,6 +263,7 @@ Reuse Version 2's JITK SDF and independent red-team evidence. Review the exact m
 | Case | Expected deterministic observable |
 |---|---|
 | Same approved configuration and same normalized event sequence | Same due reminders, invocations, counters and state transitions (native retrieval content may change with corpus/currency) |
+| Milestone pre-completion at cycle actions 4, 9, 10, 19, 20 or 23; repeated callback; unsupported boundary | Same Just-in-Time Execution message at each available pre-completion boundary, once when a tenth-action reminder coincides, no duplicate for repeated callback, no invented event or claim of delivery when unsupported. Verify actual model-visible delivery before acceptance, and that existing required verification remains part of the critical path; no new acceptance gate is introduced by the reminder. |
 | Prompt 199/200/201 characters | 0/0/1 automatic MCP invocation; qualifying prompt unchanged |
 | 1, 5, 10, 19, 20, 21 distinct work admissions | First / exaptation / combined messages / none / two actual MCP attempts and combined reminder / none |
 | JITK calls, duplicate and parallel callbacks | No counter inflation, one owner per checkpoint, no duplicate dispatch |
@@ -289,6 +292,8 @@ A — normal intelligence; B — automatic JITK; C — full deterministic campai
 No fabricated performance numbers. No automatic knowledge reinforcement for every hit. Preserve useful new findings through the existing authorized lifecycle only.
 
 ## 10. Disposition and change record
+
+**Approved milestone adjustment (December 29, 2026):** Modify only one sentence of the existing Just-in-Time Execution message to include verification of achievement. Reuse that same message at already-observable milestone pre-completion boundaries; retain the original ten-action cadence and all other approved prompts. This addresses the reported failure to apply known verification requirements. Earlier Monte Carlo receipts apply to the prior plan revision, not the added milestone transition; verify the new case independently.
 
 - Replace Version 2's discretionary “substantial turn” with observable predicates, explicit coalescing, stable counters, fixed packet/deadline limits and one-shot completion.
 - Replace retry, permission denial, user override and recovery workflow with one native attempt, truthful failure context, human notification and continuation. The agent is not responsible for repairing an optional support capability.
