@@ -141,7 +141,7 @@ def _():
 @check("10b: brew install and reinstall of ladybug leave the program and its behaviour unchanged")
 def _():
     if not MAC:
-        return "SKIP"  # Homebrew install and reinstall: macOS only
+        return "SKIP: Homebrew install and reinstall run on macOS only"
     before = hashlib.sha256(pathlib.Path(EXTRACTOR).read_bytes()).hexdigest()
     names = universal_round_trip("before")
     for verb in ("install", "reinstall"):
@@ -151,7 +151,7 @@ def _():
     print(subprocess.check_output(["brew", "list", "--versions", "ladybug"], text=True))
 
 
-@check("10b server: the Ladybug server itself still scans and answers after the reinstall")
+@check("10b server: the Ladybug server itself scans and answers" + (" after the reinstall" if MAC else " (no reinstall here)"))
 def _():
     owner = Owner(SERVER).start()
     try:
@@ -340,5 +340,8 @@ def _():
 
 print("\n=== SUMMARY")
 for name, result in RESULTS:
-    print(f"{result[:4]}  {name}" + (f"  [{result}]" if result.startswith("FAIL") else ""))
-raise SystemExit(any(result.startswith("FAIL") for _, result in RESULTS))
+    print(f"{result[:4]}  {name}" + ("" if result == "PASS" else f"  [{result}]"))
+failed, skipped = (sum(result.startswith(kind) for _, result in RESULTS) for kind in ("FAIL", "SKIP"))
+passed = len(RESULTS) - failed - skipped
+print(f"{len(RESULTS)} checks: {passed} passed, {failed} failed, {skipped} skipped")
+raise SystemExit(failed > 0 or passed == 0)

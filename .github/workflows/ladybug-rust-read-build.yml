@@ -6,7 +6,7 @@ permissions:
 jobs:
   build:
     runs-on: macos-15
-    timeout-minutes: 75 # the bundle's parsers compile here; the first run has no cache
+    timeout-minutes: 90 # the bundle's parsers compile here; the first run has no cache
     env:
       CARGO_INCREMENTAL: '1'
       # Optimised build, without link-time optimisation: it only lengthens the build.
@@ -18,6 +18,8 @@ jobs:
         working-directory: knowledge-positions/research/ladybug/runtime
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # the installer step installs an exact commit of the branch
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
         with:
@@ -117,6 +119,20 @@ jobs:
           name: ladybug-mcp-macos-arm64
           path: knowledge-positions/languages/rust/ladybug-mcp/target/release/ladybug-mcp
           if-no-files-found: error
+      # The Mac is the deliverable: the binary uploaded above is run, not only built.
+      - name: Check the ladybug-mcp Mac binary
+        working-directory: knowledge-positions/languages/rust/ladybug-mcp
+        run: python3 tests/check.py target/release/ladybug-mcp
+      # Last, and here rather than in its own job: it needs the Mac binary, and no job waits for another.
+      - name: Upgrade a running LaunchAgent with the installer (local mode), then scan Rust
+        working-directory: ${{ github.workspace }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          JITK_LADYBUG_BUFFER_MB: '1500'
+          CARGO_PROFILE_DEV_DEBUG: '0'
+        run: |
+          set -euo pipefail
+          python3 knowledge-positions/research/ladybug/runtime/tests/ci/install_e2e.py "$PWD/knowledge-positions/research/ladybug/runtime/target/release/jitk-ladybug" "$PWD" "$GITHUB_REF_NAME" "$GITHUB_SHA"
 
   ladybug-mcp:
     runs-on: ubuntu-latest
@@ -144,6 +160,7 @@ jobs:
     timeout-minutes: 60
     env:
       CARGO_TARGET_DIR: ${{ github.workspace }}/target-proofs
+      CARGO_PROFILE_DEV_DEBUG: '0' # keeps the cache small enough to be kept
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
@@ -179,43 +196,16 @@ jobs:
           export OMNIGRAPH
           venv/bin/python knowledge-positions/research/ladybug/runtime/tests/ci/proofs.py
 
-  # Upgrades a LaunchAgent with the Mac binary, so it needs `build` and a Mac.
-  installer:
-    needs: build
-    runs-on: macos-15
-    timeout-minutes: 75
-    env:
-      CARGO_INCREMENTAL: '1'
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-      - uses: dtolnay/rust-toolchain@stable
-      - uses: Swatinem/rust-cache@v2
-        with:
-          workspaces: knowledge-positions/research/ladybug/runtime
-          cache-on-failure: true
-      - uses: actions/download-artifact@v4
-        with:
-          name: jitk-ladybug-macos-arm64
-          path: built
-      - name: Upgrade a running LaunchAgent with the installer (local mode), then scan Rust
-        env:
-          GH_TOKEN: ${{ github.token }}
-          JITK_LADYBUG_BUFFER_MB: '1500'
-        run: |
-          set -euo pipefail
-          brew list --versions openssl@3 || brew install openssl@3
-          chmod 755 built/jitk-ladybug
-          python3 knowledge-positions/research/ladybug/runtime/tests/ci/install_e2e.py "$PWD/built/jitk-ladybug" "$PWD" "$GITHUB_REF_NAME" "$GITHUB_SHA"
-
   tests:
     runs-on: ubuntu-latest
     timeout-minutes: 90
     env:
       CARGO_TARGET_DIR: ${{ github.workspace }}/target-tests
+      CARGO_PROFILE_DEV_DEBUG: '0' # keeps the cache small enough to be kept
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # the SDF revision test reads the history; a shallow clone only shows HEAD
       - uses: dtolnay/rust-toolchain@stable
         with:
           components: clippy
@@ -229,7 +219,10 @@ jobs:
         working-directory: knowledge-positions/languages/rust/universal-extractor
         run: |
           set -euo pipefail
-          if cargo tree --locked -e all | grep -E '(^| )lbug( |$)'; then echo "the universal program depends on lbug" >&2; exit 1; fi
+          tree="$(cargo tree --locked -e all)"
+          test -n "$tree"
+          echo "searching $(wc -l <<<"$tree") lines of the dependency tree for lbug"
+          if grep -E '(^| )lbug( |$)' <<<"$tree"; then echo "the universal program depends on lbug" >&2; exit 1; fi
           cargo test --locked
           # Path dependencies are not workspace members: each is tested by its own manifest.
           cargo test --manifest-path ../storages/Cargo.toml

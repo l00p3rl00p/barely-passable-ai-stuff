@@ -185,4 +185,6 @@ stop(server)
 print("\n=== SUMMARY")
 for name, result in RESULTS:
     print(result[:4], name, "" if result == "PASS" else result)
-raise SystemExit(any(r != "PASS" for _, r in RESULTS))
+passed = sum(r == "PASS" for _, r in RESULTS)
+print(f"{len(RESULTS)} checks: {passed} passed, {len(RESULTS) - passed} failed")
+raise SystemExit(not RESULTS or passed != len(RESULTS))
