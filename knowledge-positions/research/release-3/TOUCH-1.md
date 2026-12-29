@@ -35,3 +35,22 @@ live `main`. `lc` = `core/lifecycle.md`, `cr` = `contracts/common-record.md`.
 | Refresh of an outdated vector or term | lc:96, lc:110 | None outdated yet. Refresh spends no touch and is not first-time Touch 1 |
 | Index, compact, clean up | lc:104 | OmniGraph 0.18.1 has these as operator commands, not in its MCP |
 | Retire what is gone | lc:160 | Exists: `retire` in the storage list |
+
+## Where it stopped (2026-12-29, halted by the owner)
+
+**Done:** this table; the two owner rules in `HANDOVER.md`. **No live knowledge row written. No OmniGraph branch or test row created.**
+
+**Half done, UNPROVEN, on `wip-r3-touch1`** (never run):
+
+- `languages/rust/knowledge-writer/touch1.rs`: Touch 1 as records in, changed values out, no store. Passes `cargo check --no-default-features`; no clippy result.
+- `languages/rust/universal-extractor/src/main.rs`: command `touch1 RECORDS [SOURCE...]`. Does not compile: line 68 formats a `sha2` 0.11 digest with `{:x}`.
+- `.github/workflows/touch1.yml`: Linux clippy and Mac build.
+- `research/release-3/touch1-scratch/`: read-only live helpers and `slice.py` (real rows from two sources; the rows themselves are not committed, the repository is public).
+
+**Next, in order:**
+
+1. Fix line 68 (`.iter().map(|b| format!("{b:02x}")).collect::<String>()`), push, take the Mac binary from the `touch1` workflow.
+2. Run it on records from `slice.py` with their originals; apply the changes to the file; run again (must report 0); then one blanked row, one old-rule row, one current row (only the first two written).
+3. Part 2 (changes into a store) is on hold until `agent:r3-writerlib` reports on an existing library. Then block grouping, then links with the missing whole-source positions.
+
+**Facts for the next worker (read from live, 2026-12-29):** `repo:quatrus` 75,989 rows and `export:jitk-omnigraph-source` 20,526, no vectors; 278 at touch 0. A read answer holds 96 KiB, a request 64 KiB. Originals: 464 of 509 byte-identical.
