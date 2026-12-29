@@ -19,35 +19,17 @@ pub const VERSION: &str = env!("JITK_RELEASE");
 fn surface() -> &'static J {
     static S: OnceLock<J> = OnceLock::new();
     S.get_or_init(|| {
-        let mut surface: J = serde_json::from_str(include_str!("../contract/surface.json")).expect("surface contract");
-        let scope = surface["tools"]["resonance_activate_ladybug"]["input_schema"]["properties"]["scope"].clone();
-        for (method, operation) in crate::resonance::CAPABILITIES {
-            let name = format!("{operation}_ladybug");
-            let mut properties = json!({"capability":{"const":format!("jitk.resonance.{method}")},
-                "scope":scope.clone(),"question":{"type":"string","minLength":1},
-                "ids":{"type":"array","items":{"type":"string","minLength":1},"uniqueItems":true},
-                "limit":{"type":"integer","minimum":1,"maximum":200}});
-            if *method == "tversky" {
-                for key in ["alpha","beta","bias"] { properties[key]=json!({"type":"number","minimum":0,"maximum":1}); }
-            }
-            surface["tools"][&name]=json!({"description":format!("Execute the actual {method} library capability against scoped knowledge and recorded experience. Read only."),
-                "input_schema":{"type":"object","properties":properties,"required":["scope","question","capability"],"additionalProperties":false},
-                "annotations":{"read_only_hint":true,"destructive_hint":false,"idempotent_hint":true,"open_world_hint":false}});
-            for list in ["plain_tools","workspace_tools"] { surface[list].as_array_mut().expect("tool list").push(json!(name)); }
-        }
+        let surface: J = serde_json::from_str(include_str!("../contract/surface.json")).expect("surface contract");
         surface
     })
 }
 
 /// Operations implemented in this runtime. Anything else in the surface answers
 /// `unsupported` and is advertised as unsupported — never as available.
-pub const IMPLEMENTED: &[&str] = &["capabilities", "list_projects", "native_list_sources", "status", "get", "neighbors", "search", "answer", "native_working_set", "resolve",
-    "verify", "maintain", "scan", "enrich_deterministic", "native_list_databases", "native_create_database", "export_sources",
-    "native_guide", "native_skill", "native_observation", "native_retrieval_feedback", "resonance_activate", "resonance_reinforce",
-    "resonance_overlap", "resonance_tversky", "resonance_jaccard", "resonance_lucid_core",
-    "rescan", "enrich", "native_register_database", "reset_knowledge", "reset_enrichment", "reset_all", "resonance_reset", "native_delete_database"];
-/// Search methods implemented over admitted values.
-pub const METHODS: &[&str] = crate::search::METHODS;
+pub const IMPLEMENTED: &[&str] = &["capabilities", "list_projects", "native_list_sources", "status", "get", "resolve",
+    "scan", "enrich_deterministic", "native_list_databases", "native_create_database", "export_sources",
+    "native_guide", "native_skill", "native_observation", "rescan", "enrich", "native_register_database",
+    "reset_knowledge", "reset_enrichment", "reset_all", "native_delete_database"];
 
 /// The 26 canonical operations and their class (contracts/mcp-operations.md "Canonical calls"):
 /// R required, C conditional on an advertised capability, A privileged adapter/administrative.
@@ -59,10 +41,9 @@ pub const CANONICAL: &[(&str, &str)] = &[("capabilities", "R"), ("list_projects"
     ("resonance_activate", "C"), ("resonance_reinforce", "C"), ("resonance_reset", "C")];
 
 /// Operations with effects; a `request_id` on these is a stable retry key (mcp-operations.md:13).
-/// maintain is a mutation only with apply:true.
-const MUTATIONS: &[&str] = &["scan", "rescan", "enrich_deterministic", "enrich", "maintain", "resonance_reinforce",
+const MUTATIONS: &[&str] = &["scan", "rescan", "enrich_deterministic", "enrich",
     "native_create_database", "native_delete_database",
-    "reset_knowledge", "reset_enrichment", "reset_all", "resonance_reset"];
+    "reset_knowledge", "reset_enrichment", "reset_all"];
 
 const UNSCOPED: &[&str] = &["capabilities", "list_projects", "native_skill", "native_guide", "native_list_databases", "native_create_database", "native_delete_database", "native_register_database"];
 
@@ -99,21 +80,6 @@ pub fn identity() -> J {
         "conformance": {"status": "in_progress", "evidence": "see runtime/README.md; Phase 1 not established"}})
 }
 
-/// A web source is stored under a derived key, while callers know its address: `source_prefix` takes
-/// either. An address that is not held is refused, because an empty result would look like an answer.
-fn source_prefix(db: &Db, a: &J) -> Result<J, Fault> {
-    let mut a = a.clone();
-    for at in ["/options/source_prefix", "/question/options/source_prefix", "/filters/source_prefix"] {
-        let Some(v) = a.pointer_mut(at) else { continue };
-        let Some(url) = v.as_str().filter(|x| x.contains("://")).map(str::to_string) else { continue };
-        let key = crate::text::remote_key(&url);
-        let held = match &key { Some(k) => db.config(&format!("remote:{k}")).map_err(|e| ops::fault("native_error", e))?.is_some(), None => false };
-        if !held { return Err(ops::fault("invalid_input", format!("source_prefix: no source is held under {url}. Give the complete address as native_list_sources_ladybug shows it, or a source key prefix"))) }
-        *v = json!(key);
-    }
-    Ok(a)
-}
-
 impl Server {
     fn tool_names(&self) -> Vec<String> {
         let key = if self.workspace { "workspace_tools" } else { "plain_tools" };
@@ -128,40 +94,15 @@ impl Server {
             let t = &tools[n.as_str()];
             let mut o = Map::new();
             let op = n.trim_end_matches("_ladybug");
-            let mut input = t["input_schema"].clone();
+            let input = t["input_schema"].clone();
             let mut description = t["description"].as_str().unwrap_or("").to_string();
-            if op == "search" {
-                if workspace {
-                    let single = input["properties"]["scope"].clone();
-                    input["properties"]["scope"] = json!({"oneOf":[single,
-                        {"type":"object","properties":{"projects":{"type":"array","items":{"type":"string","minLength":1},"minItems":1,"uniqueItems":true}},"required":["projects"],"additionalProperties":false},
-                        {"type":"object","properties":{"all":{"const":true}},"required":["all"],"additionalProperties":false}
-                    ]});
-                }
-                // Callable schema offers exactly the implemented methods (agrees with capabilities).
-                input["properties"]["method"]["enum"] = json!(METHODS);
-                input["properties"]["options"]["properties"]["methods"]["items"]["enum"] = json!(METHODS.iter().filter(|m| **m != "hybrid").collect::<Vec<_>>());
-                description = format!("Discover canonical KPs from admitted knowledge. Methods: {}. Hybrid collects selected methods in first-seen order (default {}). ranked searches verified original passages. Ranked and fused retrieval page with pagination.next_cursor passed back as options.cursor (same query, scope and options). Default 50, max 200 KPs. Always ask for at least the top five and expect the answer within the top five, not necessarily first; if it is not there, that is a miss: requery. Do not reorder results toward an answer you presume. Results are leads with recorded identities; resolve an ID to verify its original.", METHODS.join(", "), crate::search::DEFAULT_HYBRID.join(", "));
-                if workspace { description.push_str(" Workspace search also accepts scope.projects (selected domains) or scope.all:true (all managed domains). Returns native receipts per domain, with independent pagination and coverage."); }
-            } else if !IMPLEMENTED.contains(&op) {
+            if !IMPLEMENTED.contains(&op) {
                 description = format!("[Unsupported in this Rust runtime release; capabilities_ladybug reports availability] {description}");
             }
             o.insert("name".into(), json!(n));
             o.insert("description".into(), json!(description));
             o.insert("inputSchema".into(), input);
-            let mut output = t["output_schema"].clone();
-            if op == "search" {
-                // A search over several domains echoes its selection and answers with one receipt per domain
-                // (search_domains); a refusal of one echoes it too.
-                output["properties"]["scope"]["anyOf"].as_array_mut().expect("search scope schema").extend([
-                    json!({"type":"object","properties":{"projects":{"type":"array","items":{"type":"string"}}},"required":["projects"],"additionalProperties":false}),
-                    json!({"type":"object","properties":{"all":{"const":true}},"required":["all"],"additionalProperties":false})]);
-                for rule in output["allOf"].as_array_mut().expect("search result rule") {
-                    rule["then"]["properties"]["data"] = json!({"anyOf":[
-                        {"properties":{"results":{"type":"array"}},"required":["results"]},
-                        {"properties":{"domains":{"type":"array"}},"required":["domains"]}]});
-                }
-            }
+            let output = t["output_schema"].clone();
             if !output.is_null() { o.insert("outputSchema".into(), output); }
             if let Some(a) = t["annotations"].as_object() {
                 // The captured surface records annotations with snake_case keys (read_only_hint ...).
@@ -233,8 +174,7 @@ impl Server {
             }));
         }
         // SDF-NATIVE-01 / MCP-06: discovered from the running engine (native_inventory.rs).
-        let algos = &surface()["tools"]["neighbors_ladybug"]["input_schema"]["properties"]["filters"]["properties"]["algorithm"]["enum"];
-        let (native_inventory, algorithms) = crate::native_inventory::inventory(db, &json!(METHODS), algos);
+        let (native_inventory, algorithms) = crate::native_inventory::inventory(db, &json!([]), &json!([]));
         // serde_json 1.0.157 no longer accepts a statement block as an object value inside
         // json!; prepare the same capability identity before entering the macro.
         let mut capability_identity = identity();
@@ -252,27 +192,10 @@ impl Server {
             "cancellation": {"method": "MCP notifications/cancelled for the running request, on a direct stdio connection",
                 "effect": "a running read is interrupted; a write finishes its current transaction and nothing further starts; committed work stays",
                 "outcome": "a mutation sent with a request_id records completed and unfinished scope; repeat it to read the record",
-                "unavailable": "the shared HTTP owner and its proxies, and maintenance jobs after their operation_id is returned: disconnecting does not stop them"},
-            "methods": METHODS,
-            // answer: every supported question kind, named (mcp-operations.md:55-63; spec §3.6).
-            "answer_kinds": {"supported": ops::ANSWER_KINDS,
-                "count_methods": ["exact", "lexical", "structural"],
-                "list_methods": "any advertised search method",
-                "neighbors": "same filters as neighbors_ladybug; a bounded page is partial and names its cursor"},
-            "method_guidance": {
-                "exact": "Identity, exact source key or recorded name; admitted values only.",
-                "structural": "Recorded source/unit location structure; admitted values only.",
-                "lexical": "Literal recorded values (names, lexical text, ingest-mode native text); reference-only text not indexed.",
-                "vector": "Legacy lexical-hash proximity over recorded profiles; a lead, not evidence.",
-                "ngram_vector": "Signed n-gram proximity over current-binding recorded profiles; a lead, not evidence.",
-                "hybrid": format!("Ordered native contributions from selected methods (default {}). Ranked original reads only when explicitly selected.", crate::search::DEFAULT_HYBRID.join(", ")),
-                "ranked": "Reads and verifies originals at query time; pages with options.cursor."},
-            "ranked_continuation": {"cursor": "pagination.next_cursor, passed back as options.cursor with the same query, scope and options",
-                "default_rows": crate::ranked::DEFAULT_ROWS, "page_rows": crate::ranked::PAGE_ROWS, "ttl_seconds": crate::ranked::TTL_SECONDS},
-            "retrieval_boundary": "get, neighbors, answer and every search method except ranked read admitted knowledge only; ranked search and resolve read and verify originals",
+                "unavailable": "the shared HTTP owner and its proxies: disconnecting does not stop them"},
             "profiles": [{"space": crate::text::LEXICAL_SPACE, "dimensions": 512, "method": "vector", "available": true},
                          {"space": crate::text::NGRAM_SPACE, "dimensions": 512, "method": "ngram_vector", "available": true},
-                         {"space": crate::similarity::semantic_space(), "dimensions": 256, "method": "semantic_vector", "available": crate::similarity::semantic_space().is_some()}],
+                         {"space": jitk_universal_extractor::semantic::semantic_space(), "dimensions": 256, "method": "semantic_vector", "available": jitk_universal_extractor::semantic::semantic_space().is_some()}],
             "vector_metrics": ["cosine", "distance", "dot_product", "inner_product"],
         })))
     }
@@ -327,7 +250,6 @@ impl Server {
         // Name the whole valid set where a bare enum/oneOf message would hide it (M7, R2).
         let explain = |e: &jsonschema::ValidationError| -> String {
             let p = e.instance_path().to_string();
-            if name == "search_ladybug" && p == "/method" { return format!("/method: {} is not an advertised method; use one of: {}", e.instance(), METHODS.join(", ")) }
             if name == "answer_ladybug" && p.starts_with("/question") {
                 return format!("{}: {e}. question is an object: {{kind:\"count\"|\"list\", query, method}} or {{kind:\"get\"|\"resolve\", id}} or {{kind:\"neighbors\", id, filters?}}", at(e))
             }
@@ -351,50 +273,12 @@ impl Server {
             choices.join(", "), if self.workspace { " (native_list_databases_ladybug lists them with availability)" } else { "" }))
     }
 
-    /// tools/call -> structured envelope. A mutation carrying `request_id` goes through the request
-    /// registry first (mcp-operations.md:13 "repeated acknowledged requests must not duplicate
-    /// effects"; personas.md:51 "a conflicting operation ID is rejected").
-    /// Explicit workspace-wide retrieval; each domain retains its native receipt and cursor.
-    fn search_domains(&self, a: &J) -> J {
-        let scope = a["scope"].clone();
-        let fail = |message: &str| self.envelope(None, "search", scope.clone(), "failed", json!({}), json!([{"code":"invalid_scope","message":message}]));
-        if !self.workspace { return fail("Multi-domain search requires an authorized workspace"); }
-        if let Err(f) = self.validate("search_ladybug", a) { return self.envelope(None, "search", scope.clone(), f.outcome, json!({}), json!([{"code":f.code,"message":f.message}])); }
-        if a["options"]["cursor"].is_string() { return fail("Continue each domain separately using its native cursor"); }
-        let mut projects = std::collections::BTreeSet::new();
-        if scope["all"].as_bool() == Some(true) {
-            match self.ws.list() {
-                Ok((_, d)) => {
-                    for row in d["receipt"]["databases"].as_array().into_iter().flatten() {
-                        if let Some(p) = row["authority"].as_str().or_else(|| row["name"].as_str()) { projects.insert(p.to_string()); }
-                    }
-                }
-                Err(f) => return self.envelope(None, "search", scope.clone(), f.outcome, json!({}), json!([{"code":f.code,"message":f.message}])),
-            }
-        } else if let Some(ps) = scope["projects"].as_array() {
-            for p in ps.iter().filter_map(J::as_str) { projects.insert(p.to_string()); }
-        }
-        if projects.is_empty() { return fail("No domains selected"); }
-        let mut domains = Vec::new();
-        for project in projects {
-            let mut args = a.clone();
-            args["scope"] = json!({"project":project});
-            let receipt = self.call("search_ladybug", &args);
-            domains.push(receipt);
-        }
-        let complete = domains.iter().all(|d| d["outcome"] == "completed" || d["outcome"] == "no_op");
-        let any = domains.iter().any(|d| d["outcome"] == "completed" || d["outcome"] == "no_op" || d["outcome"] == "partial");
-        self.envelope(None, "search", scope, if complete {"completed"} else if any {"partial"} else {"failed"},
-            json!({"domains":domains,"coverage":{"complete":complete},"limit_basis":"per domain","ranking_basis":"native per-domain ranking"}), json!([]))
-    }
-
     pub fn call(&self, name: &str, a: &J) -> J {
-        if name == "search_ladybug" && (a["scope"].get("projects").is_some() || a["scope"].get("all").is_some()) { return self.search_domains(a); }
         let op = name.strip_suffix("_ladybug").unwrap_or(name);
         if let Some(env) = self.via_owner(name, op, a) { return env }
         // Explicit selections are resolved before any wait (request registry, writer) and compared after.
         let intended = if matches!(op, "scan" | "rescan") && a["sources"].is_array() { self.route(op, a).ok().map(|db| crate::admit::selected_targets(&db, a)) } else { None };
-        let mutation = MUTATIONS.contains(&op) && (op != "maintain" || a["apply"] == json!(true));
+        let mutation = MUTATIONS.contains(&op);
         match (mutation, a.get("request_id").and_then(J::as_str)) {
             (true, Some(rq)) => {
                 let _g = REGISTRY.lock().unwrap_or_else(|e| e.into_inner());
@@ -503,7 +387,6 @@ impl Server {
                     json!([{"code":"unknown_outcome","message":"A durable request intent exists without a terminal receipt; reconcile before retrying."}])))
             }
             Ok(Some(prev)) => {
-                if op == "maintain" && !matches!(prev["result"]["outcome"].as_str(),Some("completed"|"no_op"|"partial")) {return Some(prev["result"].clone())}
                 // Same request again: report the recorded result; nothing is applied twice.
                 let mut env = prev["result"].clone();
                 env["outcome"] = json!("no_op");
@@ -526,7 +409,7 @@ impl Server {
     }
     /// Record acknowledged effects; maintenance also records terminal failures.
     fn registry_record(&self, op: &str, target: &Db, a: &J, rq: &str, env: J) -> J {
-        if op == "maintain" || matches!(env["outcome"].as_str(), Some("completed" | "no_op" | "partial")) {
+        if matches!(env["outcome"].as_str(), Some("completed" | "no_op" | "partial")) {
             let rec=json!({"digest":Self::registry_digest(op,target,a),"operation":op,"database":target.name(),"scope":a["scope"],"state":"terminal","result":env});
             if let Err(e)=self.registry_write(rq,&rec){
                 let mut env=env;
@@ -601,7 +484,7 @@ Choose \"export first\" to delete nothing now and save the source list first. Ch
         let scope = a.get("scope").cloned().unwrap_or(J::Null);
         let mut used: Option<std::sync::Arc<Db>> = None;
         // One native write transaction at a time: mutations and the touch-1 worker share one lock.
-        let writing = MUTATIONS.contains(&op) && (op != "maintain" || a["apply"] == json!(true));
+        let writing = MUTATIONS.contains(&op);
         let writer = if writing { Some(crate::touch1::writer()) } else { None };
         let result: Done = (|| {
             if !known {
@@ -617,8 +500,6 @@ Choose \"export first\" to delete nothing now and save the source list first. Ch
             let db = self.route(op, a).map_err(|f| if f.code == "invalid_scope" { self.scope_fault(f.message.trim_end_matches('.').to_string()) } else { f })?;
             used = Some(db.clone());
             let db = &*db;
-            let held;
-            let a = if matches!(op, "search" | "answer" | "native_working_set") { held = source_prefix(db, a)?; &held } else { a };
             if intended.as_ref().is_some_and(|before| *before != crate::admit::selected_targets(db, a)) {
                 return Err(ops::fault("source_changed", "Explicit source identity changed while queued; retry using the intended exact source; nothing changed"))
             }
@@ -633,50 +514,26 @@ Choose \"export first\" to delete nothing now and save the source list first. Ch
                 "capabilities" => self.capabilities(db),
                 "list_projects" => ops::list_projects(db),
                 "native_list_sources" => ops::list_sources(db),
-                // Contract default is the fresh audit (surface.json status_ladybug); mode:summary gives
-                // native counts. Operations finish synchronously; an operation_id is the request_id of a
-                // mutation whose result was recorded, looked up here without running anything.
-                "status" if a.get("operation_id").is_some_and(|x| !x.is_null()) => self.operation_status(db, a["operation_id"].as_str().unwrap_or("")),
-                "status" if a["mode"] != "summary" => crate::maintain::audit(db, &a["scope"]).map(|r| ("completed", json!({
-                    "identity": identity(),
-                    "status": {"mode": "audit", "service": "available", "health": r["health"], "findings": r["findings"], "coverage": r["coverage"]}}))),
-                "status" => ops::status(db, a).map(|(o, mut d)| { d["identity"] = identity(); d["retrieval_metrics"] = crate::tools::metrics_snapshot(); (o, d) }),
-                "verify" => crate::maintain::verify(db, a),
-                // apply:true writes through the owner's writable Db (opened read-write by mcp/shared-service).
-                // mcp-operations.md:49 "Maintenance apply requires explicit authorization." The grant is
-                // the operator's, not the caller's: an owner started in workspace mode (JITK_MCP_WORKSPACE=1,
-                // the same grant that exposes scan/rescan/enrich_deterministic) may apply repairs.
-                // Audit (apply false/absent) is read-only and always available.
-                "maintain" if a["apply"] == json!(true) && !self.workspace => Err(ops::fault("unauthorized",
-                    "maintain apply:true requires operator authorization (owner started with JITK_MCP_WORKSPACE=1); audit with apply:false is available")),
-                "maintain" => crate::maintain::maintain(db, a),
+                // Native counts only: the audit was part of the removed maintenance layer.
+                "status" => ops::status(db, a).map(|(o, mut d)| { d["identity"] = identity(); (o, d) }),
                 "scan" => crate::admit::scan(db, a),
                 "enrich_deterministic" => crate::enrich::enrich_deterministic(db, a),
                 "get" => ops::get(db, a),
-                "neighbors" => ops::neighbors(db, a),
-                "search" => crate::search::search(db, a),
-                "native_working_set" => crate::graph::working_set(db, a),
                 "resolve" => crate::resolve::resolve(db, a),
-                "answer" => ops::answer(db, a),
                 // Source references only (contracts/public-operations.md export_sources).
                 "export_sources" => ops::export_sources(db),
                 "native_guide" => crate::tools::guide(db, a, &|o| IMPLEMENTED.contains(&o) && self.tool_names().iter().any(|n| n == &format!("{o}_ladybug")),
                     if self.workspace { self.ws.list().ok().map(|(_, d)| d["receipt"]["databases"].as_array().into_iter().flatten().filter_map(|r| r["name"].as_str().map(str::to_string)).collect()) } else { None }),
                 "native_skill" => crate::tools::native_skill(a),
                 "native_observation" => crate::tools::native_observation(db, a),
-                "native_retrieval_feedback" => crate::tools::feedback(db, a),
-                "resonance_activate" => crate::resonance::activate(db, a),
-                "resonance_overlap" | "resonance_tversky" | "resonance_jaccard" | "resonance_lucid_core" => crate::resonance::capability(db, op, a),
-                "resonance_reinforce" => crate::resonance::reinforce(db, a),
                 "rescan" => crate::tools::rescan(db, a),
                 // Destructive resets (mcp-operations.md:29-31, :49): confirm:true never replaces
-                // authorization; the grant is the operator's workspace mode, as for maintain apply.
-                "reset_knowledge" | "reset_enrichment" | "reset_all" | "resonance_reset" if !self.workspace => Err(ops::fault("unauthorized",
+                // authorization; the grant is the operator's workspace mode.
+                "reset_knowledge" | "reset_enrichment" | "reset_all" if !self.workspace => Err(ops::fault("unauthorized",
                     format!("{op} requires operator authorization (owner started with JITK_MCP_WORKSPACE=1); nothing changed"))),
                 "reset_knowledge" => crate::reset::reset_knowledge(db, a),
                 "reset_enrichment" => crate::reset::reset_enrichment(db, a),
                 "reset_all" => crate::reset::reset_all(db, a),
-                "resonance_reset" => crate::resonance::reset(db, a),
                 "enrich" => crate::tools::enrich(db, a),
                 "native_register_database" => { self.ws.refuse_copy(a["name"].as_str().unwrap_or(""))?; crate::tools::register_database(a) }
                 _ => Err(ops::unsupported(format!("{op} is not yet implemented in the Rust runtime"))),
@@ -701,11 +558,7 @@ Choose \"export first\" to delete nothing now and save the source list first. Ch
                         else if let Some(d) = data.as_object_mut() { d.insert("deterministic_enrichment".into(), t1); }
                     }
                 }
-                if op == "status" { if let (Some(db), Some(d)) = (used.as_ref(), data.as_object_mut()) { d.insert("deterministic_enrichment".into(), crate::touch1::status(db)); d.insert("scheduled_refresh".into(), crate::refresh::status()); } }
-                // Owner-local retrieval receipt for retrieval operations (crate::tools::observe).
-                if let Some(r) = used.as_ref().and_then(|u| crate::tools::observe(&u.authority, op, outcome, &data)) {
-                    if let Some(d) = data.as_object_mut() { d.insert("retrieval_receipt".into(), r); }
-                }
+                if op == "status" { if let (Some(db), Some(d)) = (used.as_ref(), data.as_object_mut()) { d.insert("deterministic_enrichment".into(), crate::touch1::status(db)); } }
                 // An uncertain write (an unacknowledged native commit) carries the contract's
                 // `unknown_outcome` error and no automatic retry (mcp-operations.md:13, :75).
                 let errors = if outcome == "unknown" {
@@ -796,23 +649,6 @@ impl ServerHandler for Mcp {
             }
             let data = diagnostics::control(&name, &args).map_err(|e| ErrorData::internal_error(e,None))?;
             return answer(server.envelope(None,name.trim_end_matches("_ladybug"),J::Null,"completed",data,json!([])));
-        }
-        // A fresh read-only maintenance audit must not hold the calling agent.
-        // The job is owner-local, scoped, bounded and never substitutes cached health.
-        if name == "status_ladybug" && args.get("operation_id").is_some_and(|v| !v.is_null()) {
-            if server.validate(&name, &args).is_err() { return answer(server.call(&name, &args)); }
-            let id = args["operation_id"].as_str().unwrap_or("");
-            if id.starts_with("maintain-") { return answer(audit_jobs::poll_maintenance(&server,&args,id)); }
-            if id.starts_with("status-audit-") {
-                return answer(audit_jobs::poll(&server, &args, id));
-            }
-        }
-        if name == "status_ladybug" && args["mode"] != "summary" && args.get("operation_id").is_none()
-            && server.validate(&name, &args).is_ok() {
-            return answer(audit_jobs::start(server, args));
-        }
-        if name == "maintain_ladybug" && args["apply"] == json!(true) && server.workspace && server.validate(&name,&args).is_ok() && server.route("maintain",&args).is_ok() {
-            return answer(audit_jobs::start_maintenance(server,args));
         }
         // Protocol 2026-07-28 (SEP-2322 MRTR): the approval prompt travels as an input_required
         // result and comes back with the client's retry; earlier protocols use elicitation/create.
@@ -1159,130 +995,6 @@ pub mod diagnostics {
     }
 }
 
-
-// Fresh read-only audits: bounded owner-local Tokio jobs. No mutation receipts are stored here.
-mod audit_jobs {
-    use super::{Server, J, json};
-    use std::{collections::HashMap, sync::{Arc, Mutex, OnceLock}, time::{Instant, Duration}};
-    struct Job { scope: J, request: J, operation: &'static str, created: Instant, started: Option<Instant>, result: Option<J>, finished: Option<Instant> }
-    fn jobs() -> &'static Mutex<HashMap<String, Job>> {
-        static JOBS: OnceLock<Mutex<HashMap<String, Job>>> = OnceLock::new();
-        JOBS.get_or_init(|| Mutex::new(HashMap::new()))
-    }
-    fn response(server: &Server, scope: J, id: &str, job: &Job) -> J {
-        if let Some(result) = &job.result { let mut result = result.clone(); result["operation_id"] = json!(id); return result }
-        let mut env = server.envelope(None, job.operation, scope, "running", json!({
-            "status": {"operation_id": id, "state": if job.started.is_some() {"running"} else {"queued"},
-                "health":"unknown", "elapsed_ms":job.created.elapsed().as_millis() as u64,
-                "queue_wait_ms":job.started.map(|t|t.duration_since(job.created).as_millis() as u64).unwrap_or_else(||job.created.elapsed().as_millis() as u64)},
-            "recovery":{"action":"poll_status","automatic_retry":false,"retry_after_ms":250}
-        }), json!([]));
-        env["operation_id"] = json!(id); env
-    }
-    pub(super) fn poll(server: &Server, args: &J, id: &str) -> J {
-        let mut all = jobs().lock().unwrap_or_else(|e|e.into_inner());
-        all.retain(|_,j|j.finished.is_none_or(|t|t.elapsed()<Duration::from_secs(900)));
-        if let Some(job) = all.get(id).filter(|j| j.scope == args["scope"]) {
-            return response(server, args["scope"].clone(), id, job)
-        }
-        server.envelope(None,"status",args["scope"].clone(),"unknown",json!({"recovery":{"automatic_retry":false}}),
-            json!([{"code":"unknown_operation","message":"Audit receipt unavailable or outside selected scope; start a new fresh read-only audit."}]))
-    }
-    fn audit_nonce() -> Result<String, std::io::Error> {
-        use std::io::Read;
-        let mut bytes=[0u8;16];
-        std::fs::File::open("/dev/urandom")?.read_exact(&mut bytes)?;
-        Ok(hex::encode(bytes))
-    }
-    pub(super) fn start(server: Arc<Server>, args: J) -> J {
-        let scope = args["scope"].clone();
-        let mut all = jobs().lock().unwrap_or_else(|e|e.into_inner());
-        all.retain(|_,j|j.finished.is_none_or(|t|t.elapsed()<Duration::from_secs(900)));
-        if all.len() >= 64 {
-            return server.envelope(None,"status",scope,"blocked",json!({}),json!([{"code":"database_busy","message":"Audit receipt capacity reached; poll existing audits."}]))
-        }
-        let nonce = match audit_nonce() {
-            Ok(n)=>n, Err(_)=>return server.envelope(None,"status",scope,"failed",json!({}),json!([{"code":"native_failure","message":"Could not allocate audit ID"}]))
-        };
-        let id = format!("status-audit-{nonce}");
-        let job = Job {scope:scope.clone(),request:args.clone(),operation:"status",created:Instant::now(),started:None,result:None,finished:None};
-        let accepted = response(&server,scope,&id,&job);
-        all.insert(id.clone(),job); drop(all);
-        tokio::spawn(async move {
-            let worker_id=id.clone();
-            let worker=server.clone();
-            let result=tokio::task::spawn_blocking(move || {
-                if let Some(j)=jobs().lock().unwrap_or_else(|e|e.into_inner()).get_mut(&worker_id) { j.started=Some(Instant::now()); }
-                tracing::debug!(operation_id=%worker_id,phase="audit_start");
-                worker.call("status_ladybug",&args)
-            }).await.unwrap_or_else(|e|server.envelope(None,"status",J::Null,"failed",json!({}),json!([{"code":"native_failure","message":format!("audit worker failed: {e}")}])));
-            if let Some(j)=jobs().lock().unwrap_or_else(|e|e.into_inner()).get_mut(&id) { j.result=Some(result); j.finished=Some(Instant::now()); }
-        });
-        accepted
-    }
-    // Request IDs are durable registry keys; operation IDs encode the request ID for polling
-    // after restart. Scope and full arguments are checked before any replay.
-    fn status_receipt(server:&Server,args:&J,id:&str,result:J)->J{
-        let outcome=result["outcome"].as_str().unwrap_or("unknown");
-        let state=if outcome=="running" {result["data"]["status"]["state"].as_str().unwrap_or("running")} else if outcome=="unknown" {"unknown"} else {"terminal"};
-        let mut env=server.envelope(None,"status",args["scope"].clone(),outcome,
-            json!({"identity":super::identity(),"status":{"operation_id":id,"state":state,"operation":"maintain","result_outcome":outcome,
-                "elapsed_ms":result["data"]["status"]["elapsed_ms"],"queue_wait_ms":result["data"]["status"]["queue_wait_ms"]},
-                "result":result,"recovery":{"automatic_retry":false,"action":if outcome=="running" {"poll_status"} else if outcome=="unknown" {"reconcile"} else {"inspect_receipt"}}}),
-            json!([]));
-        env["operation_id"]=json!(id);env
-    }
-    pub(super) fn poll_maintenance(server:&Server,args:&J,id:&str)->J{
-        if server.route("maintain",args).is_err(){
-            if let Some(env)=server.via_owner("status_ladybug","status",args){return env;}
-        }
-        let all=jobs().lock().unwrap_or_else(|e|e.into_inner());
-        if let Some(job)=all.get(id).filter(|j|j.scope==args["scope"]&&j.operation=="maintain"){
-            return status_receipt(server,args,id,response(server,args["scope"].clone(),id,job));
-        }
-        drop(all);
-        if let Some(rq)=id.strip_prefix("maintain-").and_then(|s|hex::decode(s).ok()).and_then(|v|String::from_utf8(v).ok()){
-            if let Ok(Some(rec))=server.ws.anchor().config(&format!("mcp_request:{rq}")){
-                if rec["operation"]=="maintain" && rec["scope"]==args["scope"] && server.route("maintain",args).is_ok(){
-                    if rec["state"]=="terminal" {
-                        let mut result=rec["result"].clone();result["operation_id"]=json!(id);return status_receipt(server,args,id,result);
-                    }
-                    let mut env=server.envelope(None,"maintain",args["scope"].clone(),"unknown",json!({"recovery":{"automatic_retry":false,"action":"reconcile"}}),json!([{"code":"unknown_outcome","message":"Maintenance intent exists without a terminal receipt; reconcile before retrying."}]));
-                    env["operation_id"]=json!(id);return status_receipt(server,args,id,env);
-                }
-            }
-        }
-        server.envelope(None,"status",args["scope"].clone(),"unknown",json!({"recovery":{"automatic_retry":false}}),json!([{"code":"unknown_operation","message":"Maintenance operation not found in the authorized scope."}]))
-    }
-    pub(super) fn start_maintenance(server:Arc<Server>,mut args:J)->J{
-        let scope=args["scope"].clone();
-        if args.get("request_id").is_none(){
-            match audit_nonce(){Ok(n)=>args["request_id"]=json!(format!("maintenance-{n}")),Err(e)=>return server.envelope(None,"maintain",scope,"failed",json!({}),json!([{"code":"native_failure","message":e.to_string()}]))}
-        }
-        let rq=args["request_id"].as_str().unwrap_or("");
-        let id=format!("maintain-{}",hex::encode(rq.as_bytes()));
-        let mut all=jobs().lock().unwrap_or_else(|e|e.into_inner());
-        all.retain(|_,j|j.finished.is_none_or(|t|t.elapsed()<Duration::from_secs(900)));
-        if let Some(j)=all.get(&id){
-            if j.request!=args{return server.envelope(None,"maintain",scope,"failed",json!({}),json!([{"code":"operation_conflict","message":"Request ID already used with different arguments"}]));}
-            return response(&server,scope,&id,j);
-        }
-        if all.len()>=64{return server.envelope(None,"maintain",scope,"blocked",json!({}),json!([{"code":"database_busy","message":"Operation queue capacity reached"}]));}
-        let job=Job{scope:scope.clone(),request:args.clone(),operation:"maintain",created:Instant::now(),started:None,result:None,finished:None};
-        let accepted=response(&server,scope.clone(),&id,&job);
-        all.insert(id.clone(),job);drop(all);
-        tokio::spawn(async move{
-            let worker_id=id.clone();let worker=server.clone();
-            let result=tokio::task::spawn_blocking(move||{
-                if let Some(j)=jobs().lock().unwrap_or_else(|e|e.into_inner()).get_mut(&worker_id){j.started=Some(Instant::now());}
-                worker.call("maintain_ladybug",&args)
-            }).await.unwrap_or_else(|e|server.envelope(None,"maintain",scope,"unknown",json!({"recovery":{"automatic_retry":false}}),json!([{"code":"unknown_outcome","message":format!("Maintenance worker failed: {e}")}])));
-            if let Some(j)=jobs().lock().unwrap_or_else(|e|e.into_inner()).get_mut(&id){j.result=Some(result);j.finished=Some(Instant::now());}
-        });
-        accepted
-    }
-
-}
 
 /** Transport identity without a persistent native database handle. */
 #[derive(Clone)]

@@ -81,8 +81,6 @@ fn corpus_read_back_and_repeat_admission() {
     for key in ["binary/blob.bin", "binary/pixel.png"] { std::fs::remove_file(t.root.join(key)).unwrap() }
 
     let first = t.snapshot();
-    let audit = crate::maintain::audit(&t.db, &json!({})).map_err(|f| f.message).unwrap();
-    assert_eq!(audit["health"]["status"], "healthy", "{}", audit["findings"]);
     for round in 0..3 {
         let (outcome, data) = t.scan();
         assert_eq!(outcome, "no_op", "round {round}: {data}");
@@ -113,13 +111,6 @@ fn changed_and_returning_versions_stay_clean() {
         let current_edges = t.n("MATCH (x:JItem)-[e:JEdge]->(y:JItem) WHERE x.active=true AND y.active=true RETURN count(e)");
         assert_eq!((active as usize, current_edges as usize), (items, items - 1), "step {step}");
         assert_eq!(t.n("MATCH (x:JItem)-[e:JEdge]->(y:JItem) WHERE x.active<>y.active RETURN count(e)"), 0);
-        for (word, expected) in [("Apple", body == a), ("Banana", body == b)] {
-            let (_, out) = crate::search::search(&t.db, &json!({"query": word, "method": "lexical",
-                "options": {"limit": 200, "verification": "candidate"}})).map_err(|f| f.message).unwrap();
-            let hits = out["results"].as_array().unwrap();
-            assert_eq!(!hits.is_empty(), expected, "step {step} {word}: {out}");
-            assert!(hits.iter().all(|h| h["source"]["version"] == version));
-        }
         // Returning to a version restores exactly the positions and relations it had.
         let totals = json!({"items": t.n("MATCH (n:JItem) RETURN count(n)"), "edges": t.n("MATCH ()-[e:JEdge]->() RETURN count(e)")});
         let epoch = t.snapshot()["relations"].clone();
@@ -382,79 +373,6 @@ fn accepted_knowledge_refusals_write_nothing() {
     t.close();
 }
 
-/// The hosted owner repairs derived access by itself (lifecycle.md:110), in the anchor and in an
-/// idle managed database, without advancing touch. Real release binary over throwaway databases.
-/// Run: JITK_RELEASE_BIN=target/release/jitk-ladybug cargo test --release -- --ignored refreshes
-#[test]
-#[ignore]
-fn the_owner_refreshes_by_itself() {
-    let bin = std::env::var("JITK_RELEASE_BIN").expect("JITK_RELEASE_BIN");
-    let t = store("refresh");
-    let home = t.dir.join("home");
-    std::fs::create_dir_all(home.join("databases/other")).unwrap();
-    let other = home.join("databases/other/other.lbdb");
-    {
-        let d = Database::new(&other, lbug::SystemConfig::default()).unwrap();
-        crate::schema::create(&Connection::new(&d).unwrap(), "other", t.root.to_str().unwrap()).unwrap();
-    }
-    t.put("a.md", b"# Alpha\n\nThe writer records identity.\n");
-    let defect = |db: &Db| {
-        assert_eq!(scan(db, &json!({})).map_err(|f| f.message).unwrap().0, "completed");
-        crate::enrich::enrich_deterministic(db, &json!({})).map_err(|f| f.message).unwrap();
-        db.q("MATCH (n:JItem) WHERE n.candidateInput IS NOT NULL SET n.candidateInput='pi2:stale'", vec![]).unwrap();
-    };
-    let stale = |db: &Db| db.q("MATCH (n:JItem) WHERE n.candidateInput='pi2:stale' RETURN count(n)", vec![]).unwrap()[0][0].as_i64().unwrap();
-    let touches = |db: &Db| db.q("MATCH (n:JItem) RETURN n.id,n.touch,n.logicalHash ORDER BY n.id", vec![]).unwrap();
-    let path = t.dir.join("db/w.lbdb");
-    defect(&t.db);
-    let second = Db::open(&other, false, false).unwrap();
-    defect(&second);
-    assert!(stale(&t.db) > 0 && stale(&second) > 0);
-    // A position still waiting for its first assessment, where no touch 1 worker will reach it.
-    t.put("b.md", b"# Beta\n\nThe reader verifies identity.\n");
-    assert_eq!(scan(&second, &json!({})).map_err(|f| f.message).unwrap().0, "completed");
-    let searchable = |db: &Db| db.q("MATCH (n:JItem) WHERE n.ngramVec IS NOT NULL RETURN count(n)", vec![]).unwrap()[0][0].as_i64().unwrap();
-    let had = searchable(&second);
-    assert!(had > 0);
-    let before = (touches(&t.db), touches(&second));
-    let Store { dir, db, .. } = t;
-    drop((db, second));
-    let port = std::net::TcpListener::bind("127.0.0.1:0").unwrap().local_addr().unwrap().port();
-    let log = dir.join("owner.log");
-    let mut owner = std::process::Command::new(bin).args(["shared-service", &port.to_string()])
-        .env("JITK_HOME", &home).env("JITK_DB", &path).env("JITK_MCP_WORKSPACE", "1").env("JITK_REFRESH_SECONDS", "2")
-        .stderr(std::fs::File::create(&log).unwrap()).spawn().unwrap();
-    std::thread::sleep(std::time::Duration::from_secs(12));
-    owner.kill().unwrap();
-    owner.wait().unwrap();
-    let said = std::fs::read_to_string(&log).unwrap();
-    for (file, was) in [(&path, &before.0), (&other, &before.1)] {
-        let db = Db::open(file, false, false).unwrap();
-        assert_eq!(stale(&db), 0, "{said}");
-        let unbound = db.q("MATCH (n:JItem) WHERE n.touch>0 AND (n.candidateInput IS NULL OR n.candidateInput<>concat('pi2:',n.logicalHash)) RETURN count(n)", vec![]).unwrap();
-        assert_eq!(unbound[0][0], 0, "{said}");
-        if file == &other { assert_eq!(searchable(&db), had, "search data was cleared and not rebuilt\n{said}") }
-        assert_eq!(&touches(&db), was, "{said}");
-    }
-    // The idle managed database had no one else to repair it. (Startup touch 1 may repair the
-    // anchor first.) Later runs find nothing, and a run with nothing to repair is not reported.
-    assert!(said.contains("\"project\":\"other\""), "{said}");
-    assert!(said.matches("JITK scheduled refresh").count() <= 2, "{said}");
-    let _ = std::fs::remove_dir_all(dir);
-}
-
-/// How long one scheduled repair holds the writer lock on a real database copy.
-#[test]
-#[ignore]
-fn maintain_cost_on_a_copy() {
-    let db = Db::open(Path::new(&std::env::var("JITK_COPY_DB").expect("JITK_COPY_DB")), false, false).unwrap();
-    for round in 1..=2 {
-        let start = std::time::Instant::now();
-        let (outcome, d) = crate::maintain::maintain(&db, &json!({"apply": true, "scope": {"project": db.authority}})).map_err(|f| f.message).unwrap();
-        println!("{}", json!({"round": round, "outcome": outcome, "ms": start.elapsed().as_millis() as u64, "repairs": d["repairs"]}));
-    }
-}
-
 /// A writer call reaches only the database its scope names (MCP-05 scope isolation): an unknown
 /// project is refused as invalid_scope, and a write scoped to one database leaves the other as it was.
 #[test]
@@ -588,12 +506,6 @@ fn lost_acknowledgement_resubmits_converge() {
     twice("enrich", &|| call(crate::tools::enrich(&t.db, &json!({"target": {"id": id, "expected_source_version": target[1]},
         "delta": {"category": "discovery", "explanation": "The reader verifies what the writer records."},
         "evidence": [{"id": other[0], "quote": "verifies identity", "qualification": "quoted"}]}))));
-    // A retrieval receipt is issued for an enriched position, so resolve after the finding.
-    // Receipts are signed with the key the MCP server records; record one for this store.
-    t.db.q("MERGE (n:JConfig {id:'mcp_receipt_key'}) SET n.value=$v", vec![("v", crate::admit::value_list(crate::admit::encode(&json!("ab".repeat(32)))))]).unwrap();
-    let receipt = crate::resolve::resolve(&t.db, &json!({"id": id})).map_err(|f| f.message).unwrap().1;
-    assert!(receipt["source"]["retrieval_id"].is_string(), "{receipt}");
-    twice("resonance_reinforce", &|| call(crate::resonance::reinforce(&t.db, &json!({"id": id, "cue": "identity work", "retrieval_id": receipt["source"]["retrieval_id"]}))));
     let assets = export_all(&t);
     // Give reset_enrichment a deterministic-only position to clear.
     crate::enrich::enrich_deterministic(&t.db, &json!({"ids": [other[0]], "scope": scope})).map_err(|f| f.message).unwrap();
@@ -601,24 +513,6 @@ fn lost_acknowledgement_resubmits_converge() {
     twice("reset_knowledge", &|| call(crate::reset::reset_knowledge(&t.db, &json!({"scope": scope, "confirm": true}))));
     twice("reset_all", &|| call(crate::reset::reset_all(&t.db, &json!({"scope": scope, "confirm": true}))));
     twice("import_okf", &|| call(crate::import::import_okf(&t.db, &json!({"scope": scope, "assets": assets}))));
-    // maintain apply: clear a profile it can repair, lose that acknowledgement, resubmit.
-    // The reply is lost after the repair commits and before the profile is rebuilt: the resubmit
-    // finishes the job, and a further one writes nothing.
-    crate::enrich::enrich_deterministic(&t.db, &json!({"scope": scope})).map_err(|f| f.message).unwrap();
-    let paragraph = t.db.q("MATCH (n:JItem) WHERE n.candidateInput IS NOT NULL AND n.ngramVec IS NOT NULL RETURN n.id LIMIT 1", vec![]).unwrap()[0][0].clone();
-    let key = || vec![("id", paragraph.as_str().map(s).unwrap())];
-    t.db.q("MATCH (n:JItem {id:$id}) SET n.candidateInput='pi2:stale'", key()).unwrap();
-    let apply = || call(crate::maintain::maintain(&t.db, &json!({"scope": scope, "apply": true})));
-    unsafe { std::env::set_var("JITK_LADYBUG_FAULT", "commit_ack") };
-    let lost = apply();
-    unsafe { std::env::remove_var("JITK_LADYBUG_FAULT") };
-    assert!(lost.as_ref().is_err_and(|e| e.contains("unknown_outcome")), "{lost:?}");
-    assert_eq!(apply().unwrap().0, "completed");
-    let bound = t.db.q("MATCH (n:JItem {id:$id}) RETURN n.candidateInput=concat('pi2:',n.logicalHash), n.ngramVec IS NOT NULL", key()).unwrap();
-    assert_eq!(bound[0], [json!(true), json!(true)]);
-    let settled = t.snapshot();
-    assert_eq!(apply().unwrap().0, "no_op");
-    assert_eq!(t.snapshot(), settled);
     // Through the server: an unacknowledged request reads as unknown, and resubmitting it completes it.
     t.db.q("MATCH (n:JItem) WHERE n.kind='function' SET n.touch=n.touch", vec![]).unwrap();
     let dir = t.dir.clone();
@@ -704,10 +598,8 @@ fn discoveries_of_an_unchanged_source_stay_current() {
             "evidence": [{"id": cited[0], "quote": quote, "qualification": "quoted"}]})).map_err(|f| f.message).unwrap();
     }
     t.q("MATCH (n:JItem) WHERE n.sourceKey='a.md' AND n.kind='paragraph' SET n.active=false");
-    let lost = || crate::maintain::audit(&t.db, &json!({})).map_err(|f| f.message).unwrap()["health"]["checks"]["accepted_discovery_not_current"].clone();
-    assert_eq!((lost(), lost()), (json!(2), json!(2)), "listed until carried");
     let (outcome, d) = t.scan();
-    assert_eq!((outcome, d["receipt"]["carried_findings"].as_array().unwrap().len(), lost()), ("completed", 3, json!(0)), "{d}");
+    assert_eq!((outcome, d["receipt"]["carried_findings"].as_array().unwrap().len()), ("completed", 3), "{d}");
     let row = &t.db.q("MATCH (n:JItem {id:$id}) RETURN n.record,n.touch", vec![("id", s(source[0].as_str().unwrap()))]).unwrap()[0];
     let findings = crate::values::decode(&row[0], None).unwrap()["findings"].as_array().unwrap().clone();
     assert_eq!((findings.len(), &row[1]), (2, &json!(2)));
@@ -757,8 +649,7 @@ fn discoveries_of_a_changed_source_read_anew_follow_only_unchanged_text() {
     about.sort_by_key(|x| x.0.to_string());
     let same = |x: &str| (json!(x), json!("paragraph"), json!("the same text"));
     assert_eq!(about, [same("first"), same("last")], "{row}");
-    let left = crate::maintain::audit(&t.db, &json!({})).map_err(|f| f.message).unwrap()["coverage"]["discoveries_on_earlier_versions"]["count"].clone();
-    assert_eq!((left, row["superseded_findings"].as_array().unwrap().len()), (json!(5), 5), "{row}");
+    assert_eq!(row["superseded_findings"].as_array().unwrap().len(), 5, "{row}");
     let settled = t.snapshot();
     assert_eq!(t.scan().0, "no_op");
     assert_eq!(t.snapshot(), settled);
@@ -801,8 +692,6 @@ fn findings_held_elsewhere_follow_an_exact_move() {
         let live = t.n("MATCH (x:JItem)-[e:JEdge]->(y:JItem) WHERE e.origin='accepted-discovery' AND x.active=true AND y.active=true RETURN count(e)");
         let stale = t.n("MATCH (x:JItem)-[e:JEdge]->(y:JItem) WHERE e.origin='accepted-discovery' AND x.active=true AND y.active=false RETURN count(e)");
         assert_eq!((live, stale), if follows { (1, 0) } else { (0, 1) }, "{label}");
-        let report = crate::maintain::verify(&t.db, &json!({"ids": [b[0]]})).map_err(|f| f.message).unwrap().1;
-        assert_eq!(report["valid"] == true, follows, "{label}: {report}");
         assert_eq!(t.row("a.rs")["status"], "unchanged", "{label}");
         assert_eq!(t.row("b.rs")["status"], "unchanged", "{label}");
         t.close();
@@ -852,7 +741,6 @@ fn rebinding_in_place_never_duplicates_relations() {
         let row = t.row("a.rs");
         assert!(row["rebound_findings"].is_array(), "{label}: {row}");
         check(label);
-        assert_eq!(crate::maintain::audit(&t.db, &json!({"project": t.db.authority})).map_err(|f| f.message).unwrap()["findings"], json!([]), "{label}");
         assert_eq!(t.row("b.rs")["status"], "unchanged", "{label}");
     }
     t.close();
@@ -892,56 +780,6 @@ fn a_remote_locator_must_derive_its_source_key() {
     t.close();
 }
 
-/// resonance_reset through the server entrypoint: confirmation, operator grant, selection, receipts.
-#[test]
-fn resonance_reset_clears_learned_use_and_nothing_else() {
-    let t = store("resonance-reset");
-    t.put("a.rs", b"fn alpha() {}\nfn beta() {}\n");
-    assert_eq!(t.scan().0, "completed");
-    t.db.q("MERGE (n:JConfig {id:'mcp_receipt_key'}) SET n.value=$v", vec![("v", crate::admit::value_list(crate::admit::encode(&json!("ab".repeat(32)))))]).unwrap();
-    let ids: Vec<J> = t.db.q("MATCH (n:JItem) WHERE n.kind='function' RETURN n.id ORDER BY n.startByte", vec![]).unwrap().into_iter().map(|r| r[0].clone()).collect();
-    let dir = t.dir.clone();
-    let db = std::sync::Arc::new(t.db);
-    let server = crate::mcp::Server { ws: crate::workspace::Workspace::new(db.clone()), workspace: true };
-    let scope = json!({"project": db.authority});
-    let call = |tool: &str, mut args: J| { args["scope"] = scope.clone(); server.call(tool, &args) };
-    let uses = || db.q("MATCH (u:JUse) RETURN u.item ORDER BY u.item", vec![]).unwrap().len();
-    let knowledge = || db.q("MATCH (n:JItem) RETURN n.id,n.touch,n.active,n.record ORDER BY n.id", vec![]).unwrap();
-    let mut receipts = vec![];
-    for id in &ids {
-        let r = call("resolve_ladybug", json!({"id": id}));
-        let receipt = r["data"]["source"]["retrieval_id"].clone();
-        assert!(receipt.is_string(), "{r}");
-        let done = call("resonance_reinforce_ladybug", json!({"id": id, "cue": "reset check", "retrieval_id": receipt}));
-        assert_eq!(done["outcome"], "completed", "{done}");
-        receipts.push(receipt);
-    }
-    let before = knowledge();
-    let refused = call("resonance_reset_ladybug", json!({"confirm": false}));
-    assert_eq!(refused["errors"][0]["code"], "confirmation_required", "{refused}");
-    let unknown = call("resonance_reset_ladybug", json!({"confirm": true, "ids": [format!("ukc:v1:{}", "0".repeat(64))]}));
-    assert_eq!(unknown["errors"][0]["code"], "invalid_input", "{unknown}");
-    assert_eq!(uses(), 2);
-    let one = call("resonance_reset_ladybug", json!({"confirm": true, "ids": [ids[0]], "request_id": "reset-one"}));
-    assert_eq!((one["outcome"].as_str(), one["data"]["receipt"]["cleared_learned_use"].as_i64()), (Some("completed"), Some(1)), "{one}");
-    assert_eq!(uses(), 1);
-    // The same request again is answered from the registry, not applied twice.
-    let replay = call("resonance_reset_ladybug", json!({"confirm": true, "ids": [ids[0]], "request_id": "reset-one"}));
-    assert_eq!(replay["outcome"], "no_op", "{replay}");
-    // An earlier receipt cannot put the cleared use back.
-    let old = call("resonance_reinforce_ladybug", json!({"id": ids[0], "cue": "reset check", "retrieval_id": receipts[0]}));
-    assert_eq!(old["errors"][0]["code"], "invalid_input", "{old}");
-    assert_eq!(call("resonance_reset_ladybug", json!({"confirm": true}))["outcome"], "completed");
-    assert_eq!(uses(), 0);
-    assert_eq!(call("resonance_reset_ladybug", json!({"confirm": true}))["outcome"], "no_op");
-    assert_eq!(knowledge(), before, "a resonance reset changed knowledge");
-    let consumer = crate::mcp::Server { ws: crate::workspace::Workspace::new(db.clone()), workspace: false };
-    let denied = consumer.call("resonance_reset_ladybug", &json!({"scope": scope, "confirm": true}));
-    assert_ne!(denied["outcome"], "completed", "{denied}");
-    drop((server, consumer, db));
-    std::fs::remove_dir_all(dir).unwrap();
-}
-
 /// status by operation_id reports only recorded results, per project, and runs nothing.
 #[test]
 fn operation_status_reports_only_recorded_results() {
@@ -965,29 +803,6 @@ fn operation_status_reports_only_recorded_results() {
     assert_eq!(status(&consumer, "scan-1")["errors"], status(&consumer, "never-sent")["errors"]);
     drop((server, consumer, db));
     std::fs::remove_dir_all(dir).unwrap();
-}
-
-/// An accepted relation whose stored details were altered must be reported by verify.
-#[test]
-fn verify_reports_an_altered_accepted_edge() {
-    let t = store("forged-edge");
-    t.put("a.rs", b"fn alpha() -> u8 { 42 }\n");
-    assert_eq!(t.scan().0, "completed");
-    let target = t.db.q("MATCH (n:JItem) WHERE n.kind='function' RETURN n.id,n.version", vec![]).unwrap()[0].clone();
-    // A relationship edge carries its finding's references; a clean store must report nothing.
-    let audit = || crate::maintain::audit(&t.db, &json!({"project": t.db.authority})).map_err(|f| f.message).unwrap();
-    crate::tools::enrich(&t.db, &json!({"target": {"id": target[0], "expected_source_version": target[1]},
-        "delta": {"category": "discovery", "explanation": "alpha is constant and relates to itself.", "relationships": [{"subject": target[0], "predicate": "restates", "target": target[0]}]},
-        "evidence": [{"id": target[0], "quote": "42", "qualification": "quoted"}]})).map_err(|f| f.message).unwrap();
-    let clean = audit()["findings"].clone();
-    assert_eq!(clean, json!([]), "a freshly enriched store reported findings");
-    let checked = || crate::maintain::verify(&t.db, &json!({"ids": [target[0]], "scope": {"project": t.db.authority}})).map_err(|f| f.message).unwrap().1;
-    assert!(!checked().to_string().contains("accepted_edge_altered"));
-    let forged = crate::admit::value_list(crate::admit::encode(&json!({"evidence": {"operation_id": "never-accepted"}})));
-    t.db.q("MATCH ()-[e:JEdge]->() WHERE e.origin='accepted-discovery' SET e.data=$d", vec![("d", forged)]).unwrap();
-    assert!(audit()["findings"].to_string().contains("accepted_edge_altered"), "{}", audit()["findings"]);
-    assert!(checked().to_string().contains("accepted_edge_altered"), "{}", checked());
-    t.close();
 }
 
 /// A real checkpoint failure (the engine cannot create its checkpoint files): the commit stands.
@@ -1016,41 +831,6 @@ fn a_failed_checkpoint_keeps_the_committed_write() {
     std::fs::remove_dir_all(t.dir).unwrap();
 }
 
-/// Writes learned use into a real database and records the stored rows and Rust's ranking, for
-/// resonance_oracle.py to rank the same rows with the historical Python function.
-#[test]
-#[ignore]
-fn resonance_ranking_for_the_python_oracle() {
-    let out = std::path::PathBuf::from(std::env::var("JITK_RESONANCE_OUT").expect("JITK_RESONANCE_OUT"));
-    std::fs::create_dir_all(&out).unwrap();
-    let t = store("ranking");
-    t.put("a.rs", (0..12).map(|i| format!("fn f{i}() {{}}\n")).collect::<String>().as_bytes());
-    assert_eq!(t.scan().0, "completed");
-    let ids: Vec<J> = t.q("MATCH (n:JItem) WHERE n.kind='function' RETURN n.id ORDER BY n.startByte").into_iter().map(|r| r[0].clone()).collect();
-    let cues = ["rust graph", "Rust Graph writer", "graph", "STRASSE straße", "résumé parsing", "writer identity check", "unrelated thing", "graph graph rust"];
-    let days = ["2026-11-28", "2026-11-27", "2026-11-01", "2025-01-15"];
-    for n in 0..240usize {
-        let (item, cue, day) = (&ids[(n * 7) % ids.len()], cues[(n * 5 + n / 11) % cues.len()], days[(n * 3 + n / 13) % days.len()]);
-        t.db.q("CREATE (u:JUse {id:$k,item:$i,cue:$c,day:$d})", vec![("k", s(&format!("u{n}"))), ("i", s(item.as_str().unwrap())), ("c", s(cue)), ("d", s(day))]).unwrap();
-    }
-    // One position is superseded: neither side may rank it.
-    t.db.q("MATCH (n:JItem {id:$id}) SET n.active=false", vec![("id", s(ids[0].as_str().unwrap()))]).unwrap();
-    let mut cases = vec![];
-    for cue in ["rust graph", "graph", "strasse", "Résumé", "writer check", "nothing matches this"] {
-        for date in ["2026-11-28", "2026-12-23"] {
-            for limit in [3, 100] {
-                let (_, d) = crate::resonance::activate(&t.db, &json!({"cue": cue, "date": date, "limit": limit})).map_err(|f| f.message).unwrap();
-                let results: Vec<J> = d["results"].as_array().unwrap().iter().map(|r| json!([r["id"], r["score"], r["cue"], r["count"]])).collect();
-                cases.push(json!({"cue": cue, "date": date, "limit": limit, "results": results}));
-            }
-        }
-    }
-    let items = t.q("MATCH (n:JItem) WHERE n.kind='function' RETURN n.id,n.sourceKey,n.version,n.startByte,n.endByte,n.locationUnit,n.spanHash,n.kind,n.unitKey,n.active,n.touch");
-    let uses = t.q("MATCH (u:JUse) RETURN u.id,u.item,u.cue,u.day");
-    std::fs::write(out.join("ranking.json"), serde_json::to_string(&json!({"authority": t.db.authority, "items": items, "uses": uses, "cases": cases})).unwrap()).unwrap();
-    t.close();
-}
-
 /// A fresh explicitly selected source must reach native admission directly through Rescan.
 #[test]
 fn focus_scan_fresh_admission_and_list_selection() {
@@ -1066,7 +846,7 @@ fn focus_scan_fresh_admission_and_list_selection() {
     assert_eq!(first["data"]["receipt"]["admission_outcome"], "completed", "{first}");
     assert_eq!(first["data"]["receipt"]["completion"], true, "{first}");
     let stages = &first["data"]["receipt"]["focus_scan"];
-    assert_eq!((&stages["touch_1"]["state"], &stages["verification"]["sources"][0]["valid"]), (&json!("completed"), &json!(true)), "{first}");
+    assert_eq!(stages["touch_1"]["state"], "completed", "{first}");
     let count = || db.q("MATCH (n:JItem) WHERE n.active=true RETURN count(n)", vec![]).unwrap()[0][0].as_i64().unwrap();
     let before = count();
     assert!(before > 0);
@@ -1085,16 +865,11 @@ fn focus_scan_fresh_admission_and_list_selection() {
     assert_eq!(mixed["outcome"], "partial", "{mixed}");
     assert_eq!(rc["failures"].as_array().unwrap().len(), 1, "{mixed}");
     assert_eq!(rc["focus_scan"]["selection"], json!(["focus.rs", "fresh.rs"]), "{mixed}");
-    assert!(rc["focus_scan"]["verification"]["sources"].as_array().unwrap().iter().all(|r| r["valid"] == true), "{mixed}");
     assert_eq!(outside(), untouched, "a source outside the selection is not touched");
     let old = db.q("MATCH (n:JItem) WHERE n.sourceKey='focus.rs' AND n.active=true RETURN count(DISTINCT n.version)", vec![]).unwrap()[0][0].clone();
     assert_eq!(old, json!(1), "the replaced version is no longer current");
     // An omitted selection never becomes the whole domain.
     assert_eq!(call("rescan_ladybug", json!({}))["errors"][0]["code"], "invalid_input");
-    let list = call("answer_ladybug", json!({"question": {"kind": "list", "method": "structural", "query": "focus.rs", "options": {"kind": "function"}}}));
-    let evidence = list["data"]["evidence"].as_array().unwrap();
-    assert!(!evidence.is_empty(), "{list}");
-    assert!(evidence.iter().all(|r| r["kind"] == "function"), "{list}");
     drop(server);
     let db = std::sync::Arc::into_inner(db).expect("sole owner");
     Store { dir, root: t.root, db }.close();
@@ -1121,9 +896,6 @@ fn a_deleted_source_is_kept_and_reported() {
     assert_eq!(got["data"]["record"]["values"]["lexical"], "fn vanished()", "{got}");
     let resolved = call("resolve_ladybug", json!({"id": id}));
     assert_eq!(resolved["errors"][0]["code"], "source_inaccessible", "{resolved}");
-    let verified = call("verify_ladybug", json!({"ids": [id]}));
-    assert_eq!(verified["data"]["valid"], false, "{verified}");
-    assert!(verified["data"]["coverage"]["limitations"][0].as_str().unwrap().starts_with("gone.rs: original inaccessible"), "{verified}");
     drop(server);
     let db = std::sync::Arc::into_inner(db).expect("sole owner");
     let kept = Store { dir, root: t.root, db };
@@ -1156,8 +928,6 @@ fn an_extensionless_html_route_is_admitted_as_html() {
     assert!(admit("plain", false).1 > 0, "the bundle recognises HTML by its content");
     let (page, elements) = admit("page", true);
     assert!(elements > 0, "HTML elements expected");
-    let audit = crate::maintain::maintain(&t.db, &json!({"scope": {"project": t.db.authority}})).map_err(|f| f.message).unwrap().1;
-    assert_eq!(audit["findings"], json!([]), "{audit}");
     // The source inventory names the hint with the reference.
     let lines = crate::ops::export_sources(&t.db).map_err(|f| f.message).unwrap().1["inventory"].as_str().unwrap().to_string();
     assert!(lines.lines().any(|l| l.contains(&page) && l.contains(r#""parser_hint":"html""#)), "{lines}");

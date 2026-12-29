@@ -46,9 +46,6 @@ try:
     scan = owner.call("scan_ladybug", {"scope": owner.scope(), "sources": ["db.rs"]})
     print(f"first .rs scan after install: {time.time() - start:.1f} s", json.dumps(scan)[:600])
     assert scan["outcome"] == "completed"
-    hits = owner.call("search_ladybug", {"scope": owner.scope(), "query": "db.rs", "method": "structural"})["data"]["results"]
-    print(f"{len(hits)} positions; kinds {sorted({h.get('kind') for h in hits})}")
-    assert len(hits) > 5
     print("OK")
 finally:
     subprocess.run(["launchctl", "bootout", f"{gui}/{label}"], check=False)

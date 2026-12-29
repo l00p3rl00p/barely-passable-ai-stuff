@@ -16,11 +16,11 @@ use crate::db::Db;
 /// The runtime's own source, compiled in, scanned for the Cypher it sends to the engine.
 const SOURCES: &[(&str, &str)] = &[
     ("admit.rs", include_str!("admit.rs")), ("db.rs", include_str!("db.rs")), ("enrich.rs", include_str!("enrich.rs")),
-    ("graph.rs", include_str!("graph.rs")), ("okf.rs", include_str!("okf.rs")),
+    ("okf.rs", include_str!("okf.rs")),
     ("maintain.rs", include_str!("maintain.rs")), ("mcp.rs", include_str!("mcp.rs")), ("obs_stream.rs", include_str!("obs_stream.rs")),
-    ("ops.rs", include_str!("ops.rs")), ("ranked.rs", include_str!("ranked.rs")), ("remote.rs", include_str!("remote.rs")),
-    ("reset.rs", include_str!("reset.rs")), ("resolve.rs", include_str!("resolve.rs")), ("resonance.rs", include_str!("resonance.rs")),
-    ("schema.rs", include_str!("schema.rs")), ("search.rs", include_str!("search.rs")), ("similarity.rs", include_str!("similarity.rs")),
+    ("ops.rs", include_str!("ops.rs")), ("remote.rs", include_str!("remote.rs")),
+    ("reset.rs", include_str!("reset.rs")), ("resolve.rs", include_str!("resolve.rs")),
+    ("schema.rs", include_str!("schema.rs")),
     ("text.rs", include_str!("text.rs")), ("tools.rs", include_str!("tools.rs")), ("touch1.rs", include_str!("touch1.rs")),
     ("workspace.rs", include_str!("workspace.rs")),
 ];

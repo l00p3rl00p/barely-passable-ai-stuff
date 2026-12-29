@@ -94,7 +94,6 @@ pub fn serve_http(db_path: std::path::PathBuf, workspace: bool, port: u16, token
     let g = Arc::new(Gate { token, gateway, binding: crate::db::database_binding(&db_path), draining: AtomicBool::new(false), inflight: AtomicUsize::new(0) });
     let handler = IdleMcp { path: db_path.clone(), workspace, stdio: false };
     crate::touch1::start();
-    crate::refresh::start(db_path.clone(), workspace);
     let mut cfg = StreamableHttpServerConfig::default();
     cfg.legacy_session_mode = false; // stateless: every POST is independent, no session survives an owner restart to go stale
     cfg.json_response = true;        // plain application/json for request/response tools

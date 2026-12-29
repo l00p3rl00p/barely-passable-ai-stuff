@@ -43,20 +43,6 @@ fn writable(db: &Db, op: &str) -> Result<(), Fault> {
     Ok(())
 }
 
-/// UTC timestamp `YYYY-MM-DDTHH:MM:SSZ`.
-fn utc_now() -> String {
-    let t = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs() as i64).unwrap_or(0);
-    let d = t.div_euclid(86400); let r = t.rem_euclid(86400);
-    format!("{}T{:02}:{:02}:{:02}Z", crate::resonance::iso_date(d), r / 3600, r % 3600 / 60, r % 60)
-}
-
-fn random_hex16() -> Result<String, Fault> {
-    use std::io::Read;
-    let mut b = [0u8; 16];
-    std::fs::File::open("/dev/urandom").and_then(|mut f| f.read_exact(&mut b)).map_err(|e| native(e.to_string()))?;
-    Ok(hex::encode(b))
-}
-
 // ======================================================================== guide
 
 #[allow(clippy::too_many_arguments)]
@@ -66,13 +52,6 @@ fn choice(choices: &mut Vec<J>, available: &dyn Fn(&str) -> bool, label: &str, o
     choices.push(json!({"number": choices.len() + 1, "label": label, "operation": format!("{op}_ladybug"), "effect": effect, "preserves": preserves,
         "arguments": args, "requires_explicit_confirmation": confirm,
         "availability": if avail { json!({"availability": "supported"}) } else { json!({"availability": "unsupported", "reason": "not offered by this server"}) }}));
-}
-
-/// Close matches the way difflib.get_close_matches does (ratio >= 0.6, best first).
-fn close(target: &str, names: &[String]) -> Vec<String> {
-    let mut m: Vec<(f64, &String)> = names.iter().map(|n| (crate::similarity::similarity(&target.to_lowercase(), &n.to_lowercase(), "fuzzy"), n)).filter(|x| x.0 >= 0.6).collect();
-    m.sort_by(|a, b| b.0.partial_cmp(&a.0).unwrap_or(std::cmp::Ordering::Equal).then_with(|| a.1.cmp(b.1)));
-    m.into_iter().map(|x| x.1.clone()).collect()
 }
 
 /// native_guide_ladybug: explain live choices for an ambiguous intent and ask the human to pick one.
@@ -117,7 +96,7 @@ pub fn guide(db: &Db, a: &J, available: &dyn Fn(&str) -> bool, databases: Option
         "find" | "connect" => {
             if let Some(names) = databases {
                 let matches: Vec<String> = match target {
-                    Some(t) => { let m: Vec<String> = names.iter().filter(|n| n.to_lowercase().contains(&t.to_lowercase())).cloned().collect(); if m.is_empty() { close(t, &names) } else { m } }
+                    Some(t) => { let m: Vec<String> = names.iter().filter(|n| n.to_lowercase().contains(&t.to_lowercase())).cloned().collect(); m }
                     None => vec![],
                 };
                 choice(&mut choices, available, "List managed databases", "native_list_databases", "Show every managed database, its authority and availability.", "Everything; read-only.", json!({}), false);
@@ -125,7 +104,7 @@ pub fn guide(db: &Db, a: &J, available: &dyn Fn(&str) -> bool, databases: Option
                        "databases": names, "matches": matches})
             } else {
                 let matches: Vec<String> = match target {
-                    Some(t) => { let m: Vec<String> = sources.iter().filter(|k| k.to_lowercase().contains(&t.to_lowercase())).cloned().collect(); if m.is_empty() { close(t, &sources) } else { m } }
+                    Some(t) => { let m: Vec<String> = sources.iter().filter(|k| k.to_lowercase().contains(&t.to_lowercase())).cloned().collect(); m }
                     None => vec![],
                 };
                 choice(&mut choices, available, "List sources in this database", "native_list_sources", "Discover the admitted sources and their versions.", "Everything; read-only.", json!({"scope": scope}), false);
@@ -250,86 +229,6 @@ pub fn native_observation(db: &Db, a: &J) -> Done {
 }
 
 // ======================================================================== retrieval receipts and feedback
-
-/// Retrieval operations that issue an owner-local receipt (retrieval_metrics.OPERATIONS).
-pub const RECEIPT_OPS: &[&str] = &["search", "answer", "resolve", "get", "neighbors", "native_observation", "resonance_activate", "native_working_set"];
-const MAX_RECEIPTS: usize = 4096;
-const FEEDBACK: &[&str] = &["jitk_sufficient", "independent_verification", "external_fallback"];
-
-struct Event { project: String, classification: String, feedback: Option<String> }
-
-/// Bounded owner-process counters: operational facts, never knowledge or resonance.
-#[derive(Default)]
-#[allow(dead_code)]
-struct Metrics { events: HashMap<String, Event>, order: VecDeque<String>, observed: HashMap<String, i64>, operations: HashMap<String, i64>, feedback: HashMap<String, i64>, started_at: String }
-
-fn metrics() -> &'static Mutex<Metrics> { static M: OnceLock<Mutex<Metrics>> = OnceLock::new(); M.get_or_init(|| Mutex::new(Metrics { started_at: utc_now(), ..Default::default() })) }
-
-/// What a retrieval actually returned (retrieval_metrics.classify): verified evidence, leads, or nothing.
-fn classify(op: &str, outcome: &str, d: &J) -> &'static str {
-    if !matches!(outcome, "completed" | "partial" | "no_op") { return "failed" }
-    let rows_class = |rows: &[J]| if rows.iter().any(|r| r["currency"] == "exact" && r["evidence"]["text"].as_str().is_some_and(|t| !t.trim().is_empty())) { "verified_passage" } else if rows.is_empty() { "no_evidence" } else { "lead_only" };
-    match op {
-        "search" => rows_class(d["results"].as_array().map(Vec::as_slice).unwrap_or(&[])),
-        "resolve" => if d["source"]["bytes_base64"].is_string() { "verified_source" } else { "no_evidence" },
-        "native_observation" => if d["observation"].is_object() { "native_observation" } else { "no_evidence" },
-        "answer" => match d["answer"]["kind"].as_str() {
-            Some("list") => rows_class(d["answer"]["value"].as_array().map(Vec::as_slice).unwrap_or(&[])),
-            Some("count") => if outcome == "completed" && !d["answer"]["value"].is_null() { "verified_answer" } else { "no_evidence" },
-            Some("resolve") => if d["answer"]["value"]["bytes_base64"].is_string() { "verified_source" } else { "no_evidence" },
-            _ => if d["answer"]["value"].is_null() { "no_evidence" } else { "lead_only" },
-        },
-        _ => if ["record", "edges", "results"].iter().any(|k| match &d[*k] { J::Null => false, J::Array(a) => !a.is_empty(), J::Object(o) => !o.is_empty(), _ => true }) { "lead_only" } else { "no_evidence" },
-    }
-}
-
-/// Issue a receipt for a retrieval result (called by the MCP envelope for RECEIPT_OPS).
-/// Returns the `retrieval_receipt` object to attach to the result data.
-pub fn observe(project: &str, op: &str, outcome: &str, data: &J) -> Option<J> {
-    if !RECEIPT_OPS.contains(&op) { return None }
-    let id = random_hex16().ok()?;
-    let class = classify(op, outcome, data);
-    let mut m = metrics().lock().ok()?;
-    *m.observed.entry(class.into()).or_insert(0) += 1;
-    *m.operations.entry(op.into()).or_insert(0) += 1;
-    m.events.insert(id.clone(), Event { project: project.into(), classification: class.into(), feedback: None });
-    m.order.push_back(id.clone());
-    while m.order.len() > MAX_RECEIPTS { if let Some(old) = m.order.pop_front() { m.events.remove(&old); } }
-    Some(json!({"event_id": id, "classification": class, "observed_at": utc_now(),
-        "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."}))
-}
-
-/// Counters for status (owner-local; unreported use is unknown, never inferred).
-pub fn metrics_snapshot() -> J {
-    let m = metrics().lock().unwrap();
-    let total: i64 = m.observed.values().sum();
-    let reported: i64 = m.feedback.values().sum();
-    json!({"started_at": m.started_at, "retrieval_operations": total, "by_operation": m.operations, "returned": m.observed,
-        "caller_reported": m.feedback, "reported": reported, "unreported": total - reported, "feedback_window": m.events.len(), "feedback_window_limit": MAX_RECEIPTS,
-        "basis": "operation counts since this owner process started; feedback is caller-reported, never inferred"})
-}
-
-/// native_retrieval_feedback_ladybug: record the caller's actual use of one retrieval receipt.
-pub fn feedback(db: &Db, a: &J) -> Done {
-    let (eid, outcome) = (a["event_id"].as_str().unwrap_or(""), a["outcome"].as_str().unwrap_or(""));
-    if !FEEDBACK.contains(&outcome) { return Err(fault("invalid_input", "outcome must be jitk_sufficient, independent_verification or external_fallback")) }
-    let mut m = metrics().lock().unwrap();
-    let Some(ev) = m.events.get_mut(eid) else { return Err(fault("unknown_retrieval_receipt", "no receipt with this event_id in this owner's bounded window (expired, restarted or never issued)")) };
-    if ev.project != db.authority { return Err(fault("invalid_scope", "this receipt was issued for another project")) }
-    if let Some(prior) = &ev.feedback {
-        if prior != outcome { return Err(fault("conflicting_retrieval_feedback", format!("this receipt was already reported as {prior}"))) }
-        return Ok(("no_op", json!({"receipt": {"event_id": eid, "outcome": outcome, "classification": ev.classification, "recorded": false, "status": "already_reported"}})));
-    }
-    // A caller may report recovery after any retrieval, but cannot call failed/empty data sufficient.
-    if outcome == "jitk_sufficient" && matches!(ev.classification.as_str(), "failed" | "no_evidence") {
-        return Err(fault("no_returned_evidence", "this retrieval returned no evidence, so it cannot have been sufficient"))
-    }
-    ev.feedback = Some(outcome.into());
-    let class = ev.classification.clone();
-    *m.feedback.entry(outcome.into()).or_insert(0) += 1;
-    Ok(("completed", json!({"receipt": {"event_id": eid, "outcome": outcome, "classification": class, "recorded": true, "status": "recorded"},
-        "effect": "owner-local operational counter; no knowledge write"})))
-}
 
 // ======================================================================== rescan
 
@@ -462,8 +361,8 @@ pub fn rescan(db: &Db, a: &J) -> Done {
     Ok((outcome, data))
 }
 
-/// Focus Scan, stages 2 to 4, for the sources stage 1 admitted or found current: await Touch 1, then
-/// backend maintenance, both over that selection only, then verify it (lifecycle.md, "Scan and Rescan").
+/// Focus Scan, stage 2, for the sources stage 1 admitted or found current: await Touch 1 over
+/// that selection only (lifecycle.md, "Scan and Rescan").
 /// Each stage reports its own outcome; the whole is completed only when every stage and target is.
 /// The writer is taken per stage, so other intake can continue between them.
 pub fn focus_scan(db: &Db, admission: &'static str, mut data: J) -> (&'static str, J) {
@@ -473,36 +372,16 @@ pub fn focus_scan(db: &Db, admission: &'static str, mut data: J) -> (&'static st
     let go = || !keys.is_empty() && !crate::touch1::stopping();
     let failed = |f: Fault| json!({"state": f.outcome, "code": f.code, "message": f.message});
     let touch_1 = if go() { crate::touch1::complete(db, Some(&keys), |_, _, _| ()) } else { not_started() };
-    let maintenance = if go() {
-        let _w = crate::touch1::writer();
-        match crate::maintain::maintain_sources(db, &json!({"scope": {"project": db.authority}, "apply": true}), Some(&keys)) {
-            Ok((o, d)) => json!({"state": if d["findings"].as_array().is_some_and(|f| !f.is_empty()) { "partial" } else { o }, "repairs": d["repairs"], "remaining_findings": d["findings"], "health": d["health"]}),
-            Err(f) => failed(f),
-        }
-    } else { not_started() };
-    let verification = if go() {
-        let mut rows = vec![];
-        for key in &keys {
-            if crate::touch1::stopping() { rows.push(json!({"key": key, "valid": J::Null, "state": "not_started"})); continue }
-            let checked = db.q("MATCH (n:JItem) WHERE n.sourceKey=$k AND n.active=true RETURN n.id ORDER BY n.id", vec![("k", s(key))]).map_err(native)
-                .and_then(|r| { let ids: Vec<String> = r.into_iter().filter_map(|r| r[0].as_str().map(str::to_string)).collect(); crate::maintain::verify_ids(db, &ids).map(|(_, d)| (ids.len(), d)) });
-            rows.push(match checked {
-                Ok((n, d)) => json!({"key": key, "valid": d["valid"], "positions": n, "findings": d["findings"], "limitations": d["coverage"]["limitations"]}),
-                Err(f) => { let mut r = failed(f); r["key"] = json!(key); r["valid"] = J::Null; r }
-            });
-        }
-        json!({"state": if rows.iter().all(|r| r["valid"] == true) { "completed" } else { "partial" }, "sources": rows})
-    } else { not_started() };
-    let states = [touch_1["state"].as_str().unwrap_or(""), maintenance["state"].as_str().unwrap_or(""), verification["state"].as_str().unwrap_or("")];
+    let states = [touch_1["state"].as_str().unwrap_or("")];
     let outcome = if admission == "unknown" || states.contains(&"unknown") { "unknown" }
         else if keys.is_empty() { admission }
         else if !matches!(admission, "completed" | "no_op") || states.iter().any(|x| !matches!(*x, "completed" | "no_op")) { "partial" }
-        else if admission == "no_op" && states[0] == "no_op" && states[1] == "no_op" { "no_op" } else { "completed" };
+        else if admission == "no_op" && states[0] == "no_op" { "no_op" } else { "completed" };
     let done = matches!(outcome, "completed" | "no_op");
     if let Some(rc) = data["receipt"].as_object_mut() {
         rc.insert("completion".into(), json!(done));
         rc.insert("focus_scan".into(), json!({"state": if done { "complete" } else if outcome == "unknown" { "unknown" } else { "incomplete" }, "cancelled": crate::touch1::stopping(), "selection": keys,
-            "admission": {"state": admission}, "touch_1": touch_1, "maintenance": maintenance, "verification": verification}));
+            "admission": {"state": admission}, "touch_1": touch_1}));
     }
     (outcome, data)
 }
