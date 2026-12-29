@@ -827,7 +827,7 @@ impl Source {
     /// groups. What is embedded, "name text", and the limits are those of Ladybug's touch 1
     /// (`research/ladybug/runtime/src/enrich.rs`), which keeps a vector it is given.
     pub fn add_vectors(&mut self, raw: &[u8], mut embed: impl FnMut(&str) -> Result<Option<Vec<f32>>>) -> Result<()> {
-        use arrow_array::cast::AsArray;
+        use arrow_array::{cast::AsArray, Array};
         let column = |name: &str| self.position.column_by_name(name).ok_or_else(|| anyhow::anyhow!("column {name}"));
         let (units, kinds) = (column("unit")?.as_string::<i32>(), column("kind")?.as_string::<i32>());
         let (names, lexical) = (column("name")?.as_string::<i64>(), column("lexical")?.as_string::<i64>());
