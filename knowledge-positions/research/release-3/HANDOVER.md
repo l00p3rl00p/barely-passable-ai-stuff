@@ -46,7 +46,55 @@ Mac on throwaway stores. The newest entry in "Log" replaces older statements in 
 - **The live `knowledge` graph** cannot take a Release 3 write: its schema lacks 4 properties.
   `kp-working` has 82,534 items and no vectors, and is not merged.
 
-## Next
+## Next: only what the outcome needs (2026-12-29, 13:40 UTC)
+
+The owner asked whether all remaining work is necessary, by the economics of work (`research/paper-3.md`, 6.3:
+necessity before optimization, reuse, native capability). This list replaces the older one under it.
+
+1. **Ladybug MCP** in Rust (agent:r3-lbmcp, running).
+2. **Ladybug as a storage-list entry**, so one writer serves both stores and the old Ladybug writer goes. The
+   Ladybug form of the same schema is part of that entry (`research/ladybug/schema.cypher` has the main tables).
+3. **Maintenance by settings**, see the next section: tried on ONE document of the older live groups.
+4. **Acceptance on the Mac**, by someone other than the builder: relevant conformance, run the wire, Guardian.
+
+| Taken off the list | Why it is not needed |
+|---|---|
+| Rescan of the two older live groups (96,515 rows) | The SDF scopes work to what is touched, not the whole collection (`core/lifecycle.md`, Native maintenance). A document from them is scanned when it is wanted |
+| Fixing the old Ladybug writer (4 of the 5 failing tests, 32 sections without words) | Item 2 removes that writer |
+| A separate universal schema task (`iss-r3-07`) | It is the same schema written in the store's language: part of item 2 |
+| More resonance work | Optional in the SDF, and an empty learned-use state is valid. What a store cannot do is reported as unavailable |
+| Vectors for tables, lists and quotes without words; the 25 missing originals | Not shown to block a search. Not Release 3 |
+| Chasing GitHub for a Mac machine | The Mac programs from 83d696ce already ran here. The installer check comes with the next Mac build |
+
+## Maintenance: what we supply, what the store does
+
+From `core/lifecycle.md` (Native maintenance; Source change detection; Source lifecycle) and
+`contracts/mcp-operations.md`. Test for any item: could a new store have it without a change to our code?
+
+| Question | Answered by | How |
+|---|---|---|
+| Which version is current? | We supply it | The writer marks it at admission; superseded rows leave normal search at once. Exists: `settle` in the storage list |
+| Retire a source or KP that is gone | We decide, the store does it | Exists: `retire` in the storage list. A missing file is "unknown", never proof of removal |
+| Keep accepted discoveries | We supply it | Kept outside anything rebuilt; rebound only where the evidence still matches |
+| Is a vector out of date? | We supply the values | A refresh is upkeep, not a touch, so enriched rows may have it. The writer refuses that today; no one needs it yet |
+| Rebuild or repair? | The SDF: rebuild | The projection is disposable; whole-source rescan is the default, over fine-grained repair |
+| Shrink, compact, index, checkpoint, integrity | The store | Its own operations, started by its own schedule. Never rebuilt in our code. JITK does not wait for it |
+| When does it run? | The store's own trigger first | Otherwise a cadence agreed with the owner, on the existing scheduler |
+| May it apply changes? | The owner | Checking is always read-only; applying needs authorization |
+
+Per store, only settings: the statement for each row above that the store can run through its MCP.
+
+- **Ladybug:** through `maintain` of its MCP, once built.
+- **OmniGraph 0.18.1:** its MCP has no upkeep tool. `optimize`, `index` and `cleanup` are operator commands, run
+  directly on the store with the server stopped (official skill). So JITK reports them as not available there.
+
+**The rescan question, answered by this.** Scan a wanted document with the Release 3 writer, check it, then
+retire its old rows. Nothing accepted is lost: every current live row is at touch 0 or 1, so none holds an
+intelligence discovery. All 75,989 current rows of `repo:quatrus` and 14,334 of the 20,526 in
+`export:jitk-omnigraph-source` have no recorded words either, so word search cannot find them today.
+Not run yet; item 3 above tries it on one document.
+
+## Next, older list (replaced by the one above)
 
 1. `iss-r3-10-mvp`: each method by itself on both storages: word, graph (one that fits and 3 others),
    vector, structure. Questions and expected KPs: `cmt-r3-10-02`, `-03`. Mostly KPs with the expected one
@@ -89,7 +137,8 @@ is old. `research/omnigraph/graph.policy.yaml` is a different policy from the li
   `mcp-server-ladybug` is the blueprint. Nothing storage-based is attached to our code, and nothing of JITK is in
   the MCP. It is built in place in `languages/rust/ladybug-mcp` by agent:r3-lbmcp (`cmt-r3-06-13`,
   `cmt-r3-lbmcp-01` onward; unfinished work on `wip-r3-lbmcp`). Then Ladybug becomes a storage-list entry.
-  - Do not ask the owner about this again. Still open: the two older live groups (`cmt-r3-rescan-05`).
+  - Do not ask the owner about this again. The two older live groups (`cmt-r3-rescan-05`) were answered at 13:24:
+    let the SDF decide, as the case for general maintenance. See "Maintenance" above.
 
 - 2026-12-29, about 12:05 UTC: RESONANCE, PARTIAL. Throwaway stores on the Mac, same 236 ids, queries only.
   - Ladybug: overlap, jaccard and tversky run as plain Cypher. Both stores: cosine over the KPs found, and a
