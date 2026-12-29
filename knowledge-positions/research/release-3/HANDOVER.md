@@ -83,6 +83,23 @@ is old. `research/omnigraph/graph.policy.yaml` is a different policy from the li
 
 ## Log
 
+- 2026-12-29, about 11:50 UTC: LIVE RESCAN, PARTIAL. 3,190 of 102,141 current rows on `knowledge` main have a
+  vector (before: 0). Merged from branch `r3-rescan`; counts checked again on main by the coordinator.
+  - 57 sources rescanned. The worker's id-by-id comparison found no KP row added, removed or emptied; it did
+    not cover the vectors or the enrichment text (enrichment was compared per source during the run).
+  - No vector yet: `repo:quatrus` 75,989 and `export:jitk-omnigraph-source` 20,526 current rows. The older
+    extractor wrote them, 96,237 are enriched, and the writer gives an enriched row no vector. Their source
+    keys differ, so a rescan is expected (read from code and keys, not run) to add a second copy of each KP.
+    464 of 509 originals are still here with identical bytes.
+  - Also none: 2,044 rows (25 sources) whose original was not found, and 389 others in `jitk-knowledge`, among
+    them tables, lists and sections. Three tables were looked at: they have no recorded words at all. Whether
+    their words are held by other KPs is not checked.
+  - WAITING FOR THE OWNER: rescan the two older groups with the Release 3 writer and mark their old rows
+    deprecated (nothing deleted; the new rows start without the old enrichment), or leave them as they are.
+  - `r3-rescan` and `kp-working` (now behind main) must go before another schema change.
+  - Details: `cmt-r3-rescan-01` to `-04`. Scripts, on this Mac only, temporary:
+    `/private/tmp/claude-501/s/523216809936/scratchpad/r3rescan/`.
+
 - 2026-12-29, about 11:30 UTC: SEARCH ORDER RUN ON BOTH STORES; LADYBUG WRITE BY SETTINGS ALONE FAILED.
   - Same 236 ids, same question vector, throwaway stores on the Mac. Place of the expected KP, the same on
     OmniGraph and Ladybug: vector 1st (question 1) and 2nd (question 2); word search last, only within the
