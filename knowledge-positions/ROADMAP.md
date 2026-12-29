@@ -8,6 +8,15 @@ title: "Roadmap"
 
 The technical means by which Knowledge Positions intends to achieve its [mission](MISSION.md). The [architecture](ARCHITECTURE.md) defines the high-level design; the [environment](ENVIRONMENT.md) describes the actual implementation; the [runbook](RUNBOOK.md) explains how humans use it today. This roadmap describes planned engineering work and its validation.
 
+## Release 4 — touch 2, touch 3 and full maintenance — planned (2026-12-28)
+
+**Status: planned by the owner; not started.** Release 4 goes further into touch 2 and touch 3, and into full maintenance.
+
+- **Maintenance belongs to the store.** It is the native ability of the selected storage to clean up after itself, shrink its database, run efficiently and bake in what is useful to itself, such as vectors or graphs. It has almost nothing to do with JITK itself.
+- **Maintenance is for efficiency.** It can run later, for example hourly. JITK does not wait for it.
+
+This does not change the base rule for every release: [JITK is operational at acknowledged touch-0 KP admission](core/lifecycle.md).
+
 ## Concurrent source processing and single persistence — planned (2026-12-27)
 
 **Status: not implemented/verified as an end-to-end capability; no runtime changes in this clarification.** Outcome: independent sources can progress concurrently through Access, Parse, Emit and in-memory KP construction, then become available through one logical native write path. Do not create a second persisted representation or require parallel writes of the same source. The existing Scan/Focus Scan MCP interface is the application boundary; no new tool or orchestrator is required. See [normative concurrency and construction contract](contracts/native-ingestion.md#knowledge-positions-boundary) and [MCP contract](contracts/mcp-operations.md).
