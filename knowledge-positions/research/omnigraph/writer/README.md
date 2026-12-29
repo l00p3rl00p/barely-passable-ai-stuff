@@ -59,3 +59,11 @@ An experiment, for the `schema.pg` and `queries/kp.gq` in the parent folder. Exe
 - Removed files are not noticed.
 - No vectors are written. `../schema.pg` has an optional `vector_model2vec_256` column, but the writer
   does not fill it yet. An installed graph needs that schema change applied first.
+
+## Release 3 (2026-12-28): supersedes the command line and `OMNIGRAPH_*` settings above
+
+The writer takes its server, login, graph, branch and request size from a storage list entry with `write.records: "KnowledgeItem"` ([example](../../../languages/rust/storages/storages.example.json)):
+
+```sh
+jitk-omnigraph-writer STORAGE AUTHORITY FILE...
+```

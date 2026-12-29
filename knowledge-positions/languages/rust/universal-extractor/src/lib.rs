@@ -6,7 +6,8 @@ use ureq::ResponseExt;
 use jitk_knowledge_writer::{Completeness, Source, Store};
 use xberg::{extract, ExtractInput, ExtractionConfig};
 
-pub mod omnigraph;
+pub mod records;
+pub use jitk_storages as storages;
 
 pub mod semantic {
 use std::{path::{Path, PathBuf}, sync::OnceLock};

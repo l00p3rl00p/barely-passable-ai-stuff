@@ -1,11 +1,11 @@
 //! Experiment only: observe the actual bundle's in-memory output and both native destinations.
 use anyhow::{ensure, Context, Result};
 use jitk_knowledge_writer::from_extracted;
-use jitk_universal_extractor::{access, omnigraph, parse, setting};
+use jitk_universal_extractor::{access, parse, records, setting};
 use jitk_ladybug_writer::Ladybug;
 use lbug::{Database, SystemConfig, Value};
 use std::{collections::BTreeSet, path::PathBuf, time::Instant};
-#[path = "../src/ladybug.rs"]
+#[path = "store/ladybug.rs"]
 mod ladybug;
 
 #[tokio::main]
@@ -47,9 +47,9 @@ async fn main() -> Result<()> {
     drop(store);
     drop(db);
     // Same in-memory Source, not a second parser or separate native-output write.
-    if setting("OMNIGRAPH_TOKEN").is_ok() {
+    if let Ok(storage) = setting("EXPERIMENT17_RECORDS_STORAGE") {
         let t = Instant::now();
-        let outcome = omnigraph::write(&source)?;
+        let outcome = records::write(&storage, &source)?;
         println!("omnigraph_outcome={outcome} omnigraph_write_us={}", t.elapsed().as_micros());
         ensure!(outcome == "admitted", "expected fresh OmniGraph");
     } else {

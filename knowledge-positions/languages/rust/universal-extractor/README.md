@@ -156,3 +156,18 @@ After upgrading a dependency, developers must verify the integration-specific de
 Architecture decision: Xberg extracts native information; JITK's shared pinned Model2Vec 0.6.0 computes embeddings for extraction and retrieval. Do not override Xberg's internal dependency. The embedding configuration enables JITK computation, not Xberg computation. Configure the pinned model path and digest before scanning. No Scratchpad dependency.
 
 For every Xberg upgrade, verify native extraction and OKF completeness on representative Rust and document inputs, that extraction still runs with its embedding option removed, and that the shared encoder supplies the vectors. Compare dimensions (256), normalization, group-to-vector alignment, vector-space identity and retrieval against the pinned baseline, including empty/unknown-token input. Record elapsed extraction and encoding times separately. Fail acceptance on incompatible output or missing model; do not silently substitute an encoder. Historical Xberg 0.2.1 versus JITK 0.6.0 comparison on three texts (maximum difference 3e-8) is baseline evidence, not proof of a new upgrade.
+
+## Release 3, Any Storage (2026-12-28): supersedes "With OmniGraph", "With Ladybug" and "Storage switch" above
+
+`JITK_STORAGE` is a name in the storage list, `$JITK_STORAGES` or else `$JITK_HOME/storages.json`. The list is in the `mcpServers` shape: `url` (with `headers`, and `headersHelper` or `tokenFile` for the login) or `command`, `args`, `env`, `cwd`. It holds no secrets. [Example](../storages/storages.example.json). Read uses the same list through the same module ([storages](../storages/src/lib.rs)). Every write goes through the storage's own MCP server; this program opens no database.
+
+```sh
+JITK_STORAGE=<name> target/release/jitk-universal-extractor PATH_OR_URL
+```
+
+| `write` in the entry | What happens |
+|---|---|
+| `tool`, `arguments` | One call of that tool. A value that is exactly `$location` (a file's absolute path, or the address), `$name` (its last part) or `$text` (its content) is replaced. The server parses and stores as it does; its answer is printed. Ladybug: `scan_ladybug`, so the server stays running and the file must lie under the database's source root |
+| `records: "KnowledgeItem"`, `arguments`, `requestBytes` | Parsed here and written by the [KnowledgeItem writer](../../../research/omnigraph/writer/README.md) with `query`, `load` and `mutate`; `arguments` (graph, branch) go with every call. Lower `requestBytes` is for a stock server (65536, the default) |
+
+Adding a storage that has a tool for writing is an edit of the list only. A storage that needs records of another shape needs a writer for them. `JITK_LADYBUG_DATABASE` and the `OMNIGRAPH_*` settings are no longer read. A call without an answer is reported as unknown and is not sent again; one call waits 60 seconds (the entry's `timeout`, in milliseconds).

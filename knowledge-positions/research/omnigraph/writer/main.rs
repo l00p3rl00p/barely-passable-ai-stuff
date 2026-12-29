@@ -8,8 +8,8 @@ use jitk_omnigraph_writer::OmniGraph;
 
 fn main() -> Result<()> {
     let args: Vec<String> = std::env::args().skip(1).collect();
-    let [url, graph, branch, authority, files @ ..] = args.as_slice() else {
-        bail!("usage: OMNIGRAPH_TOKEN=... jitk-omnigraph-writer MCP_URL GRAPH BRANCH AUTHORITY FILE...")
+    let [storage, authority, files @ ..] = args.as_slice() else {
+        bail!("usage: jitk-omnigraph-writer STORAGE AUTHORITY FILE...  (STORAGE: a name in the storage list)")
     };
     // One file, one key, however it was typed.
     let root = std::env::current_dir()?.canonicalize()?;
@@ -18,8 +18,7 @@ fn main() -> Result<()> {
     files.sort();
     files.dedup();
     let originals: Vec<Original> = files.iter().map(|k| Original { key: k.clone(), parse_as: k.into() }).collect();
-    let request_bytes = std::env::var("OMNIGRAPH_MCP_REQUEST_BYTES").map_or(Ok(64 * 1024), |v| v.parse())?;
-    let mut store = OmniGraph::new(url.clone(), &std::env::var("OMNIGRAPH_TOKEN").context("OMNIGRAPH_TOKEN")?, graph.clone(), branch.clone(), request_bytes);
+    let mut store = OmniGraph::open(storage)?;
     let config = Config { authority: authority.clone(), parser: "jitk-extractor-0.1.0".into(), retain_text: false, structure: true,
         workers: std::thread::available_parallelism()?.get(), flush_bytes: 1 << 20 };
     let start = Instant::now();

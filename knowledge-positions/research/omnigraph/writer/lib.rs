@@ -3,12 +3,12 @@
 //! Three native tools: `query` finds what is stored, `load` writes, `mutate` retires older versions.
 //! Arrow batches in memory become NDJSON in the request; nothing is staged on disk.
 use std::collections::{BTreeSet, HashMap, HashSet};
-use std::time::Duration;
 
-use anyhow::{anyhow, Context, Result};
+use anyhow::{anyhow, ensure, Context, Result};
 use arrow_array::{cast::AsArray, types::Int64Type, Array};
 use base64::{engine::general_purpose::STANDARD, Engine};
 use jitk_knowledge_writer::{Completeness, Held, PublishError, Source, Store};
+use jitk_storages::Session;
 use serde_json::{json, Value};
 use sha2::{Digest, Sha256};
 
@@ -47,18 +47,22 @@ fn ranges(count: usize, most: usize) -> Vec<(String, String)> {
     (0..n).map(|i| (at(i), at(i + 1))).collect()
 }
 
-pub struct OmniGraph { agent: ureq::Agent, url: String, token: String, graph: String, branch: String, pub calls: usize,
+pub struct OmniGraph { session: Session,
+    /// The list entry's `write.arguments` (graph, branch), added to every call.
+    arguments: serde_json::Map<String, Value>, pub calls: usize,
     /// What one MCP request may hold: 64 KiB in a stock server.
     request_bytes: usize,
     /// The graph's current records of the sources in scope, read before the run.
     held: HashMap<String, Held> }
 
 impl OmniGraph {
-    pub fn new(url: String, token: &str, graph: String, branch: String, request_bytes: usize) -> Self {
-        OmniGraph {
-            agent: ureq::Agent::config_builder().http_status_as_error(false).timeout_global(Some(Duration::from_secs(60))).build().into(),
-            url, token: token.trim().into(), graph, branch, calls: 0, request_bytes, held: HashMap::new(),
-        }
+    /// The storage list's entry `storage`, whose `write` names these records.
+    pub fn open(storage: &str) -> Result<Self> {
+        let session = Session::open(storage)?;
+        let write = session.storage.write.as_ref().filter(|w| w.tool.is_none() && w.records.as_deref() == Some("KnowledgeItem"));
+        ensure!(write.is_some(), "storage {storage}: this writer needs write.records \"KnowledgeItem\" and no write.tool");
+        let (arguments, request_bytes) = write.map(|w| (w.arguments.clone(), w.request_bytes.unwrap_or(64 * 1024))).unwrap_or_default();
+        Ok(OmniGraph { session, arguments, calls: 0, request_bytes, held: HashMap::new() })
     }
 
     /// Reads the current records of `keys`, many per call.
@@ -116,26 +120,16 @@ impl OmniGraph {
 
     /// One tool call. Never retried: an unanswered write is `Unknown`.
     fn call(&mut self, tool: &str, mut arguments: Value) -> std::result::Result<Value, PublishError> {
-        arguments["graph"] = json!(self.graph);
-        arguments["branch"] = json!(self.branch);
+        for (name, value) in &self.arguments { arguments[name] = value.clone(); }
         self.calls += 1;
-        let unknown = |e: ureq::Error| PublishError::Unknown(format!("{tool}: {e}"));
-        let mut response = self.agent.post(&self.url)
-            .header("Authorization", &format!("Bearer {}", self.token))
-            .header("Accept", "application/json, text/event-stream")
-            .send_json(json!({"jsonrpc": "2.0", "id": self.calls, "method": "tools/call", "params": {"name": tool, "arguments": arguments}}))
-            .map_err(unknown)?;
-        let status = response.status();
-        // Refused before any tool ran: size, credentials, media type, malformed request.
-        if status.is_client_error() {
-            return Err(PublishError::Failed(format!("{tool}: HTTP {status}: {}", response.body_mut().read_to_string().unwrap_or_default())));
-        }
-        let reply: Value = response.body_mut().read_json().map_err(unknown)?;
-        let result = &reply["result"];
-        if result["isError"] == json!(false) { return Ok(result["structuredContent"].clone()) }
-        let error = format!("{tool}: {reply}");
+        let result = self.session.call(tool, arguments).map_err(|e| match e {
+            jitk_storages::Error::Refused(e) => PublishError::Failed(e),
+            jitk_storages::Error::Unknown(e) => PublishError::Unknown(e),
+        })?;
+        if result["isError"] != json!(true) { return Ok(result["structuredContent"].clone()) }
+        let error = format!("{tool}: {result}");
         // OmniGraph states whether a refused call changed anything.
-        let none = matches!(reply["error"]["code"].as_i64(), Some(-32700 | -32602..=-32600)) || result["structuredContent"]["error"]["disposition"]["effects"] == "none";
+        let none = result["structuredContent"]["error"]["disposition"]["effects"] == "none";
         Err(if none { PublishError::Failed(error) } else { PublishError::Unknown(error) })
     }
 }
