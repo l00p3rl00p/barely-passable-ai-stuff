@@ -375,3 +375,5 @@ claude mcp add --scope user --transport stdio semble -e HF_HUB_OFFLINE=1 -e HF_H
 Semble keeps its index, which includes text from the files it searched, in the user's cache folder. `SEMBLE_CACHE_LOCATION` (an absolute path) moves it.
 
 Checked on 2026-12-26 on Linux with this version and the real models: eight hits from two questions over seven admitted files all mapped to positions, and those resolved. The models were `minishlab/blink-code-16M-int8` at `fab6ed20` and `minishlab/shimmer` at `5340bba8`. Not checked: the two client registrations above, macOS, URL sources and an OmniGraph database.
+
+- 2026-12-28, Release 3 "Any Storage": Read and Write name a storage from one list, `$JITK_STORAGES` or `$JITK_HOME/storages.json` ([example](../../../languages/rust/storages/storages.example.json), [Universal Read](UNIVERSAL-READ.md)). `JITK_STORAGE` other than `ladybug` sends this server's scans to that entry, which must take records (`write.records`). The embedded Ladybug engine stays in this program: it is the Ladybug provider itself.
