@@ -96,14 +96,14 @@ jobs:
           name: jitk-ladybug-macos-arm64-install
           path: knowledge-positions/research/ladybug/runtime/jitk-ladybug-macos-arm64.tar.gz
           if-no-files-found: error
-      # The bundle's own program, for storage without the JITK server (JITK_STORAGE=omnigraph).
+      # The bundle's own program, for writing to any storage of the list (storages.example.json).
       - name: Build the bundle program
         run: |
           export CARGO_TARGET_DIR="$PWD/target"
           cd ../../../languages/rust/universal-extractor
           cargo build --release --locked
           mkdir -p bundle-payload
-          cp "$CARGO_TARGET_DIR/release/jitk-universal-extractor" bundle.env xberg.toml bundle-payload/
+          cp "$CARGO_TARGET_DIR/release/jitk-universal-extractor" bundle.env xberg.toml ../storages/storages.example.json bundle-payload/
           printf '%s\n' "$GITHUB_SHA" > bundle-payload/revision
           (cd bundle-payload && shasum -a 256 jitk-universal-extractor > SHA256SUMS && otool -L jitk-universal-extractor | tee libraries)
           tar -czf jitk-universal-extractor-macos-arm64.tar.gz -C bundle-payload .

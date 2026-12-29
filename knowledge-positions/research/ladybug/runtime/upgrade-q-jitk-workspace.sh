@@ -222,20 +222,46 @@ if os.environ.get("LBUG_LIBRARY_DIR"):
     with open(env["JITK_DB"], "rb") as f: stored = int.from_bytes(f.read(12)[4:], "little")
     if reads < stored:
         raise RuntimeError(f"New engine reads storage up to version {reads}; the database is version {stored}. Existing MCP left running")
+# The storage list, where the new program looks for it. Created when absent, never overwritten. It takes over
+# the storage settings (<NAME>_MCP_*) the service had, so that Read keeps reaching them. Made before the
+# service is stopped: a setting that cannot be carried over stops the upgrade with nothing changed.
+def storage_list():
+    home = pathlib.Path(env.get("JITK_HOME") or pathlib.Path.home() / "jitk/jit-ladybug")
+    path = pathlib.Path(env.get("JITK_STORAGES") or home / "storages.json")
+    if path.exists() or path.is_symlink():
+        print(f"Storage list kept as it is: {path}")
+        return None
+    database = pathlib.Path(env["JITK_DB"]).stem
+    servers = {"ladybug": {"url": f"http://127.0.0.1:{port}/mcp", "tokenFile": env["JITK_READ_MCP_TOKEN_BASE"] + ".mcp-token",
+        "headers": {"X-JITK-Database-Binding": binding},
+        "write": {"tool": "scan_ladybug", "arguments": {"scope": {"project": database}, "sources": ["$location"]}}}}
+    for key, url in env.items():
+        if not key.endswith("_MCP_URL") or not url.strip(): continue
+        prefix = key[:-len("_MCP_URL")]; name = prefix.lower()
+        get = lambda suffix: env.get(f"{prefix}_{suffix}", "").strip()
+        if name == "ladybug" and url == servers[name]["url"]: entry = servers[name]
+        else:
+            entry = {"url": url}
+            if get("MCP_TOKEN") or get("TOKEN"):
+                raise RuntimeError(f"{prefix} has its token in the LaunchAgent settings; the storage list takes no secrets. Write {path} with a tokenFile or headersHelper, then run this again. Nothing changed")
+        if get("MCP_TOKEN_FILE"): entry["tokenFile"] = get("MCP_TOKEN_FILE")
+        if get("MCP_HEADERS_JSON"): entry["headers"] = json.loads(get("MCP_HEADERS_JSON"))
+        if get("MCP_READ_TOOLS"): entry["readTools"] = [t.strip() for t in get("MCP_READ_TOOLS").split(",") if t.strip()]
+        if get("GRAPH"):
+            entry["write"] = {"records": "KnowledgeItem", "arguments": {"graph": get("GRAPH"), "branch": get("BRANCH") or "main"}}
+            if get("MCP_REQUEST_BYTES"): entry["write"]["requestBytes"] = int(get("MCP_REQUEST_BYTES"))
+        servers[name] = entry
+    path.parent.mkdir(parents=True, exist_ok=True)
+    atomic(path, (json.dumps({"mcpServers": servers}, indent=2) + "\n").encode(), 0o600)
+    print(f"Storage list created: {path} ({', '.join(servers)})")
+    return path
 stopped = False
 replaced = False
+created_list = storage_list()
 try:
     stopped = True
     stop_mcp()
     cfg["ProgramArguments"][1] = "shared-service"
-    # Bind universal Read to the already authorized native MCP, not a database handle.
-    # Leave explicitly installed alternate provider settings untouched; reuse the
-    # existing owner credential file rather than copying its secret into the plist.
-    local_mcp = f"http://127.0.0.1:{port}/mcp"
-    env.setdefault("LADYBUG_MCP_URL", local_mcp)
-    if env["LADYBUG_MCP_URL"] == local_mcp:
-        env.setdefault("LADYBUG_MCP_TOKEN_FILE", env["JITK_READ_MCP_TOKEN_BASE"] + ".mcp-token")
-        env.setdefault("LADYBUG_MCP_HEADERS_JSON", json.dumps({"X-JITK-Database-Binding": binding}))
     replaced = True
     atomic(binary, new.read_bytes(), 0o755)
     atomic(plist, plistlib.dumps(cfg), 0o600)
@@ -249,6 +275,7 @@ try:
     atomic(revision, (rev + "\n").encode(), 0o600)
     print("Installed existing MCP; database files and independent processes untouched.")
 except BaseException:
+    if created_list: created_list.unlink(missing_ok=True)
     if replaced:
         stop_mcp()
         atomic(binary, previous, 0o755)
