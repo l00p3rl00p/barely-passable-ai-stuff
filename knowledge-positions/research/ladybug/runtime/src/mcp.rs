@@ -514,6 +514,9 @@ Choose \"export first\" to delete nothing now and save the source list first. Ch
                 "capabilities" => self.capabilities(db),
                 "list_projects" => ops::list_projects(db),
                 "native_list_sources" => ops::list_sources(db),
+                // Operations finish synchronously; an operation_id is the request_id of a mutation
+                // whose result was recorded, looked up here without running anything.
+                "status" if a.get("operation_id").is_some_and(|x| !x.is_null()) => self.operation_status(db, a["operation_id"].as_str().unwrap_or("")),
                 // Native counts only: the audit was part of the removed maintenance layer.
                 "status" => ops::status(db, a).map(|(o, mut d)| { d["identity"] = identity(); (o, d) }),
                 "scan" => crate::admit::scan(db, a),
