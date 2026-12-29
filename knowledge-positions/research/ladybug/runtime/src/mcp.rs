@@ -1286,11 +1286,27 @@ impl ServerHandler for IdleMcp {
     async fn call_tool(&self, r: CallToolRequestParams, c: RequestContext<RoleServer>) -> Result<CallToolResponse, ErrorData> {
         // Route universal read before opening any Ladybug database.
         if crate::retrieval::NAMES.contains(&r.name.as_ref()) { return crate::retrieval::invoke(r).await; }
-        let path = self.path.clone();
-        let db = tokio::task::spawn_blocking(move || Db::open(&path, true, false)).await
+        // Overlapping calls share one open database; the last to finish closes it, so nothing is owned while idle.
+        static OPEN: std::sync::Mutex<std::sync::Weak<Server>> = std::sync::Mutex::new(std::sync::Weak::new());
+        let (path, workspace) = (self.path.clone(), self.workspace);
+        let server = tokio::task::spawn_blocking(move || {
+            let mut open = OPEN.lock().unwrap_or_else(|e| e.into_inner());
+            if let Some(server) = open.upgrade() { return Ok(server) }
+            // The last user may still be closing: wait briefly, then report the lock.
+            let end = std::time::Instant::now() + std::time::Duration::from_secs(2);
+            let db = loop {
+                match Db::open(&path, true, false) {
+                    Err(e) if e.starts_with("database_locked") && std::time::Instant::now() < end => std::thread::sleep(std::time::Duration::from_millis(50)),
+                    other => break other,
+                }
+            }?;
+            let server = std::sync::Arc::new(Server { ws: crate::workspace::Workspace::new(std::sync::Arc::new(db)), workspace });
+            *open = std::sync::Arc::downgrade(&server);
+            Ok::<_, String>(server)
+        }).await
             .map_err(|e| ErrorData::internal_error(e.to_string(), None))?
             .map_err(|e| ErrorData::internal_error(e, None))?;
-        let scoped = Mcp { server: std::sync::Arc::new(Server { ws: crate::workspace::Workspace::new(std::sync::Arc::new(db)), workspace: self.workspace }), stdio: self.stdio };
+        let scoped = Mcp { server, stdio: self.stdio };
         scoped.call_tool(r,c).await
     }
     async fn list_resources(&self, _r: Option<PaginatedRequestParams>, _c: RequestContext<RoleServer>) -> Result<rmcp::model::ListResourcesResult, ErrorData> {
