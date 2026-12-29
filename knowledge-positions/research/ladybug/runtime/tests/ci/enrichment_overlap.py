@@ -19,6 +19,13 @@ try:
     deadline = time.time() + 240
 
     def one(number):
+        # One writer among the readers: a shared handle must not turn the file lock into a write conflict.
+        if number == 0:
+            (owner.root / f"small{calls}.md").write_text(f"# Small {calls}\n\nA write during enrichment.\n")
+            written = owner.call("scan_ladybug", {"scope": owner.scope(), "sources": [f"small{calls}.md"]})
+            if written.get("outcome") not in (None, "completed", "no_op"):
+                return {"rpc_error": {"message": f"write during enrichment: {written.get('outcome')} {written.get('errors')}"}}
+            return written
         if number % 2:
             return owner.call("search_ladybug", {"scope": owner.scope(), "query": "resonance", "method": "exact"})
         return owner.call("status_ladybug", {"scope": owner.scope(), "mode": "summary"})

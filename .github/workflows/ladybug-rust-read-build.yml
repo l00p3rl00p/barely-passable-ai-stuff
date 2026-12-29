@@ -107,6 +107,72 @@ jobs:
           path: knowledge-positions/languages/rust/universal-extractor/jitk-universal-extractor-macos-arm64.tar.gz
           if-no-files-found: error
 
+  # Real processes against what was built above (tests/ci/proofs.py).
+  proofs:
+    needs: build
+    runs-on: macos-15
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: jitk-ladybug-macos-arm64
+          path: built
+      - uses: actions/download-artifact@v4
+        with:
+          name: jitk-universal-extractor-macos-arm64
+          path: built
+      - name: Unpack, and fetch the other servers (newest releases)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          chmod 755 built/jitk-ladybug
+          mkdir bundle omnigraph && tar -xzf built/jitk-universal-extractor-macos-arm64.tar.gz -C bundle
+          gh release download --repo ModernRelay/omnigraph --pattern 'omnigraph-macos-arm64.*' --dir omnigraph
+          (cd omnigraph && shasum -a 256 -c omnigraph-macos-arm64.sha256 && tar -xzf omnigraph-macos-arm64.tar.gz)
+          python3 -m venv venv
+          venv/bin/pip install --quiet mcp-server-ladybug ladybug jsonschema
+          venv/bin/pip list 2>/dev/null | grep -i -E 'ladybug|jsonschema'
+      - name: Checks
+        env:
+          JITK_LADYBUG_BUFFER_MB: '1500'
+        run: |
+          set -euo pipefail
+          export SERVER="$PWD/built/jitk-ladybug" BUNDLE="$PWD/bundle" REPO="$PWD" LADYBUG_MCP="$PWD/venv/bin/mcp-server-ladybug"
+          OMNIGRAPH="$(dirname "$(find "$PWD/omnigraph" -name omnigraph-server -type f | head -1)")"
+          export OMNIGRAPH
+          venv/bin/python knowledge-positions/research/ladybug/runtime/tests/ci/proofs.py
+
+  installer:
+    needs: build
+    runs-on: macos-15
+    timeout-minutes: 75
+    env:
+      CARGO_INCREMENTAL: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: knowledge-positions/research/ladybug/runtime
+          cache-on-failure: true
+      - uses: actions/download-artifact@v4
+        with:
+          name: jitk-ladybug-macos-arm64
+          path: built
+      - name: Upgrade a running LaunchAgent with the installer (local mode), then scan Rust
+        env:
+          GH_TOKEN: ${{ github.token }}
+          JITK_LADYBUG_BUFFER_MB: '1500'
+        run: |
+          set -euo pipefail
+          brew list --versions openssl@3 || brew install openssl@3
+          chmod 755 built/jitk-ladybug
+          python3 knowledge-positions/research/ladybug/runtime/tests/ci/install_e2e.py "$PWD/built/jitk-ladybug" "$PWD" "$GITHUB_REF_NAME" "$GITHUB_SHA"
+
   grammar-download:
     runs-on: macos-15
     timeout-minutes: 30

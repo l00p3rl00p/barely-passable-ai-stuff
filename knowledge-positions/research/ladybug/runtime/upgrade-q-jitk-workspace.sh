@@ -259,6 +259,9 @@ stopped = False
 replaced = False
 created_list = storage_list()
 try:
+    # The parser's grammars are fetched and checked by the parser library itself, with the service's own
+    # settings, while the current MCP still runs: a first scan has no time limit to fit them into.
+    subprocess.run([str(new), "prefetch-grammars"], env={**os.environ, **env}, check=True)
     stopped = True
     stop_mcp()
     cfg["ProgramArguments"][1] = "shared-service"
