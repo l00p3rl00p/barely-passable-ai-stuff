@@ -3,9 +3,7 @@
 //! Spec §3.3 / Retrieval §9: ordinary discovery never reads originals. Every method here
 //! answers from recorded native values, with the established candidate vocabulary
 //! (`verification: candidate`, `currency: unverified`) — leads with recorded identities,
-//! to be resolved explicitly when evidence is needed. The hybrid default is the established
-//! default minus `ranked`; ranked (original-content) search is a separate, explicitly
-//! selected capability.
+//! to be resolved explicitly when evidence is needed. The hybrid default is aggressive Combinatrix; ranked original-content search remains explicit.
 use lbug::{LogicalType, Value};
 use serde_json::{json, Map, Value as J};
 use std::collections::HashMap;
@@ -18,8 +16,10 @@ use crate::text;
 
 pub const METHODS: &[&str] = &["exact", "structural", "vector", "ngram_vector", "semantic_vector", "fuzzy", "token_overlap", "resonance", "graph", "hybrid", "lexical", "ranked"];
 const VECTOR_METHODS: &[&str] = &["vector", "ngram_vector", "semantic_vector"];
-/// Hybrid default: the established default minus ranked, which reads originals (spec §3.3).
-pub const DEFAULT_HYBRID: &[&str] = &["structural", "ngram_vector", "semantic_vector", "resonance"];
+/// Architectural decision 2026-12-29: counter concept blindness and enable exaptation,
+/// not harmonic convergence. Preserve distinct KP identities and each algorithm's contribution.
+pub const DEFAULT_HYBRID: &[&str] = &["semantic_vector", "ngram_vector", "vector", "resonance_lucid_core", "resonance_overlap", "resonance_tversky", "resonance_jaccard", "structural", "graph_bfs", "graph_ancestors", "graph_descendants", "graph_connected_components", "graph_cycle", "graph_bipartite", "graph_minimum_spanning_forest", "lexical", "fuzzy"];
+const SEARCHER_NOTE: &str = "Unexpected findings may matter later: counter concept blindness and enable exaptation.";
 const PROFILE_INPUT: &str = "ladybug-profile-input-v2-without-source-key";
 const PREVIOUS_PROFILE_INPUT: &str = "ladybug-profile-input-v1-with-source-key";
 const DEFERRED: &str = "deferred";
@@ -233,7 +233,7 @@ fn fused_nonce() -> Result<String, Fault> {
         .map_err(|e| native(e.to_string()))?;
     Ok(hex::encode(bytes))
 }
-fn fused_page(db: &Db, a: &J, key: &str, offset: usize, limit: usize, verify: bool) -> Done {
+fn fused_page(db: &Db, a: &J, key: &str, offset: usize, limit: usize, verify: bool, group_offsets: Option<&J>) -> Done {
     let binding = page_binding(db, &{
         let mut a = a.clone();
         if !a["options"].is_object(){a["options"]=json!({});}
@@ -246,6 +246,44 @@ fn fused_page(db: &Db, a: &J, key: &str, offset: usize, limit: usize, verify: bo
         .ok_or_else(||fault("retrieval_cursor_expired","Fused retrieval snapshot expired; start a new search"))?;
     if p.request != fused_request(db,a) || p.binding != binding {
         return Err(fault("retrieval_cursor_scope_mismatch","Search scope, options or admitted knowledge changed; start a new search"))
+    }
+    if p.graph.get("combinatrix").is_some() {
+        let mut groups=Map::new();
+        let mut next=Map::new();
+        let mut rows=Vec::new();
+        let mut identities=std::collections::HashSet::new();
+        for &m in DEFAULT_HYBRID {
+            if group_offsets.is_some_and(|o|o.get(m).is_none()){continue;}
+            let mut members:Vec<&J>=p.rows.iter().filter(|r|r["signals"].get(m).is_some()).collect();
+            members.sort_by_key(|r|r["signals"][m]["method_rank"].as_u64().unwrap_or(u64::MAX));
+            let at=group_offsets.and_then(|o|o[m].as_u64()).map(|x|x as usize).unwrap_or(offset);
+            if at>members.len(){return Err(fault("invalid_input","Invalid method continuation offset"));}
+            let mut ids=vec![];
+            let mut bytes=0;
+            for row in members.iter().skip(at).take(limit) {
+                let n=row.to_string().len();
+                if n>1024*1024 {return Err(fault("retrieval_page_item_too_large","A result exceeds the page byte bound"));}
+                if bytes+n>1024*1024 {break;}
+                bytes+=n;
+                ids.push(row["id"].clone());
+                if identities.insert(row["id"].as_str().unwrap_or("").to_owned()){rows.push((**row).clone());}
+            }
+            let end=at+ids.len();
+            let more=end<members.len();
+            let cursor=if more {
+                next.insert(m.into(),json!(end));
+                let mut single=Map::new();single.insert(m.into(),json!(end));
+                json!(format!("f2.{key}.{}",hex::encode(J::Object(single).to_string())))
+            } else {J::Null};
+            groups.insert(m.into(),json!({"ids":ids,"offset":at,"returned":end-at,"matching":members.len(),"has_more":more,"next_cursor":cursor}));
+        }
+        let more=!next.is_empty();
+        let pagination=json!({"limit_per_method":limit,"returned_unique_kps":rows.len(),"has_more":more,
+            "method_groups":groups,"next_cursor":if more {json!(format!("f2.{key}.{}",hex::encode(J::Object(next).to_string())))}else{J::Null},
+            "matching_basis":"each algorithm has independent pagination over its returned candidates; identical KPs are emitted once per response"});
+        let (l,r,g,h,pc,v)=(p.limitations.clone(),p.ranked.clone(),p.graph.clone(),p.hits.clone(),p.profiles.clone(),p.vectors.clone());
+        drop(all);
+        return finish(db,verify,rows,pagination,l,r,g,h,pc,v);
     }
     if offset > p.rows.len() { return Err(fault("invalid_input","Invalid continuation offset")) }
     let mut bytes = 0usize;
@@ -274,6 +312,166 @@ pub fn untexted_sources(db: &Db, prefix: &str) -> Result<i64, Fault> {
     Ok(rows.first().and_then(|r| r[0].as_i64()).unwrap_or(0))
 }
 
+
+type AlgorithmHits = Vec<(String, f64, Option<J>)>;
+
+/// The seven independent recall methods run concurrently using separate native read connections.
+/// Stage two starts only after their union is available. No cross-method rank or consensus filter.
+fn aggressive(db: &Db, query: &str, o: &J, sc: &Scope, metric: &str,
+    fuse: &mut Fuse, hits: &mut Map<String,J>, profiles: &mut Map<String,J>,
+    vectors: &mut Map<String,J>, limitations: &mut Vec<String>) -> Result<J, Fault> {
+    let start = Instant::now();
+    let cap = o["candidate_limit"].as_i64().unwrap_or(200).clamp(1,200);
+    let mut timings = Map::new();
+    let mut lists: Vec<(String, AlgorithmHits)> = vec![];
+    let first = std::thread::scope(|scope| {
+        let tasks: Vec<_> = DEFAULT_HYBRID[..7].iter().map(|&m| scope.spawn(move || {
+            let t = Instant::now();
+            let mut diag = Map::new();
+            let mut pc = J::Null;
+            let mut lim = vec![];
+            let attempt: Result<AlgorithmHits,Fault> = (|| {
+                if VECTOR_METHODS.contains(&m) {
+                    let rows = vector(db, query, m, cap, metric, sc, &mut diag)?;
+                    if diag.get("unavailable").is_some() { lim.push(format!("{m} encoder unavailable")); }
+                    if diag.get("candidate_bound_reached") == Some(&json!(true)) { lim.push(format!("{m} native candidate verification bound reached")); }
+                    if let Some(n)=diag.get("invalid_excluded").and_then(J::as_i64).filter(|n|*n>0) { lim.push(format!("{m}: {n} invalid native scores excluded")); }
+                    if m != "vector" {
+                        let space=if m=="semantic_vector" { crate::similarity::semantic_space().unwrap_or_default().to_string() } else { text::NGRAM_SPACE.to_string() };
+                        pc=profile_coverage(db,m,sc,&space)?;
+                        lim.extend(pc["limitations"].as_array().into_iter().flatten().filter_map(J::as_str).map(str::to_owned));
+                    } else {
+                        let rows = db.q(&format!("MATCH (n:JItem) WHERE n.active=true AND n.vec IS NULL{} RETURN n.deterministicAssessment=$deferred OR (n.touch=0 AND n.deterministicAssessment IS NULL),count(n)", sc.filter()), sc.params(vec![("deferred", s(DEFERRED))])).map_err(native)?;
+                        for r in rows {
+                            if r[0].as_bool()==Some(false) { diag.insert("assessed_no_vector".into(),r[1].clone()); }
+                            else { lim.push(format!("{} unenriched scoped records lack legacy vectors",r[1])); }
+                        }
+                    }
+                    let threshold=o["threshold"].as_f64();
+                    return Ok(rows.into_iter().filter(|r|threshold.map_or(true,|v|r.1>=v)).map(|(i,x,s)|(i,x,Some(s))).collect());
+                }
+                let name=m.trim_start_matches("resonance_");
+                let eligible=db.q(&format!("MATCH (u:JUse),(n:JItem) WHERE u.item=n.id AND n.active=true{} RETURN DISTINCT n.id ORDER BY n.id",sc.filter()),sc.params(vec![])).map_err(native)?;
+                let ids:Vec<String>=eligible.iter().filter_map(|r|r[0].as_str().map(str::to_owned)).collect();
+                let (_,d)=crate::resonance::capability(db,m,&json!({"capability":format!("jitk.resonance.{name}"),"question":query,"limit":cap,"ids":ids}))?;
+                lim.extend(d["coverage"]["limitations"].as_array().into_iter().flatten().filter_map(J::as_str).map(str::to_owned));
+                diag.insert("executed".into(),d["executed"].clone());
+                diag.insert("algorithm_calls".into(),d["algorithm_calls"].clone());
+                Ok(d["results"].as_array().into_iter().flatten().filter_map(|r|Some((r["id"].as_str()?.to_owned(),r["score"].as_f64()?,Some(json!({"activation":r["activation"],"experience":r["experience"]}))))).collect())
+            })();
+            (m,t.elapsed().as_secs_f64()*1000.0,attempt,diag,pc,lim)
+        })).collect();
+        tasks.into_iter().map(|t| t.join().map_err(|_|fault("native_failure","Combinatrix recall worker panicked"))).collect::<Result<Vec<_>,Fault>>()
+    })?;
+    let mut seeds=std::collections::BTreeSet::new();
+    for (m,ms,result,diag,pc,lim) in first {
+        timings.insert(m.into(),json!(ms));
+        limitations.extend(lim);
+        if VECTOR_METHODS.contains(&m) { vectors.insert(m.into(),J::Object(diag)); if !pc.is_null() {profiles.insert(m.into(),pc);} }
+        else if diag.get("executed")==Some(&json!(false)) {limitations.push(format!("{m}: no eligible learned-use input; algorithm not executed"));}
+        match result {
+            Ok(rows) => {
+                if rows.len() as i64>=cap {limitations.push(format!("{m} candidate result bound reached"));}
+                seeds.extend(rows.iter().map(|(i,_,_)|i.clone()));
+                hits.insert(m.into(),json!(rows.len()));
+                lists.push((m.into(),rows));
+            }
+            Err(e)=>{ limitations.push(format!("{m} unavailable: {}",e.message)); hits.insert(m.into(),J::Null); }
+        }
+    }
+    let recall_ms=start.elapsed().as_secs_f64()*1000.0;
+    // Use scoped recall identities, not an arbitrary top-five cross-method ranking.
+    let seed_ids:Vec<String>=seeds.into_iter().collect();
+    let t=Instant::now();
+    let mut sources=std::collections::BTreeSet::new();
+    let mut cues=std::collections::BTreeSet::new();
+    let mut selected=vec![];
+    for chunk in seed_ids.chunks(256) {
+        let rows=db.q(&format!("MATCH (n:JItem) WHERE n.active=true AND n.id IN $ids{} RETURN n.id,n.sourceKey,n.name",sc.filter()),sc.params(vec![("ids",Value::List(LogicalType::String,chunk.iter().map(|i|s(i)).collect()))])).map_err(native)?;
+        for r in rows {
+            if let Some(id)=r[0].as_str(){selected.push(id.to_owned());}
+            if let Some(k)=r[1].as_str(){sources.insert(k.to_owned());}
+            if let Some(k)=r[2].as_str().filter(|k|!k.trim().is_empty()){cues.insert(k.to_owned());}
+        }
+    }
+    let mut structural=vec![];
+    for source in sources {
+        let rows=basic(db,&source,"structural",cap,sc)?;
+        if rows.len() as i64>=cap {limitations.push(format!("structural candidate result bound reached for {source}"));}
+        structural.extend(rows.into_iter().map(|(i,x)|(i,x,None)));
+    }
+    timings.insert("structural".into(),json!(t.elapsed().as_secs_f64()*1000.0));
+    hits.insert("structural".into(),json!(structural.len()));
+    lists.push(("structural".into(),structural));
+    let graph=crate::graph::combinatrix(db,&selected,o)?;
+    for (m,ms,rows) in &graph.0 {
+        timings.insert(m.clone(),json!(ms));
+        hits.insert(m.clone(),json!(rows.len()));
+        lists.push((m.clone(),rows.iter().map(|i|(i.clone(),0.0,None)).collect()));
+    }
+    limitations.extend(graph.2);
+    // Literal and fuzzy refine using recorded recall names plus the original question.
+    // Keep each method's unique hits, including matches in other sources.
+    if !selected.is_empty() && !query.trim().is_empty(){cues.insert(query.to_owned());}
+    if !cues.is_empty() && untexted_sources(db,&sc.prefix)? > 0 {limitations.push("Native text absent for some reference-only sources; lexical/fuzzy zero hits are not proof of absence".into());}
+    for m in ["lexical","fuzzy"] {
+        let t=Instant::now();
+        let mut found:HashMap<String,(f64,Option<J>)>=HashMap::new();
+        for cue in &cues {
+            let rows=if m=="lexical" {basic(db,cue,m,cap,sc)} else {crate::similarity::similarity_hits(db,cue,m,o,cap as usize).map(|(h,l)|{limitations.extend(l);h})};
+            match rows {
+                Ok(rows)=> {
+                    if rows.len() as i64>=cap {limitations.push(format!("{m} candidate result bound reached"));}
+                    for (i,x) in rows {
+                        let e=found.entry(i).or_insert((x,Some(json!({"cues":[]}))));
+                        e.0=e.0.max(x);
+                        if let Some(sig)=e.1.as_mut(){sig["cues"].as_array_mut().unwrap().push(json!(cue));}
+                    }
+                }
+                Err(e)=>limitations.push(format!("{m} unavailable: {}",e.message)),
+            }
+        }
+        let mut rows:AlgorithmHits=found.into_iter().map(|(i,(x,s))|(i,x,s)).collect();
+        rows.sort_by(|a,b|b.1.total_cmp(&a.1).then(a.0.cmp(&b.0)));
+        timings.insert(m.into(),json!(t.elapsed().as_secs_f64()*1000.0));
+        hits.insert(m.into(),json!(rows.len()));
+        lists.push((m.into(),rows));
+    }
+    if selected.is_empty(){limitations.push("No scoped first-stage KPs; no structural, graph or lexical expansion performed".into());}
+    // Accumulate identities once while retaining method-native order for independent group pages.
+    interleave(fuse,&lists);
+    Ok(json!({"algorithms":graph.1,"combinatrix":{"first_stage_kps":selected.len(),"first_stage_ms":recall_ms,
+        "algorithm_ms":timings,"candidate_elapsed_ms":start.elapsed().as_secs_f64()*1000.0}}))
+}
+
+fn interleave(fuse:&mut Fuse,lists:&[(String,AlgorithmHits)]) {
+    let max=lists.iter().map(|(_,r)|r.len()).max().unwrap_or(0);
+    for rank in 0..max {
+        for (m,rows) in lists {
+            if let Some((id,x,sig))=rows.get(rank){
+                let mut signal=sig.clone().unwrap_or_else(||json!({}));
+                signal["method_rank"]=json!(rank);
+                fuse.accept(id,*x,m,Some(*x),Some(&signal));
+            }
+        }
+    }
+}
+#[cfg(test)]
+mod combinatrix_tests {
+    use super::*;
+    #[test]
+    fn unique_outliers_survive_without_agreement() {
+        let mut f=Fuse{candidates:vec![],index:HashMap::new(),method:"hybrid".into()};
+        interleave(&mut f,&[("vector".into(),vec![("shared".into(),0.9,None),("vector-only".into(),0.1,None)]),
+            ("resonance".into(),vec![("resonance-only".into(),0.2,None),("shared".into(),0.8,None)])]);
+        assert_eq!(f.candidates.iter().map(|(i,_)|i.as_str()).collect::<Vec<_>>(),vec!["shared","resonance-only","vector-only"]);
+        assert_eq!(f.candidates[0].1["matched_methods"],json!(["vector","resonance"]));
+        assert_eq!(f.candidates[0].1["signals"]["resonance"]["score"],json!(0.8));
+        assert_eq!(f.candidates[0].1["signals"]["vector"]["method_rank"],json!(0));
+        assert_eq!(f.candidates[0].1["signals"]["resonance"]["method_rank"],json!(1));
+    }
+}
+
 /// retrieval.search. Ranked reads and verifies originals (crate::ranked) and pages with
 /// options.cursor; every other method answers from admitted knowledge without reading originals.
 pub fn search(db: &Db, a: &J) -> Done {
@@ -296,9 +494,16 @@ pub fn search(db: &Db, a: &J) -> Done {
     let verify = oj["verification"] != "candidate";
     if let Some(cursor) = oj["cursor"].as_str().filter(|_| !enumerable) {
         let parts: Vec<&str> = cursor.split('.').collect();
-        if parts.len()!=3 || parts[0]!="f1" { return Err(fault("retrieval_cursor_expired","Unknown fused retrieval cursor")) }
+        if parts.len()!=3 { return Err(fault("retrieval_cursor_expired","Unknown fused retrieval cursor")) }
+        if parts[0]=="f2" {
+            let bytes=hex::decode(parts[2]).map_err(|_|fault("invalid_input","Invalid group cursor"))?;
+            let offsets:J=serde_json::from_slice(&bytes).map_err(|_|fault("invalid_input","Invalid group cursor"))?;
+            if !offsets.is_object(){return Err(fault("invalid_input","Invalid group cursor"));}
+            return fused_page(db,a,parts[1],0,limit as usize,verify,Some(&offsets));
+        }
+        if parts[0]!="f1" { return Err(fault("retrieval_cursor_expired","Unknown fused retrieval cursor")) }
         let offset=parts[2].parse::<usize>().map_err(|_|fault("invalid_input","Invalid continuation offset"))?;
-        return fused_page(db,a,parts[1],offset,limit as usize,verify);
+        return fused_page(db,a,parts[1],offset,limit as usize,verify,None);
     }
     let binding = if enumerable { Some(page_binding(db, a)?) } else { None };
     let offset = match (oj["cursor"].as_str(), &binding) { (Some(c), Some(b)) => page_offset(c, b)?, _ => 0 };
@@ -321,7 +526,9 @@ pub fn search(db: &Db, a: &J) -> Done {
     let mut profile_cov = Map::new();
     let mut vector_diag = Map::new();
     let mut graph_view = J::Null;
-    if method == "graph" {
+    if method == "hybrid" && !oj["methods"].is_array() {
+        graph_view=aggressive(db,query,&oj,&sc,metric,&mut fuse,&mut method_hits,&mut profile_cov,&mut vector_diag,&mut limitations)?;
+    } else if method == "graph" {
         let mut f = o.clone(); f.insert("limit".into(), oj.get("edge_limit").cloned().unwrap_or(json!(100))); f.insert("hops".into(), oj.get("hops").cloned().unwrap_or(json!(3)));
         let view = crate::graph::traverse(db, query, &J::Object(f))?;
         for i in view["ids"].as_array().into_iter().flatten() { fuse.accept(i.as_str().unwrap_or(""), 1.0, "graph", None, None) }
@@ -436,7 +643,7 @@ pub fn search(db: &Db, a: &J) -> Done {
     })?;
     let mut bytes=0usize;
     let before=results.len();
-    results=results.into_iter().take_while(|r|{bytes+=r.to_string().len();bytes<=8*1024*1024}).collect();
+    if graph_view.get("combinatrix").is_none() {results=results.into_iter().take_while(|r|{bytes+=r.to_string().len();bytes<=8*1024*1024}).collect();}
     if results.len()<before {limitations.push("fused snapshot byte budget reached".into());}
     {
         let mut all=FUSED_PAGES.lock().unwrap_or_else(|e|e.into_inner());
@@ -444,12 +651,13 @@ pub fn search(db: &Db, a: &J) -> Done {
         while all.len()>=16 {all.remove(0);}
         all.push((key.clone(),FusedPage{binding,request:fused_request(db,a),created:Instant::now(),rows:results,limitations,ranked:ranked_cov,graph:graph_view,hits:method_hits,profiles:profile_cov,vectors:vector_diag}));
     }
-    fused_page(db,a,&key,0,limit as usize,verify)
+    fused_page(db,a,&key,0,limit as usize,verify,None)
 }
 
 /// Source groups, coverage and verification for a result page (shared by both pagination styles).
 #[allow(clippy::too_many_arguments)]
 fn finish(db: &Db, verify: bool, mut results: Vec<J>, pagination: J, mut limitations: Vec<String>, ranked_cov: J, graph_view: J, method_hits: Map<String, J>, profile_cov: Map<String, J>, vector_diag: Map<String, J>) -> Done {
+    let finish_start=Instant::now();
     let verified = if verify { crate::resolve::attach_evidence(db, &mut results)? } else { 0 };
     if verify && results.iter().any(|r|r["currency"]!="exact"){limitations.push("Some selected contextual evidence unavailable or changed".into());}
     // Candidate retrieval exposes original locators without acquiring originals.
@@ -480,10 +688,12 @@ fn finish(db: &Db, verify: bool, mut results: Vec<J>, pagination: J, mut limitat
     limitations.sort(); limitations.dedup();
     let complete = limitations.is_empty();
     let read = !ranked_cov.is_null() || verified > 0;
-    Ok((if complete { "completed" } else { "partial" }, json!({"results": results, "pagination": pagination,
+    let aggressive_note=if graph_view.get("combinatrix").is_some(){json!(SEARCHER_NOTE)}else{J::Null};
+    let finish_ms=finish_start.elapsed().as_secs_f64()*1000.0;
+    Ok((if complete { "completed" } else { "partial" }, json!({"results": results, "pagination": pagination, "searcher_note":aggressive_note,
         "coverage": {"complete": complete, "limitations": limitations, "basis": if read { "admitted native knowledge; ranked hits verified against originals" } else { "admitted native knowledge; originals not read" }},
         "graph": graph_view,
-        "context": {"ranked_coverage": ranked_cov, "method_hits": method_hits, "profile_coverage": profile_cov, "vector_diagnostics": vector_diag, "source_groups": groups,
+        "context": {"ranked_coverage": ranked_cov, "method_hits": method_hits, "profile_coverage": profile_cov, "vector_diagnostics": vector_diag, "source_groups": groups, "page_finish_ms":finish_ms,
                     "interpretation": "Matching signals are investigation leads, not independent factual corroboration; compare source provenance, exact evidence and graph relations."},
         "verification": if read { json!({"mode": "mixed", "originals_read": true, "meaning": "ranked hits carry verified original evidence (currency exact); other hits are candidate leads; resolve an ID to verify its original"}) } else { json!({"mode": "candidate", "originals_read": false, "meaning": "recorded identities, scores, metadata and locators; resolve an ID to verify its original"}) }})))
 }

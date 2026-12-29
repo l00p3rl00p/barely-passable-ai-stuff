@@ -229,6 +229,56 @@ pub fn traverse(db: &Db, root: &str, filters: &J) -> Result<J, Fault> {
         "coverage": {"complete": limitations.is_empty(), "limitations": limitations, "hops": hops, "node_limit": budget, "edge_limit": limit}}))
 }
 
+
+/// Aggressive Combinatrix shares one multi-seed neighborhood among graph algorithms.
+/// Each algorithm contributes its actual result; a boolean does not masquerade as BFS hits.
+pub fn combinatrix(db:&Db, seeds:&[String], options:&J) -> Result<(Vec<(String,f64,Vec<String>)>,J,Vec<String>),Fault> {
+    let mut directed=Graph::new(true);
+    let mut undirected=Graph::new(false);
+    let mut limitations=vec![];
+    let mut recorded=std::collections::BTreeMap::new();
+    let t=std::time::Instant::now();
+    let mut filters=json!({"direction":"both","hops":options["hops"].as_i64().unwrap_or(1).max(1),
+        "limit":options["edge_limit"].as_i64().unwrap_or(100),"node_limit":options["node_limit"].as_i64().unwrap_or(100)});
+    if let Some(k)=options.get("relation_types"){filters["relation_types"]=k.clone();}
+    for root in seeds {
+        directed.add_node(root);undirected.add_node(root);
+        match traverse(db,root,&filters) {
+            Ok(view)=>{
+                if view["pagination"]["has_more"]==true {limitations.push(format!("graph neighborhood bound reached for {root}"));}
+                for e in view["edges"].as_array().into_iter().flatten() {
+                    let (Some(a),Some(b))=(e["subject"].as_str(),e["target"].as_str()) else {continue};
+                    directed.add_edge(a,b);undirected.add_edge(a,b);
+                    recorded.insert(e.to_string(),e.clone());
+                }
+            }
+            Err(e)=>limitations.push(format!("graph neighborhood unavailable for {root}: {}",e.message)),
+        }
+    }
+    let build_ms=t.elapsed().as_secs_f64()*1000.0;
+    let mut evidence=json!({"neighborhood_ms":build_ms,"edges":recorded.into_values().collect::<Vec<_>>(),"results":{}});
+    let mut outcomes=vec![];
+    for m in ["bfs","ancestors","descendants","connected_components","cycle","bipartite","minimum_spanning_forest"] {
+        let t=std::time::Instant::now();
+        let mut ids=std::collections::BTreeSet::new();
+        let mut results=vec![];
+        let global=matches!(m,"connected_components"|"cycle"|"bipartite"|"minimum_spanning_forest");
+        for root in seeds.iter().take(if global {1}else{seeds.len()}) {
+            let (result,_)=run_algorithm(&undirected,&directed,root,m,None);
+            // Nested arrays are components/edges; scalar evidence has no KP identity.
+            for x in result.as_array().into_iter().flatten() {
+                if let Some(id)=x.as_str(){ids.insert(id.to_owned());}
+                for y in x.as_array().into_iter().flatten(){if let Some(id)=y.as_str(){ids.insert(id.to_owned());}}
+            }
+            if global {results.push(json!({"root":root,"result":result}));}
+        }
+        let name=format!("graph_{m}");
+        evidence["results"][name.as_str()]=json!(results);
+        outcomes.push((name,t.elapsed().as_secs_f64()*1000.0,ids.into_iter().collect()));
+    }
+    Ok((outcomes,evidence,limitations))
+}
+
 // ---------------------------------------------------------------------------
 // native_working_set (working_set.analyze / finish)
 // ---------------------------------------------------------------------------

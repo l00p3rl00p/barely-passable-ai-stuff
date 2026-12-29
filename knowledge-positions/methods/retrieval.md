@@ -24,6 +24,16 @@ Verify against [OPS-04](../conformance/requirements.md).
 
 ### Combinatrix — composable retrieval and computation
 
+**Architectural decision — 2026-12-29 (RC2.1 aggressive hybrid default).** Default hybrid search runs the complementary available algorithms aggressively to counter **concept blindness** and enable **exaptation** (knowledge acquired for one purpose becoming useful for another). The goal is not harmonic convergence on a single answer. Algorithms may find the same answer and different knowledge positions; preserve those distinct positions, including outliers and the provenance of each algorithm's contribution. Deduplicate only identical canonical position identities, not different positions with similar answers. Do not require agreement or suppress a finding for lack of agreement.
+
+- Execute Resonance (Lucid Core, Overlap, Tversky, Jaccard) and all three vector profiles concurrently.
+- Feed their scoped union of KPs to structural, graph and lexical discovery; do not select only the highest-scoring seeds. Preserve graph algorithm evidence, including results that are properties rather than KP identities.
+- Return an independent group of KP references for every algorithm, with its own matching count and continuation. The page size applies to each group, not to the merged set. Emit each canonical KP once per response and reference it from all contributing groups. An algorithm returning 70 KPs cannot consume another algorithm's result allocation. Keep the native candidate/search bounds observable and distinct from page size; never represent a bounded candidate universe as exhaustive. Measure actual per-algorithm elapsed time and end-to-end wall time before considering optimization. Do not add an Easy/random preset.
+- Keep the searcher's advisory separate from evidence: “Unexpected findings may matter later: counter concept blindness and enable exaptation.”
+
+This decision applies to the default hybrid method, not to explicit individual operations or deliberate caller-directed Combinatrix composition. It supersedes the general recommendation against compulsory method execution **for the aggressive hybrid default only**.
+
+
 Combinatrix names the established JITK principle of composing independently callable capabilities and algorithms into reusable, outcome-directed computational methods. It is not a new storage engine, mandatory search pipeline, exposure protocol or replacement for individual native operations. The knowledge position and its evidence remain the common basis for composition.
 
 A composition may select, sequence, parallelize, combine or conditionally invoke discovery, search, retrieval, traversal, resolution, filtering, comparison and other supported computation. Algorithms are interchangeable where their contracts and evidence support the intended outcome; use existing native capabilities rather than unnecessarily rebuilding them. A human, deterministic application or LLM may invoke individual capabilities or a composed method. MCP, API and CLI expose these operations; connectivity and implementation mechanisms remain separate from the composition itself.
