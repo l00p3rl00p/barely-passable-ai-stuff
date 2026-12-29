@@ -21,7 +21,9 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
         with:
-          workspaces: knowledge-positions/research/ladybug/runtime
+          workspaces: |
+            knowledge-positions/research/ladybug/runtime
+            knowledge-positions/languages/rust/ladybug-mcp
           cache-on-failure: true
           cache-workspace-crates: true
       - name: Prepare verified native dependency (newest release, published digest)
@@ -106,6 +108,35 @@ jobs:
           name: jitk-universal-extractor-macos-arm64
           path: knowledge-positions/languages/rust/universal-extractor/jitk-universal-extractor-macos-arm64.tar.gz
           if-no-files-found: error
+
+      - name: Build the ladybug-mcp Mac binary
+        working-directory: knowledge-positions/languages/rust/ladybug-mcp
+        run: env -u CARGO_TARGET_DIR cargo build --release --locked
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ladybug-mcp-macos-arm64
+          path: knowledge-positions/languages/rust/ladybug-mcp/target/release/ladybug-mcp
+          if-no-files-found: error
+
+  ladybug-mcp:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    defaults:
+      run:
+        working-directory: knowledge-positions/languages/rust/ladybug-mcp
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: knowledge-positions/languages/rust/ladybug-mcp
+          cache-on-failure: true
+          cache-workspace-crates: true
+      - run: cargo build --release --locked
+      - run: cargo clippy --release --locked -- -D warnings
+      - run: python3 tests/check.py target/release/ladybug-mcp
 
   # Real processes (tests/ci/proofs.py), on Linux with its own debug binaries: waits for no other job.
   proofs:
