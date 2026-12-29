@@ -11,6 +11,13 @@
 //   Knowledge-Asset-Evolution-Spec-v1.6.3.md   KG/index is a rebuildable projection; hash-gate
 //                            state, schema ledgers and runtime packets live outside this graph
 //
+// Native custody (SDF decision 2026-12-27): reference resolves evidence from the original or
+// referenced location; ingestion resolves it from JITK's designated stored location. The same
+// canonical KP id, original source/version and coordinates are preserved in either mode.
+// Native observation/fragment ids (native_row_id) are not KP ids; they locate associated observations.
+// NativeOutput is a physical continuation for oversized output, not a required duplicate store.
+// This documents intent; current schema/writer conformance remains a separate check.
+//
 // One identity, three positions:
 //   LOCATION  WHERE: source_* and span fields.  WITHIN: within_path and location_* fields.
 //   RELATION  the node itself plus Relationship edges. A node needs no edge to have a graph
@@ -18,7 +25,7 @@
 //   PROXIMITY per-space status + vector columns; an item can sit in several spaces at once.
 
 node KnowledgeItem
-    @description("One admitted knowledge item: one identity with three positions (location, relation, proximity). A derived pointer to original evidence, never a copy of it.")
+    @description("One canonical knowledge item, reserved at native emission then published in place: one identity with three positions (location, relation, proximity). Native parser information is retained on the same node.")
     @instruction("Writes are governed by the Knowledge Positions library. Verify span_sha256 against the original source before relying on this row.") {
 
     // ---- identity ----------------------------------------------------------
@@ -31,12 +38,14 @@ node KnowledgeItem
     stale_after: DateTime? @description("OKF v0.3 stale_after (§5.5): absolute instant after which the content must be checked again. Absent when no review date is known.")
     superseded_by: String? @description("OKF v0.3 superseded_by (§5.4): path to the replacing concept. Meaningful only with status deprecated.")
     sources_json: String? @description("OKF v0.3 sources (§5.1) as a JSON list of {id, resource} entries; resource is required in each entry.")
-    x_ukc_record_json: String @description("SDK x-ukc-record extension (common-record.md §3.2) as JSON: identity, location, relations, proximity, native and evidence. Export writes it as YAML under the key x-ukc-record.")
+    x_ukc_record_json: String @description("SDK x-ukc extension (common-record.md §3.2) as JSON. Native evidence ID arrays are stored once in evidence_json and hydrated in the public export; reserved records contain an empty object.")
     values_json: String? @description("Typed JSON preserving actual observed native values; not inferred enrichment.")
     native_json: String? @description("JSON preserving actual native parser/reader metadata with original source locator.")
+    native_row_id: String? @index @description("Identity of the first emitted parser fragment; null for independent discoveries and legacy rows.")
+    native_seq: I64? @description("Parser output sequence; reserved at emission.")
     native_parser: String? @description("Versioned identity of the actual reader/parser that observed this item.")
     evidence_json: String? @description("JSON source-backed record provenance; source and span hashes remain independently verified.")
-    id: String @key @description("Stable knowledge identity chosen by the producer (library: sha256 of [source, version, position, kind]). Unchanged spans keep their id when other parts of the source change.")
+    id: String @key @description("UKC-ID-1: SHA-256 of the compact UTF-8 JSON array [schema, authority, source key, observed source version, native kind, native unit key], prefixed ukc:v1:.")
     kind: String @description("Structural unit kind from the reader, e.g. file, heading_section, knowledge_note, or a Python AST node type. Open vocabulary.")
     entity_type: String? @description("What the item is about when that differs from kind (library defaults it to kind).")
     heading: String? @index @description("Heading or title when the source unit has one. Derived, full-text indexed.")
@@ -80,20 +89,26 @@ node KnowledgeItem
     // A Vector(N) column holds exactly one space, so incompatible vectors are never compared.
     // Adding a space = add a nullable status + vector pair (in-place migration).
 
-    // Preferred space: OmniGraph's native semantic embedding (provider + @embed + nearest()),
+    // Available Nomic space: explicit native semantic embedding (provider + @embed + nearest()),
     // served by the local Ollama through OmniGraph's openai-compatible provider kind.
     // @embed records the model, so a text nearest() is refused unless the active provider
     // resolves to exactly this model: another encoder cannot silently share this space.
     embedding_text: String? @description("Input slot for OmniGraph's native embedding pipeline. Always null in the graph: span text is handed to `omnigraph embed` transiently and never stored, because the shared graph must not hold original source bytes.")
-    vector_nomic_embed_text_status: enum(known, unknown)? @description("Membership/status in space nomic-embed-text (preferred semantic space). unknown = span exceeds the model's 2048-token context (never embedded truncated) or is not yet embedded.")
+    vector_nomic_embed_text_status: enum(known, unknown)? @description("Membership/status in space nomic-embed-text (optional Nomic semantic space). unknown = span exceeds the model's 2048-token context (never embedded truncated) or is not yet embedded.")
     vector_nomic_embed_text: Vector(768)? @embed("embedding_text", model="nomic-embed-text") @index @description("Native OmniGraph semantic embedding of the exact span text by nomic-embed-text (local Ollama).")
 
-    // Fallback space for constrained environments (no embedding provider).
-    vector_lexical_hash_512_status: enum(known, unknown)? @description("Membership/status in space lexical-hash-512 (fallback space).")
+    // Independent lexical vector space; retained, not a mandatory ingestion computation.
+    vector_lexical_hash_512_status: enum(known, unknown)? @description("Membership/status in space lexical-hash-512 (lexical space).")
     vector_lexical_hash_512: Vector(512)? @index @description("Space lexical-hash-512 as produced by the JITK Rust scanner: sha256-hashed, stop-word-filtered lexical vector, unit-normalised. Not a semantic embedding; similarity is a discovery lead, never a fact.")
 
+    // Model2Vec: Xberg lightweight / minishlab/potion-base-8M, 256-dimensional normalized vectors.
+    // Supplied by the writer; no OmniGraph embedding provider or automatic computation.
+    // Record the exact compatible encoder/model profile and input digest in the common record.
+    vector_model2vec_256_status: enum(known, unknown)? @description("Membership/status in the normalized potion-base-8M Model2Vec space.")
+    vector_model2vec_256: Vector(256)? @index @description("Supplied Model2Vec potion-base-8M vector for this item's own input. Compare only compatible normalized model/profile vectors.")
+
     // ---- lifecycle ---------------------------------------------------------
-    status: enum(draft, stable, deprecated) @index @description("OKF v0.3 status (§5.4): draft | stable (default) | deprecated (kept for links and history). Any other value is not stable. Source-changed (stale) state is open decision D8 and is not stored here yet.")
+    status: enum(draft, stable, deprecated) @index @description("OKF v0.3 status (§5.4): draft | stable (default) | deprecated (kept for links and history). Any other value is not stable. Source-changed evidence maps to stable plus stale_after at detection; consumers must verify source versions.")
     status_history: [String]? @description("Append-only JSON entries {status, reason}.")
 
     // ---- enrichment (three-touch mutation budget) --------------------------
@@ -161,7 +176,7 @@ edge Relationship: KnowledgeItem -> KnowledgeItem
     @key(@src, @dst, relation, evidence_key)
 }
 
-// Native parser outputs written by omnigraph-writer: one node per output, identity is the top-level JSONL id.
+// Native parser continuation fragments only for oversized output. First fragment and canonical logical identity live in KnowledgeItem. Legacy projections can be read but must be reconstructed to achieve the one-record profile.
 node NativeOutput {
     source: String @index
     authority: String

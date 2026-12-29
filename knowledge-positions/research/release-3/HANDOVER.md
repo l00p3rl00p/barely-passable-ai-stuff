@@ -82,6 +82,19 @@ is old. `research/omnigraph/graph.policy.yaml` is a different policy from the li
 
 ## Log
 
+- 2026-12-29, 05:12 local time: LIVE SCHEMA UPGRADE DONE, with the owner's yes. The live OmniGraph `knowledge`
+  graph can now take a Release 3 write, vectors included. This replaces every "not applied" further down.
+  - All five branches were merged into `main` first; nothing was dropped. `main` has 237,908 rows, the same
+    before and after the upgrade. The branches are now `main` and `kp-working` (new, from `main`).
+  - Why `jitk-exp` and `jitk-proof` would not merge: they were an earlier scan of the same documents.
+    OmniGraph refuses the same id with different content on two branches (`divergent_insert`), and
+    `generated_at` alone makes every rescan differ. What worked: load the newer version of the shared items
+    onto the older branch (`load --mode merge`, with explicit nulls, files of 14 MB), then merge.
+    To avoid it: do not scan the same documents on two branches that were cut separately from `main`.
+  - Backups: `~/.local/share/omnigraph/backups/2026-12-29-before-release-3-schema`; `files` is the state
+    before, `files-after-merge` the state after the merges and before the upgrade.
+  - Search, the owner's words: word search runs last and only against the KPs already found; graph runs from
+    KPs that vectors found and brings what is connected; the same passage under two ids is a feature.
 - 2026-12-29, later:
   - First Release 3 search on the Mac. The Mac link fix 1ec4e334 works: `ladybug-mcp` (run 52468702678) loads
     word search and the vector index. On 236 KPs from two documents, the owner's order (vectors, others,
