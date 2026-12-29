@@ -1,0 +1,69 @@
+# Knowledge graph policy. Roles follow the OmniGraph cookbooks reference installation
+# (admins, writers, readers, agents; main protected), plus this installation's identities:
+# - act-kp-maintenance writes main autonomously: its rows are produced and governed by the
+#   Knowledge Positions library (kp_rescan, kp_remember, kp_link, kp_enrich), not by review.
+# - act-kp-agent (MCP agents) reads, writes on unprotected branches, and may merge a proven
+#   branch into main (owner's decision, 2026-12-29). It cannot write or delete main directly.
+# - act-kp-human is the human inspection identity (CLI target kp-local, Studio).
+version: 1
+groups:
+  readers: [act-admin, act-kp-human, act-kp-agent, act-kp-maintenance]
+  writers: [act-admin]
+  admins: [act-admin]
+  agents: [act-kp-agent]
+  maintainers: [act-kp-maintenance]
+protected_branches: [main]
+rules:
+  - id: read-data
+    allow:
+      actors: { group: readers }
+      actions: [read, export]
+      branch_scope: any
+  - id: invoke-stored-queries
+    allow:
+      actors: { group: readers }
+      actions: [invoke_query]
+  - id: write-data
+    allow:
+      actors: { group: writers }
+      actions: [change]
+      branch_scope: any
+  - id: manage-branches
+    allow:
+      actors: { group: writers }
+      actions: [branch_create, branch_delete, branch_merge]
+      target_branch_scope: any
+  - id: maintainers-write
+    allow:
+      actors: { group: maintainers }
+      actions: [change]
+      branch_scope: any
+  - id: agents-write-on-branches
+    allow:
+      actors: { group: agents }
+      actions: [change]
+      branch_scope: unprotected
+  - id: agents-open-branches
+    allow:
+      actors: { group: agents }
+      actions: [branch_create]
+      target_branch_scope: unprotected
+  - id: agents-manage-working-branches
+    allow:
+      actors: { group: agents }
+      actions: [branch_delete, branch_merge]
+      target_branch_scope: unprotected
+  - id: agents-merge-into-main
+    allow:
+      actors: { group: agents }
+      actions: [branch_merge]
+      target_branch_scope: protected
+  - id: agents-manage-working-commits
+    allow:
+      actors: { group: agents }
+      actions: [commit_publish, commit_drop]
+      target_branch_scope: unprotected
+  - id: change-schema
+    allow:
+      actors: { group: admins }
+      actions: [schema_apply]
