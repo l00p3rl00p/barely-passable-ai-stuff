@@ -15,7 +15,7 @@ async fn main() -> Result<()> {
     // The storage is opened first: it decides the source's key, and refuses before anything is read.
     let ladybug = match setting("JITK_STORAGE")?.as_str() {
         "ladybug" => Some(ladybug::Owned::open()?),
-        "omnigraph" => None,
+        "omnigraph" | "json" => None,
         other => bail!("no storage named {other}"),
     };
     let key = match &ladybug { Some(db) => db.key(&address)?, None => address.clone() };
@@ -29,6 +29,10 @@ async fn main() -> Result<()> {
     let built = start.elapsed();
     let outcome = match &ladybug {
         Some(db) => db.write(&source, &address, &original)?,
+        None if setting("JITK_STORAGE")? == "json" => {
+            source.write_json(std::path::Path::new(&setting("JITK_JSON_PATH")?))?;
+            "admitted"
+        },
         None => omnigraph::write(&source)?,
     };
     let written = start.elapsed();
