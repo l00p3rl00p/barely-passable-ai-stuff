@@ -120,8 +120,9 @@ def extensions():
     ok("maintain", "CALL CREATE_FTS_INDEX('KnowledgeItem','kt',['terms','heading'])")
     print(ok("read", "CALL QUERY_FTS_INDEX('KnowledgeItem','kt','lifecycle of a position') RETURN node.id, score ORDER BY score DESC LIMIT 3"))
     ok("maintain", "CALL CREATE_VECTOR_INDEX('KnowledgeItem','kv','vector_model2vec_256', metric := 'cosine')")
-    print(ok("read", "MATCH (a:KnowledgeItem) WHERE a.vector_model2vec_256 IS NOT NULL WITH a.vector_model2vec_256 AS v LIMIT 1 "
-                     "CALL QUERY_VECTOR_INDEX('KnowledgeItem','kv', v, 3) RETURN node.id, distance ORDER BY distance"))
+    # the index takes a literal vector, not one read by the same query
+    vector = ok("read", "MATCH (a:KnowledgeItem) WHERE a.vector_model2vec_256 IS NOT NULL RETURN a.vector_model2vec_256 LIMIT 1").split("\n")[1]
+    print(ok("read", f"CALL QUERY_VECTOR_INDEX('KnowledgeItem','kv', {vector}, 3) RETURN node.id, distance ORDER BY distance"))
 
 
 def short_maintenance():
