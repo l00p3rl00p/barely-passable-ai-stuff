@@ -39,6 +39,7 @@ One command: access, parse (Xberg), emit (okf-core), write KPs. One shared knowl
 ## Not proven
 
 - The real, installed Model2Vec model. The checksum check in README has not been run, so `JITK_VECTOR_SPACE` stays off. Equal vectors from Xberg's and the reader's library versions are not shown.
+  - Update 2026-12-29: the check was run on the installed model. `model.safetensors`, `tokenizer.json` and `config.json` are `OK` against the checksums Xberg 1.1.0 verifies on download, and the folder digest is the `e894d7bc…` that the name states. `JITK_VECTOR_SPACE` is now set in `bundle.env`. Vector equality between the two library versions was not re-measured.
 - This version writing to a live OmniGraph. It has only been compiled.
 
 ## Open: owner decision needed

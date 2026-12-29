@@ -174,7 +174,7 @@ jobs:
           set -euo pipefail
           (cd knowledge-positions/research/ladybug/runtime && cargo build --locked --bin jitk-ladybug)
           (cd knowledge-positions/languages/rust/universal-extractor && cargo build --locked)
-          mkdir bundle && cp "$CARGO_TARGET_DIR/debug/jitk-universal-extractor" knowledge-positions/languages/rust/universal-extractor/xberg.toml bundle/
+          mkdir bundle && cp "$CARGO_TARGET_DIR/debug/jitk-universal-extractor" knowledge-positions/languages/rust/universal-extractor/{xberg.toml,bundle.env} bundle/
       - name: Fetch the other servers (newest releases)
         env:
           GH_TOKEN: ${{ github.token }}
@@ -194,6 +194,10 @@ jobs:
           export SERVER="$CARGO_TARGET_DIR/debug/jitk-ladybug" BUNDLE="$PWD/bundle" REPO="$PWD" LADYBUG_MCP="$PWD/venv/bin/mcp-server-ladybug"
           OMNIGRAPH="$(dirname "$(find "$PWD/omnigraph" -name omnigraph-server -type f | head -1)")"
           export OMNIGRAPH
+          # The vector space name the shipped bundle.env sets, loaded as its header says; only that value.
+          JITK_VECTOR_SPACE="$(set -a; . bundle/bundle.env; printf %s "${JITK_VECTOR_SPACE:-}")"
+          test -n "$JITK_VECTOR_SPACE"
+          export JITK_VECTOR_SPACE
           venv/bin/python knowledge-positions/research/ladybug/runtime/tests/ci/proofs.py
 
   tests:

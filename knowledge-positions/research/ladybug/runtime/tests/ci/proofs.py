@@ -316,6 +316,13 @@ def _():
         source = TMP / "kp-source.md"
         source.write_text("# A claim\n\nThe moon is made of green cheese.\n")
         assert run([str(source)], config).returncode == 0
+        space = os.environ["JITK_VECTOR_SPACE"]
+        stored = mcp("query", {**at, "query": "query vec() { match { $k: KnowledgeItem } return { $k.vector_model2vec_256, $k.x_ukc_record_json } }"})["rows"]
+        vectors = [row for row in stored if row.get("k.vector_model2vec_256")]
+        print(f"written and read back: {len(stored)} KPs, {len(vectors)} with a vector")
+        assert vectors, "no vector was stored"
+        for row in vectors:
+            assert len(row["k.vector_model2vec_256"]) == 256 and space in row["k.x_ukc_record_json"], "vector size or space name"
         current = 'query cur() { match { $k: KnowledgeItem { status: "stable" } } return { $k.id } }'
         found = [row["k.id"] for row in mcp("query", {**at, "query": current})["rows"]]
         print("current before:", found)
