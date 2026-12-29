@@ -818,10 +818,37 @@ mod tests {
 
 /// Bump when `from_extracted` makes other KPs from the same parser output: part of the recorded parser
 /// identity (universal-extractor, `parse`), so that sources already held are written again once.
-pub const EXTRACTED: &str = "2";
+pub const EXTRACTED: &str = "3";
 
 /// Construct from an already extracted native document, without invoking another parser.
 /// Native groups and structure become positions; the entire native result remains an observation.
+impl Source {
+    /// One emit for every store: each position that can be found by its words gets a vector, not only the text
+    /// groups. What is embedded, "name text", and the limits are those of Ladybug's touch 1
+    /// (`research/ladybug/runtime/src/enrich.rs`), which keeps a vector it is given.
+    pub fn add_vectors(&mut self, raw: &[u8], mut embed: impl FnMut(&str) -> Result<Option<Vec<f32>>>) -> Result<()> {
+        use arrow_array::cast::AsArray;
+        let column = |name: &str| self.position.column_by_name(name).ok_or_else(|| anyhow::anyhow!("column {name}"));
+        let (units, kinds) = (column("unit")?.as_string::<i32>(), column("kind")?.as_string::<i32>());
+        let (names, lexical) = (column("name")?.as_string::<i64>(), column("lexical")?.as_string::<i64>());
+        let (starts, ends) = (column("start_byte")?.as_primitive::<arrow_array::types::Int64Type>(), column("end_byte")?.as_primitive::<arrow_array::types::Int64Type>());
+        let original = std::str::from_utf8(raw).ok();
+        let has: HashSet<usize> = self.vectors.iter().map(|v| v.0).collect();
+        for i in 0..self.position.num_rows() {
+            if has.contains(&i) || units.value(i) == "source" { continue }
+            let recorded = lexical.is_valid(i).then(|| lexical.value(i));
+            let own = || if starts.is_valid(i) && ends.is_valid(i) { original?.get(starts.value(i) as usize..ends.value(i) as usize) } else { None };
+            let Some(text) = recorded.or_else(own).filter(|t| t.len() <= 8192 && t.chars().any(char::is_alphanumeric)) else { continue };
+            let heading = matches!(kinds.value(i), "title" | "section_header");
+            let name = names.is_valid(i).then(|| names.value(i)).or_else(|| recorded.filter(|_| heading));
+            let input = format!("{} {text}", name.unwrap_or(""));
+            if input.len() > 32768 { continue }
+            if let Some(vector) = embed(&input)? { self.vectors.push((i, vector)) }
+        }
+        Ok(())
+    }
+}
+
 pub fn from_extracted(authority:&str,key:&str,raw:&[u8],parser:&str,native:&Value)->Result<Source>{
     let version=format!("sha256:{}",hex::encode(Sha256::digest(raw)));
     let identity=Identity::new(authority,key,&version);

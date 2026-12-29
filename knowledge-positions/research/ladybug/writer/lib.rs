@@ -125,11 +125,14 @@ impl Rows<'_, '_> {
             if kept.contains_key(ids.value(i)) { continue }
             ensure!(vector.len() == 256 && vector.iter().all(|x| x.is_finite()), "{}: the JITK schema holds vectors of 256 finite numbers", s.key);
             let span = original.filter(|_| starts.is_valid(i) && ends.is_valid(i)).and_then(|t| t.get(starts.value(i) as usize..ends.value(i) as usize));
-            let text = span.or(lexical.is_valid(i).then(|| lexical.value(i)));
+            // The text and name as `items` stores them: the recorded words first, else the span's.
+            let recorded = lexical.is_valid(i).then(|| lexical.value(i));
+            let text = recorded.or(span);
+            let name = names.is_valid(i).then(|| names.value(i)).or_else(|| recorded.filter(|_| matches!(kinds.value(i), "title" | "section_header")));
             // Keys in sorted order: the hash is over the canonical JSON.
             // Must equal the runtime's (../runtime/src/enrich.rs), or touch 1 refuses the whole source (corrupt_record).
             let author = sha(&format!(r#"{{"kind":{},"native":null,"values":{{"lexical":{},"name":{}}}}}"#,
-                json!(kinds.value(i)), json!(text), json!(names.is_valid(i).then(|| names.value(i)))));
+                json!(kinds.value(i)), json!(text), json!(name)));
             let logical = sha(&format!(r#"["{author}","{machine}"]"#));
             rows.push(Value::Struct(vec![("id".into(), Value::String(ids.value(i).into())), ("author".into(), Value::String(author)), ("logical".into(), Value::String(logical)),
                 ("v".into(), Value::List(LogicalType::Float, vector.iter().map(|x| Value::Float(*x)).collect()))]));

@@ -66,6 +66,7 @@ pub fn source(authority: &str, key: &str, parse_as: &str, raw: &[u8], reference:
     let run = ASYNC.get_or_init(|| tokio::runtime::Builder::new_multi_thread().worker_threads(2).enable_all().build().expect("threads for the parser"));
     let extracted = run.block_on(bundle::parse(parse_as, raw)).map_err(|e| unparsed(&format!("{e:#}")))?;
     let mut source = jitk_knowledge_writer::from_extracted(authority, key, raw, &extracted.parser, &extracted.native).map_err(text)?;
+    bundle::embed(&mut source, raw, &extracted).map_err(|e| unparsed(&format!("{e:#}")))?;
     source.vector_space = bundle::setting("JITK_VECTOR_SPACE").ok().filter(|s| !s.is_empty());
     if reference { source.observation = source.observation.slice(0, 1) }
     Ok(source)
