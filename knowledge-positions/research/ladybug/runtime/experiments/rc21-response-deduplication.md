@@ -62,3 +62,20 @@ Do not deploy the larger line-block or canonical-ID alias encodings just because
 4. Inspect the two files' evidence and ability to form the complete answer. Report any discrepancy instead of interpreting it as success.
 
 The runtime test covers Unicode byte offsets, exact containment, duplicate and distinct passages, short text, full JSON reconstruction and attribution. Native compilation and the live repeat are pending the Mac installation.
+
+## Native Mac installation and live A/B result
+
+Installed code revision `b2efe5bd0b0ac300ed55d96a53b3af9c4407a79d`. Q JITK advertised the new flag through its live retrieval catalog. One search was invoked via the MCP with the identical question, method and scope and only `options.deduplicate: true` added.
+
+| Metric | Undeduplicated control | Deduplicated |
+|---|---:|---:|
+| KPs | 242 | 242 |
+| Evidence texts retained in full | 102 | 49 |
+| Exact evidence references | 0 | 53 |
+| Evidence bytes written in full | 528,839 | 370,691 |
+| MCP receipt characters | 1,064,411 | 908,819 |
+| Readable receipt bytes | 1,222,736 | 1,073,067 |
+| Retrieval wall time | 13.345 s | 16.582 s |
+| Source changed / unresolved location | 129 / 11 | 129 / 11 |
+
+Receipt outcome partial in both runs; limitations preserved. All 242 ordered identities, source authority/key/version, scores and ordered matched-method lists match the readable baseline. All 17 algorithm groups' ordered ID lists match. Reconstructed each of 53 references directly from a retained KP's UTF-8 byte range and compared all 102 evidence passages byte-for-byte with the baseline; all 102 span SHA-256 hashes verified. No further retrieval or source inspection. The actual evidence text saving is 29.90%; entire receipt character saving 14.62%; readable receipt saving 12.24%. Elapsed time increased by 3.237 s; a single live repeat cannot attribute this to deduplication. Saved full readable receipt separately as `jitk-dragstart-rc2.1-deduplicated.txt`. This verifies the installed behavior, not a separate execution of the Rust unit test.
