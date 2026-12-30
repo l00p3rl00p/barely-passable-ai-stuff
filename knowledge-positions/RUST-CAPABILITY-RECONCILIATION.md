@@ -4,6 +4,8 @@
 
 ## Evaluation method
 
+Apply the owner-approved [SDF-first five-step reconciliation and merge method](SDF/IMPLEMENTATION-VERIFICATION-AND-LESSONS.md#sdf-first-reconciliation-and-merge--owner-decision-2026-12-30) when dispositions are evaluated or incorporated into the [engineering roadmap](ROADMAP.md). This is the governing reconciliation practice; the inventory below remains a historical capability register, not a requirement to restore unnecessary or nonconforming code.
+
 Organize by independently executable responsibility: 1 Universal Access (Apache Arrow object_store candidate); 2 Parse; 3 Emit; 4A KP writing; 4B KP utilization; 5 deterministic enrichment; 6 maintenance; 7 intelligence-directed enrichment. MCP access is parallel to Universal Access; MCP/API/CLI/SDK exposure and workspace routing are not compulsory processing stages. Combinatrix composes independently callable capabilities. Assign each outcome to its actual owning component after inspecting code and dependencies. Record actual package, library, binary, entry point, compile boundary and independent execution evidence; do not invent a crate per story. Prefer existing Rust libraries before custom construction. Examples and analogies are illustrative, not requirements. Each story needs observable acceptance criteria, source evidence, Rust disposition, and verification. Present means identified, not acceptance-tested. Regression means observed interface difference, not necessarily absent equivalent capability. Open means comparison outstanding. No tick until evidence supports it. Do not require Python parity for obsolete or defective mechanisms; retain rationale and useful outcomes.
 
 ## Initial inventory (preserved IDs and dispositions)
