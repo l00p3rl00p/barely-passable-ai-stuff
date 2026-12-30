@@ -47,6 +47,8 @@ restarted itself. Proof: `tests/lifecycle.py`, with evidence in
 
 ## Build and test
 
+The runtime release version is declared only in `Cargo.toml` (`[package].version`). Cargo generates the lockfile and supplies `CARGO_PKG_VERSION` directly to the runtime; the CLI and MCP report that value. Release packaging derives versioned names from it. `implementation.json` contains only non-version implementation metadata. The framework and dependency releases are independent.
+
 ```bash
 CARGO_TARGET_DIR=/path/to/target cargo build --release
 ```

@@ -14,7 +14,7 @@ use crate::db::Db;
 use crate::ops::{self, Done, Fault, DEST};
 
 pub const SERVER_NAME: &str = "just-in-time-knowledge-ladybug";
-pub const VERSION: &str = env!("JITK_RELEASE");
+pub const VERSION: &str = env!("CARGO_PKG_VERSION");
 
 fn surface() -> &'static J {
     static S: OnceLock<J> = OnceLock::new();
