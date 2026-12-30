@@ -116,6 +116,8 @@ Paper I's historical knowledge-adoption phases (Core/JIT foundation and enrichme
 
 **Rule 3 — Reconciliation:** [SDF minimum and cumulative intellectual growth (SDF-RECON-01)](../docs/authority-and-evidence.md#10a-development-reconciliation-and-cumulative-intellectual-growth-sdf-recon-01).
 
+**Receiving-release ownership — owner clarification, 2026-12-30.** Every item integrated into a receiving release belongs to that release, including capabilities, options, code, configuration, applicable tests, decisions, defects and limitations. Preserve provenance and established behavior without runtime references to historical releases. Do not deliberately or inadvertently regress it; justify any expressly authorized supersession and verify affected conformance. Historical experiments may be kept as evidence without restoring obsolete implementation. Ownership and source consolidation do not certify conformance or close an unrelated defect. Apply the existing SDF-RECON-01 and applicable checks; this clarification does not change release identity or establish runtime acceptance. See the [consolidation lessons](IMPLEMENTATION-VERIFICATION-AND-LESSONS.md#lesson--consolidation-is-ownership-not-certification-2026-12-30).
+
 ## Framework release: 1.9.0
 
 SDF 1.9.0 formalizes mandatory development reconciliation (SDF-RECON-01). The record and runtime operation contracts were unchanged by this release. The subsequent 2026-12-27 [construction/concurrency clarification](../contracts/native-ingestion.md#knowledge-positions-boundary) governs new work. Existing implementation conformance claims remain pinned to their verified specification revisions.
