@@ -6,7 +6,7 @@
     "release"
   ],
   "remote_branch_count": 54,
-  "archive_count": 35,
+  "archive_count": 39,
   "remote_archival_tags_verified": 0,
   "desktop_sync_applied": false,
   "retirement_authorized_now": false,
@@ -40,6 +40,15 @@
       "desktop_sync": "exclude",
       "retirement": "eligible after RC3 accepted release; verify unchanged remote tip and archival tag before deletion",
       "delete_now": false
+    },
+    {
+      "name": "codex/deployed-ee2-gateway-write",
+      "sha": "18a113713b0acaf552ae568169c5742a1337f8d6",
+      "tag": "closed/reconciled/codex/deployed-ee2-gateway-write",
+      "why": "Retired storage-coupled runtime, exact historical fixes preserved; no current defect inferred",
+      "remote_tag_status": "pending publication (Git write authentication unavailable)",
+      "desktop_sync": "exclude",
+      "retirement": "eligible after RC3 accepted release; verify unchanged remote tip first"
     },
     {
       "name": "codex/reconcile-rust-kp-writer",
@@ -82,6 +91,24 @@
       "delete_now": false
     },
     {
+      "name": "experiment/flat-ladybug-storage-20261220",
+      "sha": "df8e59cc439f509920fb75469050b4604851e2ef",
+      "tag": "closed/experiment/experiment/flat-ladybug-storage-20261220",
+      "why": "Historical isolated workflow, no product code delta; experiment evidence archived",
+      "remote_tag_status": "pending publication (Git write authentication unavailable)",
+      "desktop_sync": "exclude",
+      "retirement": "eligible after RC3 accepted release; verify unchanged remote tip first"
+    },
+    {
+      "name": "experiment/okf-docling-real-parse",
+      "sha": "665874c922faf73e054fa73b16cc53291d6af848",
+      "tag": "closed/experiment/experiment/okf-docling-real-parse",
+      "why": "Historical isolated workflow, no product code delta; experiment evidence archived",
+      "remote_tag_status": "pending publication (Git write authentication unavailable)",
+      "desktop_sync": "exclude",
+      "retirement": "eligible after RC3 accepted release; verify unchanged remote tip first"
+    },
+    {
       "name": "fix/beasts-document-parsers",
       "sha": "e9d116dffe04d0db658e17265ed743a6ee18450d",
       "tag": "closed/previously-reconciled/fix/beasts-document-parsers",
@@ -120,6 +147,15 @@
       "desktop_sync": "exclude",
       "retirement": "eligible after RC3 accepted release; verify unchanged remote tip and archival tag before deletion",
       "delete_now": false
+    },
+    {
+      "name": "fix/rust-kp-read-mcp",
+      "sha": "f16c7f9b762a3ffadc3100dbccf485e493d2068b",
+      "tag": "closed/reconciled/fix/rust-kp-read-mcp",
+      "why": "Historical runtime retired; native Access crate retained; current invocation defect owned by RC3 review, no release gate closed",
+      "remote_tag_status": "pending publication (Git write authentication unavailable)",
+      "desktop_sync": "exclude",
+      "retirement": "eligible after RC3 accepted release; verify unchanged remote tip first"
     },
     {
       "name": "fix/semble-reuse-prepared-index",
@@ -374,11 +410,6 @@
       "disposition": "preserve; check only distinct unresolved contribution in subsequent pass"
     },
     {
-      "branch": "codex/deployed-ee2-gateway-write",
-      "tip": "18a113713b0acaf552ae568169c5742a1337f8d6",
-      "disposition": "preserve; check only distinct unresolved contribution in subsequent pass"
-    },
-    {
       "branch": "codex/experiment-custody-pairs",
       "tip": "4711f5feb93127cdd1fc45b020cbeed8301864f9",
       "disposition": "preserve; check only distinct unresolved contribution in subsequent pass"
@@ -389,23 +420,8 @@
       "disposition": "preserve; check only distinct unresolved contribution in subsequent pass"
     },
     {
-      "branch": "experiment/flat-ladybug-storage-20261220",
-      "tip": "df8e59cc439f509920fb75469050b4604851e2ef",
-      "disposition": "preserve; check only distinct unresolved contribution in subsequent pass"
-    },
-    {
-      "branch": "experiment/okf-docling-real-parse",
-      "tip": "665874c922faf73e054fa73b16cc53291d6af848",
-      "disposition": "preserve; check only distinct unresolved contribution in subsequent pass"
-    },
-    {
       "branch": "fix/reference-custody",
       "tip": "2ddba88dee117d2f0247913aa2071a5950885e45",
-      "disposition": "preserve; check only distinct unresolved contribution in subsequent pass"
-    },
-    {
-      "branch": "fix/rust-kp-read-mcp",
-      "tip": "f16c7f9b762a3ffadc3100dbccf485e493d2068b",
       "disposition": "preserve; check only distinct unresolved contribution in subsequent pass"
     },
     {
