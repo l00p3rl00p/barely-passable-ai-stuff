@@ -8,6 +8,18 @@ title: "Roadmap"
 
 The technical means by which Knowledge Positions intends to achieve its [mission](MISSION.md). The [architecture](ARCHITECTURE.md) defines the high-level design; the [environment](ENVIRONMENT.md) describes the actual implementation; the [runbook](RUNBOOK.md) explains how humans use it today. This roadmap describes planned engineering work and its validation.
 
+## Fix the Quatrus section of the OmniGraph skill — planned (2026-12-30)
+
+**Status: not started.** The Quatrus section (folder scanning and discovery) still describes an earlier setup. Point it at the current OmniGraph way of scanning and finding knowledge, then fix whatever that turns up.
+
+The installed skill keeps the section in `references/quatrus.md`, with the older adapter's tool names updated. The copies under `research/omnigraph/skills/omnigraph-upstream-plus-quatrus/` still name `kp_rescan` and `kp_read`.
+
+- [ ] Choose the target: Release 3 JITK Capture and read MCP, not the older `_omnigraph` adapter if that is to be retired.
+- [ ] Confirm the project or branch a scan writes to. The older adapter listed no registered projects and takes no branch.
+- [ ] Check that the documented `omnigraph query search` command still works.
+- [ ] Run one real scan and one search, and verify the result against the original.
+- [ ] Update the installed reference and the repository copies to match.
+
 ## Release 4 — touch 2, touch 3 and full maintenance — planned (2026-12-28)
 
 **Status: planned by the owner; not started.** Release 4 goes further into touch 2 and touch 3, and into full maintenance.
