@@ -19,7 +19,7 @@ const VECTOR_METHODS: &[&str] = &["vector", "ngram_vector", "semantic_vector"];
 /// Architectural decision 2026-12-29: counter concept blindness and enable exaptation,
 /// not harmonic convergence. Preserve distinct KP identities and each algorithm's contribution.
 pub const DEFAULT_HYBRID: &[&str] = &["semantic_vector", "ngram_vector", "vector", "resonance_lucid_core", "resonance_overlap", "resonance_tversky", "resonance_jaccard", "structural", "graph_bfs", "graph_ancestors", "graph_descendants", "graph_connected_components", "graph_cycle", "graph_bipartite", "graph_minimum_spanning_forest", "lexical", "fuzzy"];
-const SEARCHER_NOTE: &str = "Some findings may not seem relevant now, but they could reveal something missing or prove useful or important later.";
+const SEARCHER_NOTE: &str = "**Do not put your assumptions above knowledge. Prematurely narrowing the human's question, search terms, sources, or methods can invalidate just-in-time knowledge by preventing the discovery of knowledge you do not know exists. Start with the human's question unchanged across the authorized domain; narrow only when explicitly requested by the human or supported by retrieved evidence.** Some findings may not seem relevant now, but they could reveal something missing or prove useful or important later.";
 const PROFILE_INPUT: &str = "ladybug-profile-input-v2-without-source-key";
 const PREVIOUS_PROFILE_INPUT: &str = "ladybug-profile-input-v1-with-source-key";
 const DEFERRED: &str = "deferred";
@@ -412,7 +412,7 @@ fn aggressive(db: &Db, query: &str, o: &J, sc: &Scope, metric: &str,
     limitations.extend(graph.2);
     // Literal and fuzzy refine using recorded recall names plus the original question.
     // Keep each method's unique hits, including matches in other sources.
-    if !selected.is_empty() && !query.trim().is_empty(){cues.insert(query.to_owned());}
+    if !query.trim().is_empty(){cues.insert(query.to_owned());}
     if !cues.is_empty() && untexted_sources(db,&sc.prefix)? > 0 {limitations.push("Native text absent for some reference-only sources; lexical/fuzzy zero hits are not proof of absence".into());}
     for m in ["lexical","fuzzy"] {
         let t=Instant::now();
@@ -437,7 +437,7 @@ fn aggressive(db: &Db, query: &str, o: &J, sc: &Scope, metric: &str,
         hits.insert(m.into(),json!(rows.len()));
         lists.push((m.into(),rows));
     }
-    if selected.is_empty(){limitations.push("No scoped first-stage KPs; no structural, graph or lexical expansion performed".into());}
+    if selected.is_empty(){limitations.push("No scoped first-stage KPs; structural and graph expansion unavailable; literal and fuzzy searches still use the original question".into());}
     // Accumulate identities once while retaining method-native order for independent group pages.
     interleave(fuse,&lists);
     Ok(json!({"algorithms":graph.1,"combinatrix":{"first_stage_kps":selected.len(),"first_stage_ms":recall_ms,

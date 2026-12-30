@@ -26,40 +26,40 @@ pub fn similarity_hits(db: &Db, query: &str, method: &str, options: &J, limit: u
     if method != "fuzzy" && method != "token_overlap" { return Err(fault("unsupported_method", format!("not a similarity method: {method}"))) }
     let prefix = options["source_prefix"].as_str().unwrap_or("").to_string();
     let kind = options["kind"].as_str();
-    let cap = options["candidate_limit"].as_u64().unwrap_or(5000) as usize;
+    let cap = options["candidate_limit"].as_u64().map(|n| n as usize);
     let floor = options["threshold"].as_f64().unwrap_or(if method == "fuzzy" { 0.72 } else { 0.1 });
     let native = |e: String| fault("native_error", e);
     let mut limitations: Vec<String> = vec![];
     // Text the columns do not hold is reported by the caller (search::untexted_sources).
-    // Every position with text is a candidate; sources and named units come first, so the budget
-    // never drops them in favour of unnamed text.
-    let mut p = vec![("p", Value::String(prefix)), ("cap", Value::Int64(cap as i64 + 1))];
+    // Score all eligible positions before applying any requested ranked result bound.
+    let mut p = vec![("p", Value::String(prefix))];
     let of_kind = match kind { Some(k) => { p.push(("kind", Value::String(k.into()))); " AND n.kind=$kind" } None => "" };
     let rows = db.q(&format!("MATCH (n:JItem),(s:JNative) WHERE s.id=n.nativeId AND n.active=true AND (n.kind='source' OR n.name IS NOT NULL OR n.nameFromSpan=true OR n.lexical IS NOT NULL OR n.startChar IS NOT NULL){of_kind} AND n.sourceKey STARTS WITH $p
         RETURN n.id,n.sourceKey,n.name,n.lexical,n.kind,n.nativeId,n.startChar,n.endChar,n.nameFromSpan=true,
-        CASE WHEN n.kind='source' OR n.name IS NOT NULL OR n.nameFromSpan=true THEN 0 ELSE 1 END AS unnamed ORDER BY unnamed,n.sourceKey,n.id LIMIT $cap"), p).map_err(native)?;
+        CASE WHEN n.kind='source' OR n.name IS NOT NULL OR n.nameFromSpan=true THEN 0 ELSE 1 END AS unnamed ORDER BY unnamed,n.sourceKey,n.id"), p).map_err(native)?;
     // Recorded spans are cut by code point in Rust (text::cp_slice; Ladybug substring counts
     // grapheme clusters): name falls back to the span when nameFromSpan, lexical when absent.
-    let wanted: Vec<String> = rows.iter().take(cap).filter(|r| r[6].is_i64() && (r[3].is_null() || (r[2].is_null() && r[8].as_bool() == Some(true))))
+    let wanted: Vec<String> = rows.iter().filter(|r| r[6].is_i64() && (r[3].is_null() || (r[2].is_null() && r[8].as_bool() == Some(true))))
         .filter_map(|r| r[5].as_str().map(str::to_string)).collect();
     let texts = crate::text::native_texts(db, &wanted).map_err(native)?;
     let mut rows = rows;
-    for r in rows.iter_mut().take(cap) {
+    for r in rows.iter_mut() {
         let span = match (r[5].as_str().and_then(|n| texts.get(n)), r[6].as_i64(), r[7].as_i64()) {
             (Some(t), Some(a), Some(b)) => J::String(crate::text::cp_slice(t, a, b)), _ => J::Null };
         if r[2].is_null() && r[8].as_bool() == Some(true) { r[2] = span.clone() }
         if r[3].is_null() { r[3] = span }
     }
-    if rows.len() > cap { limitations.push("similarity candidate budget reached".into()) }
     let mut scored: Vec<(f64, String)> = vec![];
-    for r in rows.iter().take(cap) {
+    for r in &rows {
         // ' '.join(x for x in (p,name,lex) if x)
         let text = [&r[1], &r[2], &r[3]].iter().filter_map(|x| x.as_str()).filter(|x| !x.is_empty()).collect::<Vec<_>>().join(" ");
         let score = similarity(query, &text, method);
         if score >= floor { scored.push((score, r[0].as_str().unwrap_or("").to_string())) }
     }
     scored.sort_by(|a, b| b.0.partial_cmp(&a.0).unwrap().then_with(|| a.1.cmp(&b.1)));
-    Ok((scored.into_iter().take(limit).map(|(s, i)| (i, s)).collect(), limitations))
+    let bound = cap.map_or(limit, |n| n.min(limit));
+    if cap.is_some_and(|n| n < limit && scored.len() > n) { limitations.push("requested similarity candidate bound reached".into()); }
+    Ok((scored.into_iter().take(bound).map(|(s, i)| (i, s)).collect(), limitations))
 }
 
 // ---------------------------------------------------------------- resonance

@@ -30,9 +30,6 @@ const DEFERRED: &str = "explicit-reset";
 pub(crate) const BATCH: i64 = 256;
 const MAX_BATCHES: usize = 64;
 /// Bounded original acquisition per call (each fetch is capped by JITK_LADYBUG_REMOTE_MAX_BYTES).
-/// No vector for oversized spans (MAX_VECTOR_BYTES) or oversized profile input.
-const MAX_VECTOR_BYTES: i64 = 8192;
-const MAX_PROFILE_BYTES: usize = 32768;
 const LEGACY_ENCODER: &str = "sha256 signed counts; Unicode casefold word runs; L2; float32 storage";
 const RESULT_CAP: usize = 200;
 const VALUE_DDL: &str = "STRUCT(parent INT64, field STRING, tag STRING, owner INT64, text STRING, integer INT64, real DOUBLE, flag BOOL)[]";
@@ -67,25 +64,20 @@ pub(crate) fn observation(db: &Db, id: &str) -> Result<J, &'static str> {
 }
 
 /// Per-source derived context: unit native values and names (admission units), Markdown
-/// groups and the text-output flag.
+/// groups.
 struct Ctx { units: HashMap<String, J>, names: HashMap<String, String>, groups: HashMap<String, String>,
-    /// The parser's own text of its text items (crate::native_text::docling_items).
-    texts: HashMap<String, String>,
     /// Office block grouping (crate::native_text::office_groups): member unit -> (block unit, evidence).
-    office: HashMap<String, (String, J)>,
-    text_output: bool }
+    office: HashMap<String, (String, J)> }
 
-fn context(obs: &J, docling_text: bool) -> Ctx {
+fn context(obs: &J) -> Ctx {
     let parser = obs["parser"].as_str().unwrap_or("");
     let mut units = HashMap::from([("source".to_string(), json!({"parser": parser}))]);
-    let (mut names, mut texts): (HashMap<String, String>, HashMap<String, String>) = Default::default();
+    let mut names: HashMap<String, String> = HashMap::new();
     // RUST-ONLY (2): native_observations.markdown_group — nearest matched enclosing Start.
     let tag = |v: &J| -> J { match v { J::Object(m) => m.keys().next().map(|k| J::String(k.clone())).unwrap_or(J::Null), x => x.clone() } };
     let (mut stack, mut groups, mut matched): (Vec<(i64, J)>, HashMap<i64, i64>, HashSet<i64>) = (vec![], HashMap::new(), HashSet::new());
-    let mut has_text = false;
     for row in obs["payload"].as_array().into_iter().flatten() {
         let (kind, seq, value) = (row["kind"].as_str().unwrap_or(""), row["ordinal"].as_i64().unwrap_or(-1), &row["payload"]);
-        has_text |= crate::admit::is_text_output(kind, docling_text);
         match kind {
             "tree_sitter" => for (i, node) in value["nodes"].as_array().into_iter().flatten().enumerate() {
                 units.insert(format!("{seq}/node/{i}"), node.clone());
@@ -111,28 +103,14 @@ fn context(obs: &J, docling_text: bool) -> Ctx {
                 for i in crate::native_text::docling_items(&value["document"]) {
                     let k = crate::native_text::docling_unit(seq, i.at);
                     if let Some(n) = crate::native_text::docling_name(&i) { names.insert(k.clone(), n); }
-                    units.insert(k.clone(), i.native.clone());
-                    texts.insert(k, i.text);
+                    units.insert(k, i.native.clone());
                 }
             }
             _ => { units.insert(format!("{seq}/output"), value.clone()); }
         }
     }
     let groups = groups.into_iter().filter(|(_, p)| matched.contains(p)).map(|(m, p)| (format!("{m}/event"), format!("{p}/event"))).collect();
-    Ctx { units, names, groups, texts, office: crate::native_text::office_groups(obs),
-        text_output: has_text && parser != "opaque" }
-}
-
-/// deterministic_enrichment.vector_candidate over recorded values.
-fn candidate(kind: &str, span: Option<i64>, native: &J, name: Option<&str>, lexical: &str, text_output: bool) -> bool {
-    if !text_output || !matches!(span, Some(n) if n > 0 && n <= MAX_VECTOR_BYTES) { return false }
-    let eligible = match kind {
-        "source" => true,
-        "markdown_event" => native["event"].get("Start").is_some(),
-        _ => native.get("native_id").is_some() && native.get("named").map(|x| x.as_bool().unwrap_or(false)).unwrap_or(false) && name.map(|n| !n.is_empty()).unwrap_or(false),
-    };
-    // RUST-ONLY (3): Python `re.findall(r'\w+', casefold)` token rule; Cypher regex `\w` is ASCII.
-    eligible && text::words(lexical).iter().any(|t| !t.trim_matches('_').is_empty())
+    Ctx { units, names, groups, office: crate::native_text::office_groups(obs) }
 }
 
 /// Selected item as returned by the native batch query.
@@ -414,7 +392,6 @@ fn derive(authority: &str, c: &Ctx, items: &[&Item], model_space: &Option<String
         if !(it.intact || sealing) || (it.touch == 0 && !it.fresh) { return Err("corrupt_record") }
         // A position that is no unit of the parser output has no native value, only its own recorded text.
         // An admitted record cannot pass as one: its author hash covers the native value.
-        let own = !c.units.contains_key(&it.unit);
         let nat = c.units.get(&it.unit).unwrap_or(&J::Null);
         // Values exactly as admission recorded them. An absent value (NULL, e.g. a unit with no text span)
         // is hashed as absent; never as "".
@@ -427,14 +404,12 @@ fn derive(authority: &str, c: &Ctx, items: &[&Item], model_space: &Option<String
             if let (Some(_), Some(text), Some(hash)) = (it.span, &lexical, &it.span_hash) { if text::sha_hex(text.as_bytes()) != *hash { return Err("corrupt_record") } }
         } else if author != it.author_hash { return Err("corrupt_record") }
         let digest = if sealing { logical_hash(&author, &crate::tools::machine_hash(&json!([]))) } else { it.digest.clone() };
-        // Candidate text for profiles: recorded text when the source produces text, else none.
-        let own = own || c.texts.contains_key(&it.unit);
-        let lexical = if c.text_output || own { lexical.unwrap_or_default() } else { String::new() };
+        // Use recorded KP text; source format and position kind do not decide vector eligibility.
+        let lexical = lexical.unwrap_or_default();
         // Touch 3 freezes the payload, not derived access: a stale profile binding (the finding that
         // froze it changed logicalHash) is still refreshed, with no touch (lifecycle.md:81).
         if it.touch >= 3 && it.bound { statuses.push((it.id.clone(), "unchanged", "frozen")); continue }
-        let cand = if own { lexical.len() as i64 <= MAX_VECTOR_BYTES && text::words(&lexical).iter().any(|t| !t.trim_matches('_').is_empty()) }
-            else { candidate(&it.kind, it.span, nat, name.as_deref(), &lexical, c.text_output) };
+        let cand = !lexical.trim().is_empty() || name.as_deref().is_some_and(|n| !n.trim().is_empty());
         // RUST-ONLY (4): hashed vectors and the static encoder.
         let ki = knowledge_input(&it.key, name.as_deref().unwrap_or(""), &lexical, &it.findings);
         let profile_input = &ki[it.key.len() + 1..];
@@ -453,7 +428,7 @@ fn derive(authority: &str, c: &Ctx, items: &[&Item], model_space: &Option<String
         } else { None };
         let vec = if it.touch == 0 && cand { text::lexical_vector(&ki) } else { None };
         let kept = model_space.is_some() && it.semantic == *model_space;
-        let (ngram, sem) = if cand && profile_input.len() <= MAX_PROFILE_BYTES {
+        let (ngram, sem) = if cand {
             (text::ngram_vector(profile_input), if model_space.is_some() && !kept { crate::similarity::semantic_query(profile_input).ok().flatten().map(|x| x.1.iter().map(|v| *v as f64).collect()) } else { None })
         } else { (None, None) };
         out.push(Delta { id: it.id.clone(), digest, prior: it.prior_keys.clone(), touch: it.touch, group, vec, ki_sha: text::sha_hex(ki.as_bytes()), ngram, sem, kept, office, seal: sealing.then_some(author) });
@@ -467,7 +442,7 @@ fn derive(authority: &str, c: &Ctx, items: &[&Item], model_space: &Option<String
 pub(crate) fn author_mismatches(db: &Db, key: &str, version: &str, ids: &[String]) -> Result<Result<Vec<String>, &'static str>, Fault> {
     let native_id = text::identity(&db.authority, key, version, "native", "source");
     let c = match observation(db, &native_id) {
-        Ok(obs) => context(&obs, crate::admit::docling_text(key)),
+        Ok(obs) => context(&obs),
         Err(code) => return Ok(Err(code)),
     };
     let mut bad = vec![];
@@ -541,7 +516,7 @@ pub fn enrich_deterministic(db: &Db, a: &J) -> Done {
             let key = items[0].key.clone();
             if !ctxs.contains_key(&native_id) {
                 match observation(db, &native_id) {
-                    Ok(obs) => { ctxs.insert(native_id.clone(), Ok(context(&obs, crate::admit::docling_text(&key)))); }
+                    Ok(obs) => { ctxs.insert(native_id.clone(), Ok(context(&obs))); }
                     Err(code) => { ctxs.insert(native_id.clone(), Err(code)); }
                 }
             }
@@ -632,7 +607,7 @@ mod tests {
             ev(0, json!({"Start": {"Heading": {}}})), ev(1, json!({"Text": "a"})), ev(2, json!({"End": {"Heading": {}}})),
             ev(3, json!({"Start": "Paragraph"})), ev(4, json!({"Start": "Emphasis"})), ev(5, json!({"Text": "b"})), ev(6, json!({"End": "Emphasis"})), ev(7, json!({"End": "Paragraph"})),
             ev(8, json!({"Start": "List"})), ev(9, json!({"End": "Item"})), ev(10, json!({"Text": "c"}))]});
-        let c = context(&obs, false);
+        let c = context(&obs);
         let g = |m: &str| c.groups.get(m).cloned();
         assert_eq!(g("1/event").as_deref(), Some("0/event"));
         assert_eq!(g("2/event").as_deref(), Some("0/event"));
