@@ -161,10 +161,10 @@ struct Positions {
     lexical: LargeStringBuilder,
 }
 impl Positions {
-    fn new(identity: Identity, len: usize) -> Self {
+    fn new(identity: Identity, len: usize, source_lexical: Option<&str>) -> Self {
         let mut p = Positions { identity, ids: vec![], parents: vec![], ordinals: vec![], starts: vec![], ends: vec![], names: vec![],
             kinds: StringBuilder::new(), units: StringBuilder::new(), lexical: LargeStringBuilder::new() };
-        p.push("source", "source", None, 0, Some((0, len)), None, None);
+        p.push("source", "source", None, 0, Some((0, len)), None, source_lexical);
         p
     }
     /// `lexical` is only for text the source bytes do not contain at `span`; anything else unknown
@@ -219,7 +219,7 @@ mod tests {
 
 /// Bump when `from_extracted` makes other KPs from the same parser output: part of the recorded parser
 /// identity (JITK Capture, `parse`), so that sources already held are written again once.
-pub const EXTRACTED: &str = "3";
+pub const EXTRACTED: &str = "4";
 
 /// Construct from an already extracted native document, without invoking another parser.
 /// Native groups and structure become positions; the entire native result remains an observation.
@@ -251,11 +251,11 @@ impl Source {
     }
 }
 
-pub fn from_extracted(authority:&str,key:&str,raw:&[u8],parser:&str,native:&Value)->Result<Source>{
+pub fn from_extracted(authority:&str,key:&str,raw:&[u8],parser:&str,native:&Value,source_lexical:&str)->Result<Source>{
     let version=format!("sha256:{}",hex::encode(Sha256::digest(raw)));
     let identity=Identity::new(authority,key,&version);
     let source_id=canonical(&identity.id("native","source"));
-    let mut positions=Positions::new(identity,raw.len());
+    let mut positions=Positions::new(identity,raw.len(),Some(source_lexical).filter(|text| !text.is_empty()));
     // A position is recorded only when the original proves it: the parser's own span holds the text, or
     // the text occurs there exactly once. Parsers also report offsets into text they rewrote.
     let original=std::str::from_utf8(raw).unwrap_or("");
@@ -301,7 +301,7 @@ pub fn from_extracted(authority:&str,key:&str,raw:&[u8],parser:&str,native:&Valu
             let kind=match content["node_type"].as_str(){Some("group")=>"section",Some(kind)=>kind,None=>"node"};
             let (heading,text)=(content["heading_text"].as_str(),content["text"].as_str());
             let name=if kind=="heading"{text}else{heading};
-            at.push(positions.push(kind,&format!("node/{i}"),Some(parent),i as i64,text_of(node).and_then(|t|Some((found.get(t.as_str()).copied().flatten()?,t.len()))).map(|(a,n)|(a,a+n)),name,text));
+            at.push(positions.push(kind,&format!("node/{i}"),Some(parent),i as i64,text_of(node).and_then(|t|Some((found.get(t.as_str()).copied().flatten()?,t.len()))).map(|(a,n)|(a,a+n)),name,text.or(heading)));
             if node["annotations"].as_array().into_iter().flatten().any(|a|a["kind"]["url"].is_string()){linked.push(at[i])}
         }
     }

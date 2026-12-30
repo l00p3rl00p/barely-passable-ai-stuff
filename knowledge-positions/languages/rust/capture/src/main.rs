@@ -11,8 +11,22 @@ use std::time::Instant;
 
 #[tokio::main]
 async fn main() -> Result<()> {
+    jitk_capture::instrumentation::diagnostics::init();
+    jitk_capture::instrumentation::work_events::session_start();
     let address = std::env::args().nth(1).context("usage: jitk-capture PATH_OR_URL | read-mcp | retire ID")?;
     if address == "read-mcp" { return read::serve_stdio().await.map_err(anyhow::Error::msg) }
+    // CLI Capture/retire are complete work operations too. Instrument the future rather
+    // than holding an entered span across await; the stdio server instruments its own calls.
+    use tracing::Instrument;
+    let operation=if address=="retire" {"retire"} else {"capture"};
+    let work=jitk_capture::instrumentation::work_events::tool_call(operation,None);
+    let result=run(address).instrument(work.clone()).await;
+    if result.is_ok() { jitk_capture::instrumentation::work_events::accepted(&work); }
+    else { jitk_capture::instrumentation::work_events::fail(&work); }
+    result
+}
+
+async fn run(address:String) -> Result<()> {
     let name = setting("JITK_STORAGE")?;
     if address == "retire" {
         let id = std::env::args().nth(2).context("usage: jitk-capture retire ID")?;
@@ -30,11 +44,12 @@ async fn main() -> Result<()> {
     let accessed = start.elapsed();
     let extracted = parse(&address, &original.raw).await?;
     let parsed = start.elapsed();
-    let mut source = from_extracted(&setting("JITK_AUTHORITY")?, &address, &original.raw, &extracted.parser, &extracted.native)?;
+    let mut source = from_extracted(&setting("JITK_AUTHORITY")?, &address, &original.raw, &extracted.parser, &extracted.native, &extracted.source_lexical)?;
     embed(&mut source, &original.raw, &extracted)?;
     // Unset: the parser's vectors stay in its stored output, and search does not compare them.
     source.vector_space = setting("JITK_VECTOR_SPACE").ok();
     let built = start.elapsed();
+    tracing::trace!(kp_payload=?source.position, "Capture KP batch before native write");
     let outcome = records::write(&name, &source)?;
     let written = start.elapsed();
     println!("{outcome} positions={} vectors={} access_us={} parse_us={} build_us={} write_us={} elapsed_us={}", source.position.num_rows(), source.vectors.len(),

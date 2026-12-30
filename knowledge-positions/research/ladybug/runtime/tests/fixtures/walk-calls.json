@@ -226,6 +226,48 @@
    },
    "expect": "failed:invalid_input",
    "note": "bounded similarity has no continuation"
+  },
+  {
+   "tool": "search_ladybug",
+   "args": {
+    "scope": {
+     "project": "jitk-a2a"
+    },
+    "query": "remote/b7d23c18475c6b9a6dcc0b601db89fdea259500e339e4ab3752acb080dd8cccb/prepare_snapshots.py",
+    "method": "structural",
+    "options": {
+     "deduplicate": true
+    }
+   },
+   "expect": "completed",
+   "note": "RC2.1 presentation-only flag with omitted limit: default page must issue a usable cursor.",
+   "assert": [
+    "len(data.results) == 50",
+    "data.pagination.has_more == true",
+    "data.deduplication.enabled == true"
+   ]
+  },
+  {
+   "tool": "search_ladybug",
+   "args": {
+    "scope": {
+     "project": "jitk-a2a"
+    },
+    "query": "remote/b7d23c18475c6b9a6dcc0b601db89fdea259500e339e4ab3752acb080dd8cccb/prepare_snapshots.py",
+    "method": "structural",
+    "options": {
+     "deduplicate": true,
+     "cursor": "${13:data.pagination.next_cursor}"
+    }
+   },
+   "expect": "completed",
+   "note": "Same cursor with deduplication on must continue instead of hashing null vs empty options.",
+   "assert": [
+    "len(data.results) == 50",
+    "data.pagination.offset == 50",
+    "data.results disjoint ${13:data.results}",
+    "data.deduplication.enabled == true"
+   ]
   }
  ]
 }

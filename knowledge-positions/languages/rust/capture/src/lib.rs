@@ -7,6 +7,8 @@ use jitk_knowledge_writer::{Completeness, PublishError, Source, Store};
 use xberg::{extract, ExtractInput, ExtractionConfig};
 
 pub mod read;
+pub mod instrumentation;
+pub mod resonance_capabilities;
 pub mod records;
 pub mod write;
 pub use jitk_storages as storages;
@@ -159,6 +161,8 @@ pub struct Extracted {
     pub parser: String,
     /// The parser's whole result. Its `content` is an OKF document; its groups are untouched source text.
     pub native: serde_json::Value,
+    /// Native lexical value before the transient OKF envelope.
+    pub source_lexical: String,
     /// One vector per group, in order; empty when the configuration has no `[chunking.embedding]`.
     pub vectors: Vec<Vec<f32>>,
 }
@@ -196,8 +200,9 @@ pub async fn parse(address: &str, raw: &[u8]) -> Result<Extracted> {
     for (group, vector) in groups.iter_mut().zip(&vectors) { group.embedding = Some(vector.clone()) }
     document.chunks = Some(groups);
     // The envelope goes around the finished content, so it cannot reach the groups.
-    document.content = Document::new(Frontmatter::parse(&setting("JITK_OKF_FRONTMATTER")?)?, &document.content).serialize();
-    Ok(Extracted { parser, native: serde_json::to_value(&document)?, vectors })
+    let source_lexical = std::mem::take(&mut document.content);
+    document.content = Document::new(Frontmatter::parse(&setting("JITK_OKF_FRONTMATTER")?)?, &source_lexical).serialize();
+    Ok(Extracted { parser, native: serde_json::to_value(&document)?, vectors, source_lexical })
 }
 
 /// Vectors for every position of the emit, made as the text groups' are. No embedding configured: none.

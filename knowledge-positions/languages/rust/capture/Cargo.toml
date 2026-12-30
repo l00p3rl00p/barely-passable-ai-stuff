@@ -21,6 +21,13 @@ jsonschema = { version = "0.65.0", default-features = false }
 # The grammars Xberg parses code with: the same library Xberg uses, here to fetch them before they are needed.
 tree-sitter-language-pack = "1"
 tracing = "0.1"
+# Native resonance libraries; no storage-specific dependencies.
+lucid-core = "=0.6.6"
+textdistance = "=1.1.2"
+tracing-subscriber = { version = "0.3", features = ["json", "env-filter"] }
+tracing-opentelemetry = { version = "=0.34.0", default-features = false }
+opentelemetry = { version = "=0.33.1", default-features = false, features = ["trace"] }
+opentelemetry_sdk = { version = "=0.33.1", default-features = false, features = ["trace"] }
 ureq = { version = "3.6.0", default-features = false, features = ["rustls"] }
 
 # Xberg 1.1.0 needs this ZIP and accepts 9.x too, which does not compile. Cargo.lock holds it.

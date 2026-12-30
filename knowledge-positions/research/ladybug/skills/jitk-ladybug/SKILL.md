@@ -30,6 +30,8 @@ For local database management, discover `native_list_databases_ladybug`, `native
 
 ## 2. Choose the smallest useful route
 
+**Manage duplication without restricting discovery.** Start with the human's question unchanged; improve a query only from retrieved knowledge, not assumed answers. Large knowledge bases and common queries can return overlapping passages. When the original question must remain unchanged or duplicated evidence overfills context, set `options.deduplicate: true` on `search_ladybug`. Default false. Follow `evidence.text_reference.kp_id` and its zero-based, end-exclusive UTF-8 `byte_span` into the retained KP's `evidence.text` within the same response. Preserve attribution to each KP and its own source, scores and contributing methods. Reuse useful KPs already in context; retrieve only what is missing.
+
 Ask (`answer_ladybug` or `search_ladybug`), then requery with specificity from the KPs returned, then `resolve_ladybug` for exact original text. A `ranked` hit already carries the matching passage in `evidence.text` and the KPs around it in `positions`.
 
 Examples below show arguments in addition to the actual project scope. Use the live schemas as authority, and substitute real queries/IDs returned by the MCP.

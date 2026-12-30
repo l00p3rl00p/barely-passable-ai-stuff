@@ -13,6 +13,18 @@ Mac on throwaway stores. The newest entry in "Log" replaces older statements in 
 
 Before continuing RC3 development, complete the [RC2.1 → RC3 defect reconciliation, Section E](REVIEW-2026-12-29.md#e-rc21--rc3-defect-reconciliation--mandatory-stop-gate-owner-direction-2026-12-30). This supersedes older next-step ordering where it conflicts. Reuse working library calls, implementations and tests when they satisfy the RC3 architecture; transfer evidence and decisions even where the old implementation was retired. Keep all three intended hybrid compositions selectable for later comparative testing. Do not restore obsolete runtime machinery, write custom retrieval algorithms or claim closure without actual conformance evidence.
 
+## RC2.1 merge execution checkpoint — 2026-12-30
+
+The controlled source merge is recorded in [Section E, execution checkpoint](REVIEW-2026-12-29.md#rc21--rc3-execution-checkpoint--2026-12-30). It transfers applicable RC2.1 code and evidence without restoring retired architecture. The third selectable hybrid is `hybrid_rc21` in Capture Read; native provider-specific calls and comparison are still outstanding. All twelve mandatory gates remain open. Do not treat the source merge as a build or release.
+
+## Five-team review of the RC2.1 merge — 2026-12-30
+
+**REJECTED / HOLD.** See the [release-team matrix, corrections and owner questions](REVIEW-2026-12-29.md#five-team-release-review--2026-12-30-merge-checkpoint-not-rc3-acceptance). The third option has a source-level inbound MCP seam, not a verified configured hybrid. Complete the owner decisions on native recipes, source-level lexical, and operational logging/error presentation before continuing those implementation changes. Do not advance RC3 release gates on the strength of a local merge or source-only fixes.
+
+## Owner dispositions — 2026-12-30
+
+See [owner dispositions and prioritization](REVIEW-2026-12-29.md#owner-dispositions-and-prioritization--2026-12-30). Every integrated item belongs to RC3, good or bad, with its defects and limitations; preserve established behavior and evidence, do not introduce deliberate or inadvertent regressions, and record any explicitly approved supersession. The hybrid options are just one application; active third option is now `hybrid_3`, with no legacy release reference. The two earlier scratch options and complete internal native bindings remain to be integrated. Preserve the existing trace libraries and explicit diagnostic observation; separate operational diagnostics from returned knowledge. Register the 64 KiB write budget for later investigation without changing it. Record the reported “Economics of Action” and “Just-in-Time Execution” lookup failures as future retrieval acceptance cases; defer the OmniGraph diagnosis as directed. The [owner-supplied Claude incident report](REVIEW-2026-12-29.md#retrieval-incident-evidence--owner-supplied-claude-report-2026-12-30) separates the interrupted Ladybug call, zero-row OmniGraph search and agent failure to open discovered source files. Continue the integration; all E gates remain open.
+
 ## Owner-directed Write cleanup (2026-12-29)
 
 - Owner directed deletion of the unused legacy reader and direct ADBC implementations from the shared Write crate. Both features and their dependencies are removed, not disabled. The RC2-based experiment workflow using the reader is retired; the historical experiment can be recovered from RC2. The active MCP Write and emitted-record construction remain.
