@@ -22,11 +22,6 @@ use crate::text::{identity, sha_hex};
 
 /// Parser identity recorded in every observation (unchanged extractor source pin).
 pub const PARSER: &str = "jitk-extractor-0.1.0@cf670206e1a99cd830a27d649f2d9fcd03f92c47";
-const TEXT_OUTPUT_KINDS: &[&str] = &["tree_sitter", "markdown", "text", "rendered_dom"];
-pub(crate) fn docling_text(key: &str) -> bool { matches!(Path::new(key).extension().and_then(|e| e.to_str()).map(str::to_ascii_lowercase).as_deref(), Some("md" | "markdown" | "txt")) }
-pub(crate) fn is_text_output(kind: &str, docling_text: bool) -> bool {
-    TEXT_OUTPUT_KINDS.contains(&kind) || (kind == "docling" && docling_text)
-}
 const BATCH: usize = 2048;
 // ---------------------------------------------------------------- canonical JSON
 
@@ -151,6 +146,7 @@ pub(crate) fn admit_one(db: &Db, key: &str, raw: &[u8], reference: Option<&str>)
     let tx=db.begin()?;
     let live = live_accepted(&tx, key)?;
     let kept = replace(&tx, key, &version, &native_id)?;
+    tracing::trace!(phase="write", source_key=key, kp_payload=?source.position);
     tx.insert(std::slice::from_ref(&source), &kept)?;
     restore(&tx, &source, &kept)?;
     // A changed source: its earlier version stops being current in this same transaction.
@@ -617,6 +613,7 @@ mod tests {
         assert!(!rows.is_empty());
         assert!(rows.iter().all(|r| r[1].as_str() == Some(native_id.as_str())));
         let root = rows.iter().find(|r| r[6].as_str() == Some("source")).expect("source KP missing");
+        assert!(root[4].as_str().is_some_and(|v| v.contains("Unique breadcrumb 94721.") && !v.contains("type: Document")), "source KP must contain native lexical text, not the OKF envelope: {root:?}");
         let source = db.q("MATCH (n:JNative {id:$id}) RETURN n.sourceText", vec![("id", s(&native_id))]).unwrap();
         assert_eq!(source[0][0].as_str(), std::str::from_utf8(raw).ok());
         assert_eq!(root[7].as_i64(), Some(0));

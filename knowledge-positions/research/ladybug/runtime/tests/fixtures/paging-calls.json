@@ -397,6 +397,46 @@
    "assert": [
     "data.vectors == null"
    ]
+  },
+  {
+   "tool": "search_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-page"
+    },
+    "method": "graph",
+    "query": "${2:data.results.0.id}",
+    "options": {
+     "direction": "outgoing",
+     "hops": 1,
+     "source_prefix": "guide.md",
+     "verification": "candidate"
+    }
+   },
+   "expect": "completed",
+   "note": "Explicit direction and source selection must reach actual graph traversal.",
+   "assert": [
+    "data.graph.view.direction == \"outgoing\"",
+    "data.graph.edges.0.subject == ${2:data.results.0.id}"
+   ]
+  },
+  {
+   "tool": "search_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-page"
+    },
+    "method": "graph",
+    "query": "${2:data.results.0.id}",
+    "options": {
+     "direction": "incoming",
+     "hops": 1,
+     "source_prefix": "tool.py",
+     "verification": "candidate"
+    }
+   },
+   "expect": "failed:invalid_identity",
+   "note": "Do not return a root or relationships from an excluded source."
   }
  ]
 }

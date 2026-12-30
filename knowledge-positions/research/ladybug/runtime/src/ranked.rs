@@ -25,7 +25,6 @@ use crate::ops::{fault, Fault};
 
 /// Web originals read at once (retrieval.REMOTE_READERS).
 const REMOTE_READERS: usize = 8;
-const POSITION_MAP_LIMIT: usize = 8;
 pub const DEFAULT_ROWS: usize = 50;
 pub const PAGE_ROWS: usize = 200;
 const PAGE_BYTES: usize = 2 * 1024 * 1024;
@@ -33,31 +32,9 @@ const SNAPSHOT_ROWS: usize = 4096;
 const SNAPSHOT_BYTES: usize = 8 * 1024 * 1024;
 const MAX_SNAPSHOTS: usize = 4;
 pub const TTL_SECONDS: u64 = 900;
-/// Kinds whose text the parser states itself (crate::native_text), besides the whole source.
-const NATIVE_KINDS: &[&str] = &["source", "office_xml_node", "pdf_page_text", "text", "rendered_dom", "title", "section_header", "list_item", "table", "code", "formula", "caption", "group"];
-const STOP: &[&str] = &["what", "why", "how", "when", "where", "does", "do", "did", "is", "are", "was", "were", "the", "a", "an", "to", "of", "in", "and", "or", "for", "from", "on", "with", "it", "its", "can", "could", "should", "we", "our", "you", "your", "this", "that", "be", "been", "have", "has", "had", "about", "which", "same", "never", "really", "thing", "learn"];
-/// retrieval.stem
-pub fn stem(w: &str) -> String {
-    for suffix in ["ation", "ing", "ed", "es", "s"] {
-        if w.ends_with(suffix) && w.chars().count() - suffix.len() >= 4 { return w[..w.len() - suffix.len()].to_string() }
-    }
-    w.to_string()
-}
-
-/// retrieval.tokens: `[a-z0-9]+` over Python `str.lower()`, stop words removed, stemmed.
-/// Rust `to_lowercase` follows the same Unicode mapping (e.g. KELVIN SIGN -> 'k').
+/// Diagnostic terms only; native Tantivy receives the complete original query.
 pub fn tokens(text: &str) -> Vec<String> {
-    let lower = text.to_lowercase();
-    let mut out = vec![];
-    let mut cur = String::new();
-    for c in lower.chars().chain(std::iter::once(' ')) {
-        if c.is_ascii_lowercase() || c.is_ascii_digit() { cur.push(c) }
-        else if !cur.is_empty() {
-            if !STOP.contains(&cur.as_str()) { out.push(stem(&cur)) }
-            cur.clear();
-        }
-    }
-    out
+    text.split(|c: char| !c.is_alphanumeric()).filter(|s| !s.is_empty()).map(str::to_lowercase).collect()
 }
 
 fn counter(ts: Vec<String>) -> BTreeMap<String, f64> {
@@ -66,57 +43,14 @@ fn counter(ts: Vec<String>) -> BTreeMap<String, f64> {
     c
 }
 
-/// Python `str.splitlines(keepends=True)` boundaries.
-fn split_lines(s: &str) -> Vec<&str> {
-    let mut out = vec![];
-    let (mut start, b) = (0, s.as_bytes());
-    let mut it = s.char_indices().peekable();
-    while let Some((i, c)) = it.next() {
-        let end = match c {
-            '\r' => { if b.get(i + 1) == Some(&b'\n') { it.next(); i + 2 } else { i + 1 } }
-            '\n' | '\x0b' | '\x0c' | '\x1c' | '\x1d' | '\x1e' | '\u{85}' | '\u{2028}' | '\u{2029}' => i + c.len_utf8(),
-            _ => continue,
-        };
-        out.push(&s[start..end]);
-        start = end;
-    }
-    if start < s.len() { out.push(&s[start..]) }
-    out
-}
-
-/// One scored passage window: (byte offset in the original, text, matched counts, matched terms, token count).
+/// Score complete recorded units, not Python-sized text windows.
 struct Passage { offset: usize, text: String, matched: BTreeSet<String> }
 
-/// retrieval.ranked.passages with byte offsets: 6-line windows stepping 3 lines; windows over
-/// 1400 characters are split every 1000 characters into 1400-character slices.
 fn passages(body: &str, title: &BTreeMap<String, f64>, q: &BTreeMap<String, f64>) -> (Vec<Passage>, BTreeSet<String>) {
-    let lines = split_lines(body);
-    let mut seen: BTreeSet<String> = title.keys().cloned().collect();
-    let mut scored = vec![];
-    let mut byte_start = 0usize;
-    let mut n = 0;
-    while n < lines.len() {
-        let passage: String = lines[n..(n + 6).min(lines.len())].concat();
-        let step_bytes: usize = lines[n..(n + 3).min(lines.len())].iter().map(|l| l.len()).sum();
-        let byte_offset = byte_start;
-        byte_start += step_bytes;
-        let chars: Vec<(usize, char)> = passage.char_indices().collect();
-        let windows: Vec<(usize, &str)> = if chars.len() > 1400 {
-            (0..chars.len()).step_by(1000).map(|j| {
-                let a = chars[j].0;
-                let b = chars.get(j + 1400).map(|x| x.0).unwrap_or(passage.len());
-                (a, &passage[a..b])
-            }).collect()
-        } else { vec![(0, passage.as_str())] };
-        for (byte_in_passage, text) in windows {
-            let counts = counter(tokens(text));
-            seen.extend(counts.keys().cloned());
-            let matched: BTreeSet<String> = q.keys().filter(|w| counts.contains_key(*w) || title.contains_key(*w)).cloned().collect();
-            scored.push(Passage { offset: byte_offset + byte_in_passage, text: text.to_string(), matched });
-        }
-        n += 3;
-    }
-    (scored, seen)
+    let counts = counter(tokens(body));
+    let seen = title.keys().chain(counts.keys()).cloned().collect();
+    let matched = q.keys().filter(|w| counts.contains_key(*w) || title.contains_key(*w)).cloned().collect();
+    (if body.is_empty() { vec![] } else { vec![Passage { offset: 0, text: body.to_string(), matched }] }, seen)
 }
 
 fn sha(b: &[u8]) -> String { hex::encode(Sha256::digest(b)) }
@@ -131,7 +65,6 @@ pub fn ranked(db: &Db, query: &str, options: &J, collect: Option<(usize, usize)>
     let original: BTreeSet<String> = tokens(query).into_iter().collect();
     let q: BTreeMap<String, f64> = original.iter().map(|w| (w.clone(), 1.0)).collect();
     let kind = options["kind"].as_str();
-    if kind.is_some_and(|k| !NATIVE_KINDS.contains(&k)) { return Err(fault("invalid_input", "ranked supports source roots and native text positions")) }
     if options.get("threshold").is_some() { return Err(fault("invalid_input", "ranked scores are not normalized; threshold not applicable")) }
     if query.trim().is_empty() { return Ok(json!({"results": [], "coverage": {"complete": false, "limitations": ["Empty query"]}, "graph": null})) }
     let limit = collect.map(|c| c.0).unwrap_or(options["limit"].as_u64().unwrap_or(DEFAULT_ROWS as u64) as usize);
@@ -142,7 +75,7 @@ pub fn ranked(db: &Db, query: &str, options: &J, collect: Option<(usize, usize)>
     let mut limitations: Vec<String> = vec![];
     let (mut considered, mut searched, mut remote_attempts) = (0usize, 0usize, 0usize);
     /// `unit`: a native text position (id, kind, location, evidence digests); None = a byte-addressable original.
-    struct Doc { root: String, path: String, version: String, title: BTreeMap<String, f64>, scored: Vec<Passage>, size: usize, unit: Option<(String, String, J, J)> }
+    struct Doc { root: String, kind: String, path: String, version: String, title: BTreeMap<String, f64>, scored: Vec<Passage>, size: usize, unit: Option<(String, String, J, J)> }
     let mut docs: Vec<Doc> = vec![];
     let mut metadata: HashMap<String, J> = HashMap::new();
     // Source roots in stable order, batch by batch, within the candidate budget.
@@ -234,17 +167,30 @@ pub fn ranked(db: &Db, query: &str, options: &J, collect: Option<(usize, usize)>
                         if scored.is_empty() { continue }
                         let id = crate::text::identity(&db.authority, &path, &version, &u.kind, &u.unit_key);
                         let ev = crate::native_text::evidence(&u, &version);
-                        docs.push(Doc { root: id.clone(), path: path.clone(), version: version.clone(), title: BTreeMap::new(), scored, size: u.text.len(), unit: Some((id, u.kind, u.location, ev)) });
+                        docs.push(Doc { root: id.clone(), kind: u.kind.clone(), path: path.clone(), version: version.clone(), title: BTreeMap::new(), scored, size: u.text.len(), unit: Some((id, u.kind, u.location, ev)) });
                     }
                     if !eligible && kind == Some("source") { limitations.push("native_text_positions_excluded_by_kind".into()) }
                     *timings.entry("projection_seconds").or_default() += t.elapsed().as_secs_f64();
                     continue;
                 };
                 searched += 1;
-                if kind.is_some_and(|k| k != "source") { continue }
-                let (scored, _) = passages(body, &title, &q);
+                if kind.is_none_or(|k| k == "source") {
+                    let (scored, _) = passages(body, &title, &q);
+                    if !scored.is_empty() { docs.push(Doc { root, kind: "source".into(), path: path.clone(), version: version.clone(), title: title.clone(), scored, size: raw.len(), unit: None }); }
+                }
+                // Rank each admitted byte position independently, using its actual recorded boundaries.
+                let positions = db.q("MATCH (n:JItem) WHERE n.active=true AND n.sourceKey=$k AND n.version=$v AND n.kind<>'source' AND n.startByte IS NOT NULL AND n.endByte IS NOT NULL RETURN n.id,n.kind,n.unitKey,n.startByte,n.endByte,n.spanHash ORDER BY n.id",
+                    vec![("k", s(&path)), ("v", s(&version))]).map_err(native)?;
+                for row in positions {
+                    let (Some(id), Some(k), Some(unit), Some(a), Some(b)) = (row[0].as_str(), row[1].as_str(), row[2].as_str(), row[3].as_u64(), row[4].as_u64()) else { limitations.push("invalid_position".into()); continue };
+                    if kind.is_some_and(|wanted| wanted != k) { continue }
+                    let Some(body_span) = body.get(a as usize..b as usize) else { limitations.push("invalid_position_span".into()); continue };
+                    if crate::text::identity(&db.authority, &path, &version, k, unit) != id || row[5].as_str().is_some_and(|h| h != sha(body_span.as_bytes())) { limitations.push("position_verification_failed".into()); continue }
+                    let (mut scored, _) = passages(body_span, &title, &q);
+                    if let Some(p) = scored.first_mut() { p.offset = a as usize; }
+                    if !scored.is_empty() { docs.push(Doc { root: id.into(), kind: k.into(), path: path.clone(), version: version.clone(), title: title.clone(), scored, size: raw.len(), unit: None }); }
+                }
                 *timings.entry("projection_seconds").or_default() += t.elapsed().as_secs_f64();
-                if !scored.is_empty() { docs.push(Doc { root, path, version, title, scored, size: raw.len(), unit: None }) }
             }
         }
         if n_rows < batch || limitations.iter().any(|l| l == "Source candidate budget reached") { break 'batches }
@@ -289,7 +235,7 @@ pub fn ranked(db: &Db, query: &str, options: &J, collect: Option<(usize, usize)>
                 e
             }
         };
-        let hit = json!({"id": d.root, "source": src, "kind": d.unit.as_ref().map(|u| u.1.as_str()).unwrap_or("source"), "method": "ranked", "matched_methods": ["ranked"], "score": sc, "currency": "exact",
+        let hit = json!({"id": d.root, "source": src, "kind": d.kind.as_str(), "method": "ranked", "matched_methods": ["ranked"], "score": sc, "currency": "exact",
             "matched_terms": p.matched, "excerpt_matches": excerpt,
             "title_matches": d.title.keys().filter(|w| q.contains_key(*w)).collect::<Vec<_>>(),
             "expanded_terms": q.keys().filter(|w| !original.contains(*w)).collect::<Vec<_>>(),
@@ -311,6 +257,10 @@ pub fn ranked(db: &Db, query: &str, options: &J, collect: Option<(usize, usize)>
         while total > max_bytes { if let Some(r) = results.pop() { total -= size(&r); snapshot_bound = true } else { break } }
     }
     timings.insert("total_seconds", started.elapsed().as_secs_f64());
+    // A normal page may have more retained rows; this limit concerns matches omitted
+    // from the available result/snapshot altogether.
+    if snapshot_bound { limitations.push("ranked snapshot byte bound reached; some matching positions are not available in this snapshot".into()); }
+    if hits.len() > limit { limitations.push("ranked result bound reached; some matching positions are not available in this result".into()); }
     limitations.sort(); limitations.dedup();
     let matching_sources: BTreeSet<&str> = hits.iter().map(|h| h.1.path.as_str()).collect();
     Ok(json!({"results": results,
@@ -342,7 +292,7 @@ fn map_positions(db: &Db, hits: &mut [J]) -> Result<(), Fault> {
     }
     for (n, mut c) in found {
         c.sort_by(|x, y| x.0.cmp(&y.0).then(x.1.cmp(&y.1)));
-        hits[n]["positions"] = c.into_iter().take(POSITION_MAP_LIMIT).map(|(_, i, kind, a, b, contains)|
+        hits[n]["positions"] = c.into_iter().map(|(_, i, kind, a, b, contains)|
             json!({"id": i, "kind": kind, "byte_span": [a, b], "relation": if contains { "contains_evidence" } else { "overlaps_evidence" }})).collect();
     }
     Ok(())
@@ -507,6 +457,8 @@ fn finish(s: &mut Snapshot, rows: Vec<J>, offset: usize, requested: usize, limit
     data["results"] = J::Array(rows.clone());
     data["coverage"]["returned_results"] = json!(rows.len());
     data["coverage"]["results_truncated"] = json!(end < total);
+    // Never advertise complete coverage when matches were omitted from the snapshot.
+    if s.rows.len() < total { data["coverage"]["complete"] = json!(false); }
     data["coverage"]["rejected_positions"] = json!(s.rejected_count);
     data["pagination"] = json!({"state": "ready", "offset": offset, "requested_limit": requested, "page_limit": limit,
         "matching_positions": total, "available_positions": s.rows.len(), "page_result_bytes": nbytes,
@@ -523,31 +475,22 @@ mod tests {
     use super::*;
 
     #[test]
-    fn stem_rules() {
-        // Suffix removed only when at least 4 characters remain; first matching suffix wins.
-        assert_eq!(stem("computation"), "comput");
-        assert_eq!(stem("indexing"), "index");
-        assert_eq!(stem("ring"), "ring");
-        assert_eq!(stem("stored"), "stor");
-        // "es" would leave 3 characters, so the later "s" rule applies (Python: "boxe").
-        assert_eq!(stem("boxes"), "boxe");
-        assert_eq!(stem("tests"), "test");
-        assert_eq!(stem("bus"), "bus");
+    fn omitted_snapshot_matches_are_not_complete() {
+        let mut snap = Snapshot {
+            binding: (String::new(), 0, 0, String::new()), fingerprint: (String::new(), String::new()),
+            registry: String::new(), prefix: String::new(), rows: vec![],
+            result: json!({"coverage":{"complete":true,"matching_positions":1,"results_truncated":true}}),
+            rejected_count: 0, at: String::new(), expires: Instant::now(), cursors: vec![],
+        };
+        let data = finish(&mut snap, vec![], 0, 50, 50, 0, true, Instant::now()).unwrap();
+        assert_eq!(data["coverage"]["complete"], false);
+        assert_eq!(data["pagination"]["snapshot_truncated"], true);
     }
 
     #[test]
-    fn tokens_rules() {
-        assert_eq!(tokens("What is the Temporal-Computation of 2 SDFs?"), vec!["temporal", "comput", "2", "sdfs"]);
-        // Python str.lower(): KELVIN SIGN lowers to ASCII 'k'; other non-ASCII letters split tokens.
-        assert_eq!(tokens("\u{212A}ilo caf\u{e9}s"), vec!["kilo", "caf", "s"]);
-        assert!(tokens("the and of").is_empty());
-    }
-
-    #[test]
-    fn splitlines_matches_python() {
-        assert_eq!(split_lines("a\nb\r\nc\rd\u{2028}e"), vec!["a\n", "b\r\n", "c\r", "d\u{2028}", "e"]);
-        assert_eq!(split_lines("x\n"), vec!["x\n"]);
-        assert!(split_lines("").is_empty());
+    fn diagnostic_tokens_keep_query_terms() {
+        assert_eq!(tokens("What is the Temporal-Computation of 2 SDFs?"), vec!["what", "is", "the", "temporal", "computation", "of", "2", "sdfs"]);
+        assert_eq!(tokens("Kilo cafés"), vec!["kilo", "cafés"]);
     }
 
     #[test]
@@ -563,15 +506,14 @@ mod tests {
     }
 
     #[test]
-    fn long_passage_windows_slice_characters() {
+    fn long_passage_is_not_sliced() {
         let line = "é".repeat(1500) + "\n";
         let q: BTreeMap<String, f64> = [("x".to_string(), 1.0)].into();
         let body = format!("{line}x\n");
         let (scored, _) = passages(&body, &BTreeMap::new(), &q);
-        // Windows at char 0 and 1000 of the 1502-char passage; offsets are byte offsets ("é" is 2 bytes).
-        assert_eq!(scored.len(), 2);
-        assert_eq!(scored[1].offset, 2000);
-        assert_eq!(&body.as_bytes()[scored[1].offset..scored[1].offset + scored[1].text.len()], scored[1].text.as_bytes());
+        assert_eq!(scored.len(), 1);
+        assert_eq!(scored[0].offset, 0);
+        assert_eq!(scored[0].text, body);
     }
 
     #[test]

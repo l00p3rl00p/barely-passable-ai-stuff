@@ -19,17 +19,23 @@ jobs:
       - name: Generate formula from published asset
         run: |
           set -euo pipefail
+          version=$(sed -n 's/^version = "\(.*\)"$/\1/p' "$GITHUB_WORKSPACE/knowledge-positions/research/ladybug/runtime/Cargo.toml" | head -1)
+          test -n "$version"
+          archive="jitk-$version-arm64.tar.gz"
+          formula="$GITHUB_WORKSPACE/Formula/jitk@$version.rb"
+          formula_class=$(ruby -e 'print "JitkAT" + ARGV[0].split(/[^a-zA-Z0-9]+/).map(&:capitalize).join' "$version")
           cd "$RUNNER_TEMP"
-          gh release download 0.7.0-rc.1 --repo "$GITHUB_REPOSITORY" --pattern 'jitk-0.7.0-rc.1-arm64.tar.gz*'
-          shasum -a 256 -c jitk-0.7.0-rc.1-arm64.tar.gz.sha256
-          digest=$(shasum -a 256 jitk-0.7.0-rc.1-arm64.tar.gz | cut -d' ' -f1)
+          gh release download "$version" --repo "$GITHUB_REPOSITORY" --pattern "$archive*"
+          shasum -a 256 -c "$archive.sha256"
+          digest=$(shasum -a 256 "$archive" | cut -d' ' -f1)
           mkdir -p "$GITHUB_WORKSPACE/Formula"
-          cat > "$GITHUB_WORKSPACE/Formula/jitk@0.7.0-rc.1.rb" <<EOF
-          class JitkAT070Rc1 < Formula
+          printf 'JITK_FORMULA=%s\nJITK_ARCHIVE=%s\n' "$formula" "$archive" >> "$GITHUB_ENV"
+          cat > "$formula" <<EOF
+          class $formula_class < Formula
             desc "JITK knowledge positions MCP"
             homepage "https://github.com/l00p3rl00p/barely-passable-ai-stuff"
-            url "https://github.com/l00p3rl00p/barely-passable-ai-stuff/releases/download/0.7.0-rc.1/jitk-0.7.0-rc.1-arm64.tar.gz", using: :curl
-            version "0.7.0-rc.1"
+            url "https://github.com/l00p3rl00p/barely-passable-ai-stuff/releases/download/$version/$archive", using: :curl
+            version "$version"
             sha256 "$digest"
             depends_on :macos
             depends_on arch: :arm64
@@ -38,7 +44,7 @@ jobs:
               bin.install "jitk-ladybug"
             end
             test do
-              assert_match "0.7.0-rc.1", shell_output("#{bin}/jitk-ladybug --version")
+              assert_match "$version", shell_output("#{bin}/jitk-ladybug --version")
             end
           end
           EOF
@@ -47,10 +53,10 @@ jobs:
           set -euo pipefail
           export HOMEBREW_GITHUB_API_TOKEN="$GH_TOKEN"
           # Use the authenticated, checksum-verified release asset in Homebrew's download cache.
-          formula="$GITHUB_WORKSPACE/Formula/jitk@0.7.0-rc.1.rb"
+          formula="$JITK_FORMULA"
           cache=$(brew --cache --build-from-source "$formula")
           mkdir -p "$(dirname "$cache")"
-          cp "$RUNNER_TEMP/jitk-0.7.0-rc.1-arm64.tar.gz" "$cache"
+          cp "$RUNNER_TEMP/$JITK_ARCHIVE" "$cache"
           brew install --formula "$formula"
           brew test "$formula"
       - name: Publish formula on release branch

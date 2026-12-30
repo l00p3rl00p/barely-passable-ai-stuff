@@ -53,7 +53,8 @@ jobs:
           set -o pipefail
           cargo build --release --bin jitk-ladybug --timings 2>&1 | tee build.log
       - name: Test native fuzzy capability
-        run: cargo test --release --bin jitk-ladybug similarity:: -- --nocapture
+        run: |
+          cargo test --release --bin jitk-ladybug similarity:: -- --nocapture
       - name: Verify executable
         run: |
           file target/release/jitk-ladybug
@@ -87,10 +88,13 @@ jobs:
           done
           mkdir -p "$RUNNER_TEMP/package"
           cp target/release/jitk-ladybug "$RUNNER_TEMP/package/"
-          tar -czf "$RUNNER_TEMP/jitk-0.7.0-rc.1-arm64.tar.gz" -C "$RUNNER_TEMP/package" jitk-ladybug
-          shasum -a 256 "$RUNNER_TEMP/jitk-0.7.0-rc.1-arm64.tar.gz"
+          version=$(target/release/jitk-ladybug --version | awk '{print $NF}')
+          test -n "$version"
+          archive="$RUNNER_TEMP/jitk-$version-arm64.tar.gz"
+          tar -czf "$archive" -C "$RUNNER_TEMP/package" jitk-ladybug
+          shasum -a 256 "$archive"
           mkdir -p "$RUNNER_TEMP/installed"
-          tar -xzf "$RUNNER_TEMP/jitk-0.7.0-rc.1-arm64.tar.gz" -C "$RUNNER_TEMP/installed"
+          tar -xzf "$archive" -C "$RUNNER_TEMP/installed"
           python3 check-scan-and-answer.py "$RUNNER_TEMP/installed/jitk-ladybug" ../../../core/lifecycle.md
       - name: Package verified macOS installer payload
         run: |

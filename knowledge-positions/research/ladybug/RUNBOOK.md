@@ -344,3 +344,13 @@ Before approving an installer/dependency/routing release, execute the existing r
 - A full `status` or `maintain` can take minutes on a large database. Use `status` with `mode:"summary"` for a quick check.
 - `native_buffer_pool_exhausted` is a memory limit, not corruption.
 - Since 0.6.34rc4 `maintain` and the full `status` list at most 500 findings and repairs; `finding_counts`, `issue_total`, `repair_total` and `verification.remaining_total` cover all of them.
+
+
+## RC2.1 — payload tracing
+
+The owner diagnostics subscriber starts disabled. Enable focused TRACE explicitly only when needed; the independent work-event spans remain enabled by default. `admit_one` traces the existing position batch immediately before insertion; MCP dispatch traces the existing response object. Use `logging_clear_ladybug` before an isolated admission and `logging_read_ladybug` afterward; `logging_disable_ladybug` disables diagnostics. The owner-local buffer retains 500 events and may contain source content; restrict access accordingly. Debug formatting of the position batch must be checked against direct storage inspection for completeness. No retrieval or storage schema changes. Build and runtime verification remain required.
+
+
+## Use the logging commands correctly
+
+Call the existing Q JITK MCP tools, not shell commands. Check `logging_status_ladybug({})`; enable with `logging_enable_ladybug({})`. For focused payload tracing, call `logging_deep_analysis_ladybug({"filter":"warn,jitk_ladybug::mcp=trace,jitk_ladybug::admit=trace"})`. Clear the owner-local buffer with `logging_clear_ladybug({})` immediately before an isolated operation (only when existing diagnostic evidence is no longer needed). Execute the actual admission or retrieval, then immediately call `logging_read_ladybug({})`. Inspect `fields.kp_payload` on write events and `fields.payload` on response events. The buffer retains only 500 events; unrestricted TRACE includes library traffic and may evict relevant events. Disable with `logging_disable_ladybug({})` when finished. Treat payloads as potentially sensitive source content; do not publish them. A response payload is not proof of the persisted KP; verify against native storage. Runtime filter changes are owner-local and do not survive restart. Check the actual installed runtime's logging status rather than assuming its startup default. Verify payload availability against the actual operation and installed version.

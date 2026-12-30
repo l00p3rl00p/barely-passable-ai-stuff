@@ -316,17 +316,14 @@ pub fn attach_evidence(db: &Db, results: &mut [J]) -> Result<usize, Fault> {
                 hit["currency"]=json!("exact");hit["verification"]=json!("original");
                 hit["locator"]=source["locator"]["url"].clone();
                 if let Some(t)=source["text"].as_str(){
-                    // Python's contextual evidence cap; larger originals remain resolvable by ID.
-                    if t.len()<=1400{
-                        let mut evidence=json!({"text":t,"native_span":source["span"]});
-                        if let Some(integrity)=source["integrity"].as_object(){
-                            for (k,v) in integrity{evidence[k]=v.clone();}
-                        }
-                        if let Some(span)=source["span"]["span"].as_array(){
-                            if source["integrity"]["span_sha256"].as_str()==Some(sha(t.as_bytes()).as_str()){evidence["byte_span"]=json!(span);}
-                        }
-                        hit["evidence"]=evidence;
-                    }else{hit["evidence_status"]=json!("verified_excerpt_exceeds_context_limit; resolve ID for full evidence");}
+                    let mut evidence=json!({"text":t,"native_span":source["span"]});
+                    if let Some(integrity)=source["integrity"].as_object(){
+                        for (k,v) in integrity{evidence[k]=v.clone();}
+                    }
+                    if let Some(span)=source["span"]["span"].as_array(){
+                        if source["integrity"]["span_sha256"].as_str()==Some(sha(t.as_bytes()).as_str()){evidence["byte_span"]=json!(span);}
+                    }
+                    hit["evidence"]=evidence;
                 }
                 // A discovery that now sits on a wider passage says so, with the text it was accepted for.
                 if let Some(at)=accepted_elsewhere(db,&id)?{hit["accepted_for"]=at;}

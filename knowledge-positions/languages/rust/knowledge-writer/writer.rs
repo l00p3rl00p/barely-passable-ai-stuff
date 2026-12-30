@@ -16,6 +16,28 @@
 //! supplied values at touch 0). Not here on purpose: computing vectors, evolution hashes, grouping,
 //! link resolution, pruning. They are derivable from what is stored and belong to touch-1 enrichment
 //! or maintenance.
+//!
+//! Architecture decision (2026-12-29): succinct, whole Knowledge Positions.
+//! Access, Parse and Emit produce the inputs to Write; OKF is a transient translation, not an
+//! additional persisted representation. Persist only knowledge and the evidence needed to use it:
+//! source authority/key/identity, version and available timestamps, the complete KP dimensions
+//! (location, relationships, lexical proximity, vectors with their spaces, and resonance inputs),
+//! and any information necessary to resolve the original or parsed content at its designated location.
+//! Ingestion and reference differ only in that retrieval location. Diagnostic metadata, full parser
+//! responses, intermediate payloads, warnings, and operational timing belong to optional diagnostic
+//! trace events, not OKF or knowledge storage. Use the existing tracing library's default on/off,
+//! filtering, formatting and destination configuration; do not invent per-component trace switches.
+//! Algorithmic traversal and resonance are not diagnostic tracing: their durable relationship,
+//! revision, time and learned-use evidence must be available with tracing disabled.
+//!
+//! Migration guard: the current Ladybug runtime still consumes JNative/sourceText and JNativeChunk
+//! in resonance (text fallback), resolve (non-byte units), link planning, deterministic enrichment,
+//! admission and maintenance. The current storage format is NOT yet this decision's implementation.
+//! Project the necessary evidence into KPs or the designated retrievable source before removing
+//! observations. Prove equivalent retrieval, graph traversal, resolution, resonance (including
+//! recorded use dates), and maintenance with tracing off; trace-on must not change knowledge output.
+//! The JSON write experiment (run 52622734319) exposed a 7,850-byte parser response and a duplicate
+//! 256-dimensional vector for a 49-byte source. Do not preserve copies just because a parser emits them.
 #![cfg_attr(not(feature = "reader"), allow(unused_imports, dead_code))]
 pub mod source_key;
 
@@ -188,14 +210,13 @@ struct Positions {
     lexical: LargeStringBuilder,
 }
 impl Positions {
-    fn new(identity: Identity, len: usize) -> Self {
+    fn new(identity: Identity, len: usize, lexical: Option<&str>) -> Self {
         let mut p = Positions { identity, ids: vec![], parents: vec![], ordinals: vec![], starts: vec![], ends: vec![], names: vec![],
             kinds: StringBuilder::new(), units: StringBuilder::new(), lexical: LargeStringBuilder::new() };
-        p.push("source", "source", None, 0, Some((0, len)), None, None);
+        p.push("source", "source", None, 0, Some((0, len)), None, lexical);
         p
     }
-    /// `lexical` is only for text the source bytes do not contain at `span`; anything else unknown
-    /// stays null.
+    /// `lexical` records supplied native text for the position; unknown text stays null.
     #[allow(clippy::too_many_arguments)]
     fn push(&mut self, kind: &str, unit: &str, parent: Option<usize>, ordinal: i64, span: Option<(usize, usize)>, name: Option<&str>, lexical: Option<&str>) -> usize {
         self.ids.push(self.identity.id(kind, unit));
@@ -422,7 +443,7 @@ fn is_unsupported_format(e: &str) -> bool { e.contains("unsupported source forma
 fn observe(cfg: &Config, original: &Original, raw: &[u8], version: String) -> Result<Source> {
     let identity = Identity::new(&cfg.authority, &original.key, &version);
     let source_id = canonical(&identity.id("native", "source"));
-    let mut positions = Positions::new(identity, raw.len());
+    let mut positions = Positions::new(identity, raw.len(), None);
     let (mut ordinals, mut kinds, mut encodings) = (vec![], StringBuilder::new(), StringBuilder::new());
     let mut payloads = LargeBinaryBuilder::new();
     let mut record = |ordinal: i64, kind: &str, encoding: &str, payload: Option<&[u8]>| {
@@ -816,15 +837,15 @@ mod tests {
 
 /// Bump when `from_extracted` makes other KPs from the same parser output: part of the recorded parser
 /// identity (universal-extractor, `parse`), so that sources already held are written again once.
-pub const EXTRACTED: &str = "2";
+pub const EXTRACTED: &str = "3";
 
 /// Construct from an already extracted native document, without invoking another parser.
 /// Native groups and structure become positions; the entire native result remains an observation.
-pub fn from_extracted(authority:&str,key:&str,raw:&[u8],parser:&str,native:&Value)->Result<Source>{
+pub fn from_extracted(authority:&str,key:&str,raw:&[u8],parser:&str,native:&Value,source_lexical:&str,retain_observations:bool)->Result<Source>{
     let version=format!("sha256:{}",hex::encode(Sha256::digest(raw)));
     let identity=Identity::new(authority,key,&version);
     let source_id=canonical(&identity.id("native","source"));
-    let mut positions=Positions::new(identity,raw.len());
+    let mut positions=Positions::new(identity,raw.len(),Some(source_lexical));
     // A position is recorded only when the original proves it: the parser's own span holds the text, or
     // the text occurs there exactly once. Parsers also report offsets into text they rewrote.
     let original=std::str::from_utf8(raw).unwrap_or("");
@@ -874,10 +895,48 @@ pub fn from_extracted(authority:&str,key:&str,raw:&[u8],parser:&str,native:&Valu
             if node["annotations"].as_array().into_iter().flatten().any(|a|a["kind"]["url"].is_string()){linked.push(at[i])}
         }
     }
-    let payload=serde_json::to_vec(native)?;
-    // As in `ingest`: the original is kept beside the parser's output when it is text.
-    let kept=if std::str::from_utf8(raw).is_ok(){2}else{1};
-    let mut bytes=LargeBinaryBuilder::new(); bytes.append_value(&payload); bytes.append_value(raw);
-    let observation=RecordBatch::try_new(OBSERVATION_SCHEMA.clone(),vec![Arc::new(StringArray::from_iter_values([&source_id,&source_id])),Arc::new(Int64Array::from(vec![0,-1])),Arc::new(StringArray::from(vec![parser,"source"])),Arc::new(StringArray::from(vec![encoding::JSON,encoding::SOURCE_TEXT])),Arc::new(bytes.finish())])?.slice(0,kept);
+    // The selected JSON experiment deliberately constructs neither old hex payload.
+    // Keep the existing storage path unchanged until its read consumers migrate.
+    let observation=if retain_observations {
+        let payload=serde_json::to_vec(native)?;
+        let kept=if std::str::from_utf8(raw).is_ok(){2}else{1};
+        let mut bytes=LargeBinaryBuilder::new(); bytes.append_value(&payload); bytes.append_value(raw);
+        RecordBatch::try_new(OBSERVATION_SCHEMA.clone(),vec![Arc::new(StringArray::from_iter_values([&source_id,&source_id])),Arc::new(Int64Array::from(vec![0,-1])),Arc::new(StringArray::from(vec![parser,"source"])),Arc::new(StringArray::from(vec![encoding::JSON,encoding::SOURCE_TEXT])),Arc::new(bytes.finish())])?.slice(0,kept)
+    } else { RecordBatch::new_empty(OBSERVATION_SCHEMA.clone()) };
     Ok(Source{authority:authority.into(),key:key.into(),source_id:source_id.clone(),version,parser:parser.into(),extractor:parser.into(),completion:Completeness::Complete,diagnostic:None,observed_unix_ns:SystemTime::now().duration_since(UNIX_EPOCH)?.as_nanos() as i64,observation,position:positions.finish(&source_id)?,vectors,vector_space:None,linked})
+}
+
+impl Source {
+    /// Lossless JSON representation of the destination-neutral write input.
+    pub fn write_json(&self, path: &std::path::Path, selected: &Value, diagnostics: &Value) -> Result<()> {
+        use arrow_array::{Array, LargeBinaryArray, LargeStringArray, Int64Array, StringArray};
+        fn rows(batch: &RecordBatch) -> Result<Vec<Value>> {
+            (0..batch.num_rows()).map(|i| {
+                let mut row = serde_json::Map::new();
+                for (field, col) in batch.schema().fields().iter().zip(batch.columns()) {
+                    let a = col.as_any();
+                    let v = if col.is_null(i) { Value::Null }
+                    else if let Some(x) = a.downcast_ref::<StringArray>() { serde_json::json!(x.value(i)) }
+                    else if let Some(x) = a.downcast_ref::<LargeStringArray>() { serde_json::json!(x.value(i)) }
+                    else if let Some(x) = a.downcast_ref::<Int64Array>() { serde_json::json!(x.value(i)) }
+                    else if let Some(x) = a.downcast_ref::<LargeBinaryArray>() {
+                        serde_json::json!({"hex": hex::encode(x.value(i))})
+                    } else { anyhow::bail!("unsupported column {}", field.name()) };
+                    row.insert(field.name().clone(), v);
+                }
+                Ok(Value::Object(row))
+            }).collect()
+        }
+        let value = serde_json::json!({
+            "authority": self.authority, "key": self.key, "source_id": self.source_id,
+            "version": self.version, "parser": self.parser, "extractor": self.extractor,
+            "completion": self.completion.as_str(), "diagnostic": self.diagnostic,
+            "observed_unix_ns": self.observed_unix_ns,
+            "observation_count": self.observation.num_rows(), "position": rows(&self.position)?,
+            "selected_input": selected, "diagnostic_remainder": diagnostics,
+            "vectors": self.vectors, "vector_space": self.vector_space, "linked": self.linked
+        });
+        serde_json::to_writer_pretty(std::fs::File::create(path)?, &value)?;
+        Ok(())
+    }
 }
