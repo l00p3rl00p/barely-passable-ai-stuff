@@ -1,0 +1,447 @@
+{
+  "audit_date": "2026-12-30",
+  "active_development": "release-3-any-storage",
+  "release_infrastructure": [
+    "main",
+    "release"
+  ],
+  "remote_branch_count": 54,
+  "archive_count": 35,
+  "remote_archival_tags_verified": 0,
+  "desktop_sync_applied": false,
+  "retirement_authorized_now": false,
+  "archive": [
+    {
+      "name": "archive/kp-writer-before-lifecycle-split",
+      "sha": "2b343946da5df81934fda45010ebd4f6cf670eb9",
+      "tag": "closed/contained/archive/kp-writer-before-lifecycle-split",
+      "why": "Exact tip contained in RC3 history",
+      "remote_tag_status": "pending publication (Git write authentication unavailable)",
+      "desktop_sync": "exclude",
+      "retirement": "eligible after RC3 accepted release; verify unchanged remote tip and archival tag before deletion",
+      "delete_now": false
+    },
+    {
+      "name": "archive/ladybug-2026-12-16",
+      "sha": "d053c91e7a742b503f9a5c0f5999210b20856bcf",
+      "tag": "closed/previously-reconciled/archive/ladybug-2026-12-16",
+      "why": "Verified exact administrative closure SHA",
+      "remote_tag_status": "pending publication (Git write authentication unavailable)",
+      "desktop_sync": "exclude",
+      "retirement": "eligible after RC3 accepted release; verify unchanged remote tip and archival tag before deletion",
+      "delete_now": false
+    },
+    {
+      "name": "claude/writer-efficiency-advice",
+      "sha": "9655c9356e51aba6842296bca227713304e99db5",
+      "tag": "closed/contained/claude/writer-efficiency-advice",
+      "why": "Exact tip contained in RC3 history",
+      "remote_tag_status": "pending publication (Git write authentication unavailable)",
+      "desktop_sync": "exclude",
+      "retirement": "eligible after RC3 accepted release; verify unchanged remote tip and archival tag before deletion",
+      "delete_now": false
+    },
+    {
+      "name": "codex/reconcile-rust-kp-writer",
+      "sha": "55742b66b8e1b0661314c1b51fbff0e6011faa29",
+      "tag": "closed/consolidated/codex/reconcile-rust-kp-writer",
+      "why": "PR 30 closed and preserved in RC3",
+      "remote_tag_status": "pending publication (Git write authentication unavailable)",
+      "desktop_sync": "exclude",
+      "retirement": "eligible after RC3 accepted release; verify unchanged remote tip and archival tag before deletion",
+      "delete_now": false
+    },
+    {
+      "name": "codex/remove-ladybug-access",
+      "sha": "e42711e5614dc597a1f843c06bd4295efbba1a35",
+      "tag": "closed/previously-reconciled/codex/remove-ladybug-access",
+      "why": "Verified exact administrative closure SHA",
+      "remote_tag_status": "pending publication (Git write authentication unavailable)",
+      "desktop_sync": "exclude",
+      "retirement": "eligible after RC3 accepted release; verify unchanged remote tip and archival tag before deletion",
+      "delete_now": false
+    },
+    {
+      "name": "docs/scanner-emitter-conformance-checklist",
+      "sha": "8b5936722a0f2525c890755227a66f28bfe73392",
+      "tag": "closed/previously-reconciled/docs/scanner-emitter-conformance-checklist",
+      "why": "Verified exact administrative closure SHA",
+      "remote_tag_status": "pending publication (Git write authentication unavailable)",
+      "desktop_sync": "exclude",
+      "retirement": "eligible after RC3 accepted release; verify unchanged remote tip and archival tag before deletion",
+      "delete_now": false
+    },
+    {
+      "name": "docs/sdf-otel-okf-work-evidence",
+      "sha": "5e264d0d2af124e96b4d032b91ee944168067c68",
+      "tag": "closed/previously-reconciled/docs/sdf-otel-okf-work-evidence",
+      "why": "Verified exact administrative closure SHA",
+      "remote_tag_status": "pending publication (Git write authentication unavailable)",
+      "desktop_sync": "exclude",
+      "retirement": "eligible after RC3 accepted release; verify unchanged remote tip and archival tag before deletion",
+      "delete_now": false
+    },
+    {
+      "name": "fix/beasts-document-parsers",
+      "sha": "e9d116dffe04d0db658e17265ed743a6ee18450d",
+      "tag": "closed/previously-reconciled/fix/beasts-document-parsers",
+      "why": "Verified exact administrative closure SHA",
+      "remote_tag_status": "pending publication (Git write authentication unavailable)",
+      "desktop_sync": "exclude",
+      "retirement": "eligible after RC3 accepted release; verify unchanged remote tip and archival tag before deletion",
+      "delete_now": false
+    },
+    {
+      "name": "fix/dropbox-ingest-mode",
+      "sha": "55d85ebd7b5bbfae5baf77bd3cf3c51f51628f1e",
+      "tag": "closed/previously-reconciled/fix/dropbox-ingest-mode",
+      "why": "Verified exact administrative closure SHA",
+      "remote_tag_status": "pending publication (Git write authentication unavailable)",
+      "desktop_sync": "exclude",
+      "retirement": "eligible after RC3 accepted release; verify unchanged remote tip and archival tag before deletion",
+      "delete_now": false
+    },
+    {
+      "name": "fix/jitk-public-source-policy",
+      "sha": "94d4a79a2836cf096e2ffd56fa595f31c39dc094",
+      "tag": "closed/previously-reconciled/fix/jitk-public-source-policy",
+      "why": "Verified exact administrative closure SHA",
+      "remote_tag_status": "pending publication (Git write authentication unavailable)",
+      "desktop_sync": "exclude",
+      "retirement": "eligible after RC3 accepted release; verify unchanged remote tip and archival tag before deletion",
+      "delete_now": false
+    },
+    {
+      "name": "fix/paper-one-ripgrep-lexical",
+      "sha": "b4d3a8a74d86c73aa2bb8eebcb2877c4e3602e13",
+      "tag": "closed/previously-reconciled/fix/paper-one-ripgrep-lexical",
+      "why": "Verified exact administrative closure SHA",
+      "remote_tag_status": "pending publication (Git write authentication unavailable)",
+      "desktop_sync": "exclude",
+      "retirement": "eligible after RC3 accepted release; verify unchanged remote tip and archival tag before deletion",
+      "delete_now": false
+    },
+    {
+      "name": "fix/semble-reuse-prepared-index",
+      "sha": "79e51af4a4d4e4a4630598b6a414ea37afe2dfcc",
+      "tag": "closed/previously-reconciled/fix/semble-reuse-prepared-index",
+      "why": "Verified exact administrative closure SHA",
+      "remote_tag_status": "pending publication (Git write authentication unavailable)",
+      "desktop_sync": "exclude",
+      "retirement": "eligible after RC3 accepted release; verify unchanged remote tip and archival tag before deletion",
+      "delete_now": false
+    },
+    {
+      "name": "ladybug-0.6.31-candidate",
+      "sha": "6ecf964f0fff23be54646a34bcb7eb00d2dc44bf",
+      "tag": "closed/previously-reconciled/ladybug-0.6.31-candidate",
+      "why": "Verified exact administrative closure SHA",
+      "remote_tag_status": "pending publication (Git write authentication unavailable)",
+      "desktop_sync": "exclude",
+      "retirement": "eligible after RC3 accepted release; verify unchanged remote tip and archival tag before deletion",
+      "delete_now": false
+    },
+    {
+      "name": "ladybug-sdf-1.2.0-conformance",
+      "sha": "d1b08676c30895a314412c3f7b8f8e355f175ae6",
+      "tag": "closed/previously-reconciled/ladybug-sdf-1.2.0-conformance",
+      "why": "Verified exact administrative closure SHA",
+      "remote_tag_status": "pending publication (Git write authentication unavailable)",
+      "desktop_sync": "exclude",
+      "retirement": "eligible after RC3 accepted release; verify unchanged remote tip and archival tag before deletion",
+      "delete_now": false
+    },
+    {
+      "name": "ladybug-touch1-discovery",
+      "sha": "d9cb64fc658c159bae8fb29953833dfab8a75375",
+      "tag": "closed/previously-reconciled/ladybug-touch1-discovery",
+      "why": "Verified exact administrative closure SHA",
+      "remote_tag_status": "pending publication (Git write authentication unavailable)",
+      "desktop_sync": "exclude",
+      "retirement": "eligible after RC3 accepted release; verify unchanged remote tip and archival tag before deletion",
+      "delete_now": false
+    },
+    {
+      "name": "maintenance/retire-30-reference-tests",
+      "sha": "96748a274a5defded139971fdfd33260123b01d2",
+      "tag": "closed/previously-reconciled/maintenance/retire-30-reference-tests",
+      "why": "Verified exact administrative closure SHA",
+      "remote_tag_status": "pending publication (Git write authentication unavailable)",
+      "desktop_sync": "exclude",
+      "retirement": "eligible after RC3 accepted release; verify unchanged remote tip and archival tag before deletion",
+      "delete_now": false
+    },
+    {
+      "name": "native-concurrency",
+      "sha": "676529b176af5f8dca00b932ba97fb42b0c6b9a0",
+      "tag": "closed/previously-reconciled/native-concurrency",
+      "why": "Verified exact administrative closure SHA",
+      "remote_tag_status": "pending publication (Git write authentication unavailable)",
+      "desktop_sync": "exclude",
+      "retirement": "eligible after RC3 accepted release; verify unchanged remote tip and archival tag before deletion",
+      "delete_now": false
+    },
+    {
+      "name": "paper-2-native-temporal-candidate",
+      "sha": "8ae5e646e1489dd4297dae0d4651d01370031198",
+      "tag": "closed/previously-reconciled/paper-2-native-temporal-candidate",
+      "why": "Verified exact administrative closure SHA",
+      "remote_tag_status": "pending publication (Git write authentication unavailable)",
+      "desktop_sync": "exclude",
+      "retirement": "eligible after RC3 accepted release; verify unchanged remote tip and archival tag before deletion",
+      "delete_now": false
+    },
+    {
+      "name": "paper-2-research-prototype",
+      "sha": "3b556361a9172cff2ec9d4147db2eec9b74466c3",
+      "tag": "closed/previously-reconciled/paper-2-research-prototype",
+      "why": "Verified exact administrative closure SHA",
+      "remote_tag_status": "pending publication (Git write authentication unavailable)",
+      "desktop_sync": "exclude",
+      "retirement": "eligible after RC3 accepted release; verify unchanged remote tip and archival tag before deletion",
+      "delete_now": false
+    },
+    {
+      "name": "pi01/public-https-acquisition",
+      "sha": "a60ecfe065f54c38463d82995c84d2988dbe3304",
+      "tag": "closed/previously-reconciled/pi01/public-https-acquisition",
+      "why": "Verified exact administrative closure SHA",
+      "remote_tag_status": "pending publication (Git write authentication unavailable)",
+      "desktop_sync": "exclude",
+      "retirement": "eligible after RC3 accepted release; verify unchanged remote tip and archival tag before deletion",
+      "delete_now": false
+    },
+    {
+      "name": "pi01/public-https-hardening",
+      "sha": "33dba5b611a7d7059c2d30c5a76a5841a6cc4a02",
+      "tag": "closed/previously-reconciled/pi01/public-https-hardening",
+      "why": "Verified exact administrative closure SHA",
+      "remote_tag_status": "pending publication (Git write authentication unavailable)",
+      "desktop_sync": "exclude",
+      "retirement": "eligible after RC3 accepted release; verify unchanged remote tip and archival tag before deletion",
+      "delete_now": false
+    },
+    {
+      "name": "pi01/source-access-diagnostics",
+      "sha": "6bf6aa2b071608a6afa1fcd09e8ae273cefddfe4",
+      "tag": "closed/previously-reconciled/pi01/source-access-diagnostics",
+      "why": "Verified exact administrative closure SHA",
+      "remote_tag_status": "pending publication (Git write authentication unavailable)",
+      "desktop_sync": "exclude",
+      "retirement": "eligible after RC3 accepted release; verify unchanged remote tip and archival tag before deletion",
+      "delete_now": false
+    },
+    {
+      "name": "pi01/workspace-route-profile",
+      "sha": "71f1f277599359d0baf170b91dffd3113b36b17d",
+      "tag": "closed/previously-reconciled/pi01/workspace-route-profile",
+      "why": "Verified exact administrative closure SHA",
+      "remote_tag_status": "pending publication (Git write authentication unavailable)",
+      "desktop_sync": "exclude",
+      "retirement": "eligible after RC3 accepted release; verify unchanged remote tip and archival tag before deletion",
+      "delete_now": false
+    },
+    {
+      "name": "release-1",
+      "sha": "9a921386891794d1809c749713edac98f61d6fec",
+      "tag": "closed/previously-reconciled/release-1",
+      "why": "Verified exact administrative closure SHA",
+      "remote_tag_status": "pending publication (Git write authentication unavailable)",
+      "desktop_sync": "exclude",
+      "retirement": "eligible after RC3 accepted release; verify unchanged remote tip and archival tag before deletion",
+      "delete_now": false
+    },
+    {
+      "name": "research/agentfixes-ast-selective-memory",
+      "sha": "bd70462167e06dcc8220165e7000f5be1d11858d",
+      "tag": "closed/previously-reconciled/research/agentfixes-ast-selective-memory",
+      "why": "Verified exact administrative closure SHA",
+      "remote_tag_status": "pending publication (Git write authentication unavailable)",
+      "desktop_sync": "exclude",
+      "retirement": "eligible after RC3 accepted release; verify unchanged remote tip and archival tag before deletion",
+      "delete_now": false
+    },
+    {
+      "name": "research/arrow-access-monte-carlo",
+      "sha": "b86de5bf6224217060c00986a78faa684434c0f7",
+      "tag": "closed/previously-reconciled/research/arrow-access-monte-carlo",
+      "why": "Verified exact administrative closure SHA",
+      "remote_tag_status": "pending publication (Git write authentication unavailable)",
+      "desktop_sync": "exclude",
+      "retirement": "eligible after RC3 accepted release; verify unchanged remote tip and archival tag before deletion",
+      "delete_now": false
+    },
+    {
+      "name": "research/ladybug-0621-control",
+      "sha": "c371c771133e9aa3af76d41baac7c8ed178c954c",
+      "tag": "closed/previously-reconciled/research/ladybug-0621-control",
+      "why": "Verified exact administrative closure SHA",
+      "remote_tag_status": "pending publication (Git write authentication unavailable)",
+      "desktop_sync": "exclude",
+      "retirement": "eligible after RC3 accepted release; verify unchanged remote tip and archival tag before deletion",
+      "delete_now": false
+    },
+    {
+      "name": "retire-scratchpad-extractor",
+      "sha": "3428c527a8549e97a53c214a949dbc8a7172dc28",
+      "tag": "closed/previously-reconciled/retire-scratchpad-extractor",
+      "why": "Verified exact administrative closure SHA",
+      "remote_tag_status": "pending publication (Git write authentication unavailable)",
+      "desktop_sync": "exclude",
+      "retirement": "eligible after RC3 accepted release; verify unchanged remote tip and archival tag before deletion",
+      "delete_now": false
+    },
+    {
+      "name": "rust-source-access-checker",
+      "sha": "296081a4d4571901eae011c786b058f81fed6723",
+      "tag": "closed/previously-reconciled/rust-source-access-checker",
+      "why": "Verified exact administrative closure SHA",
+      "remote_tag_status": "pending publication (Git write authentication unavailable)",
+      "desktop_sync": "exclude",
+      "retirement": "eligible after RC3 accepted release; verify unchanged remote tip and archival tag before deletion",
+      "delete_now": false
+    },
+    {
+      "name": "spec/unified-knowledge-context-sdk-20261120",
+      "sha": "bbf95eee7adf0138a3d2715dcabf0bc69ec7e68a",
+      "tag": "closed/previously-reconciled/spec/unified-knowledge-context-sdk-20261120",
+      "why": "Verified exact administrative closure SHA",
+      "remote_tag_status": "pending publication (Git write authentication unavailable)",
+      "desktop_sync": "exclude",
+      "retirement": "eligible after RC3 accepted release; verify unchanged remote tip and archival tag before deletion",
+      "delete_now": false
+    },
+    {
+      "name": "wip-r3-ci",
+      "sha": "ba30eaea93f26ad4bee47d85fbeedbf2794fa947",
+      "tag": "closed/completed-trial/wip-r3-ci",
+      "why": "RC3 review: finished branches/trials preserved; no runtime acceptance claimed",
+      "remote_tag_status": "pending publication (Git write authentication unavailable)",
+      "desktop_sync": "exclude",
+      "retirement": "eligible after RC3 accepted release; verify unchanged remote tip and archival tag before deletion",
+      "delete_now": false
+    },
+    {
+      "name": "wip-r3-lbmcp",
+      "sha": "be9578b1298734c62e68f923159ceed7db95be40",
+      "tag": "closed/completed-trial/wip-r3-lbmcp",
+      "why": "RC3 review: finished branches/trials preserved; no runtime acceptance claimed",
+      "remote_tag_status": "pending publication (Git write authentication unavailable)",
+      "desktop_sync": "exclude",
+      "retirement": "eligible after RC3 accepted release; verify unchanged remote tip and archival tag before deletion",
+      "delete_now": false
+    },
+    {
+      "name": "wip-r3-lbstore",
+      "sha": "4e6899b869226e325b7a5619609985105a0e7053",
+      "tag": "closed/contained/wip-r3-lbstore",
+      "why": "Exact tip contained in RC3 history",
+      "remote_tag_status": "pending publication (Git write authentication unavailable)",
+      "desktop_sync": "exclude",
+      "retirement": "eligible after RC3 accepted release; verify unchanged remote tip and archival tag before deletion",
+      "delete_now": false
+    },
+    {
+      "name": "wip-r3-methods",
+      "sha": "baaf6f2059e9258afb6eb6a3ea39d027bd626afd",
+      "tag": "closed/completed-trial/wip-r3-methods",
+      "why": "RC3 review: finished branches/trials preserved; no runtime acceptance claimed",
+      "remote_tag_status": "pending publication (Git write authentication unavailable)",
+      "desktop_sync": "exclude",
+      "retirement": "eligible after RC3 accepted release; verify unchanged remote tip and archival tag before deletion",
+      "delete_now": false
+    },
+    {
+      "name": "wip-r3-mvp",
+      "sha": "ab250bc68bb756751b07c12f9350613d2f61cf18",
+      "tag": "closed/completed-trial/wip-r3-mvp",
+      "why": "RC3 review: finished branches/trials preserved; no runtime acceptance claimed",
+      "remote_tag_status": "pending publication (Git write authentication unavailable)",
+      "desktop_sync": "exclude",
+      "retirement": "eligible after RC3 accepted release; verify unchanged remote tip and archival tag before deletion",
+      "delete_now": false
+    }
+  ],
+  "unresolved": [
+    {
+      "branch": "ci-linux-unproven",
+      "tip": "5158daf29d50da5faf05901bd4572fba1b4cb12a",
+      "disposition": "preserve; check only distinct unresolved contribution in subsequent pass"
+    },
+    {
+      "branch": "claude/gracious-einstein-qqkz32",
+      "tip": "dab74088aad9461fe93c8936eaeca53c60516f44",
+      "disposition": "preserve; check only distinct unresolved contribution in subsequent pass"
+    },
+    {
+      "branch": "codex/deployed-ee2-gateway-write",
+      "tip": "18a113713b0acaf552ae568169c5742a1337f8d6",
+      "disposition": "preserve; check only distinct unresolved contribution in subsequent pass"
+    },
+    {
+      "branch": "codex/experiment-custody-pairs",
+      "tip": "4711f5feb93127cdd1fc45b020cbeed8301864f9",
+      "disposition": "preserve; check only distinct unresolved contribution in subsequent pass"
+    },
+    {
+      "branch": "docs/gentle-intelligence-v3-red-team",
+      "tip": "74bf37303ef6e45076e6523f457f7253643d1c86",
+      "disposition": "preserve; check only distinct unresolved contribution in subsequent pass"
+    },
+    {
+      "branch": "experiment/flat-ladybug-storage-20261220",
+      "tip": "df8e59cc439f509920fb75469050b4604851e2ef",
+      "disposition": "preserve; check only distinct unresolved contribution in subsequent pass"
+    },
+    {
+      "branch": "experiment/okf-docling-real-parse",
+      "tip": "665874c922faf73e054fa73b16cc53291d6af848",
+      "disposition": "preserve; check only distinct unresolved contribution in subsequent pass"
+    },
+    {
+      "branch": "fix/reference-custody",
+      "tip": "2ddba88dee117d2f0247913aa2071a5950885e45",
+      "disposition": "preserve; check only distinct unresolved contribution in subsequent pass"
+    },
+    {
+      "branch": "fix/rust-kp-read-mcp",
+      "tip": "f16c7f9b762a3ffadc3100dbccf485e493d2068b",
+      "disposition": "preserve; check only distinct unresolved contribution in subsequent pass"
+    },
+    {
+      "branch": "ladybug-mcp",
+      "tip": "2f4d96bd9fe54d9d4e25c8c2dbbfc73cc774115d",
+      "disposition": "preserve; check only distinct unresolved contribution in subsequent pass"
+    },
+    {
+      "branch": "probe-ladybug-mcp",
+      "tip": "5f90344a1b0d3ab74fed86031bbe4d06fd003741",
+      "disposition": "preserve; check only distinct unresolved contribution in subsequent pass"
+    },
+    {
+      "branch": "retrieval-zero",
+      "tip": "d0197c08c6522aa45e4c796a4450d11ec006b1ba",
+      "disposition": "preserve; check only distinct unresolved contribution in subsequent pass"
+    },
+    {
+      "branch": "retrieval-zero-2",
+      "tip": "7d24977c3924c4cc6b0c0ac15870165719227d6e",
+      "disposition": "preserve; check only distinct unresolved contribution in subsequent pass"
+    },
+    {
+      "branch": "vectors-steps",
+      "tip": "73522408d6eceac2629ded8eec5509908973badc",
+      "disposition": "preserve; check only distinct unresolved contribution in subsequent pass"
+    },
+    {
+      "branch": "wip-r3-touch1",
+      "tip": "b63303462c864a29d56e290d71a1a13cb943bc9a",
+      "disposition": "preserve; check only distinct unresolved contribution in subsequent pass"
+    },
+    {
+      "branch": "work-setup-skill",
+      "tip": "f0c602ce80049beb4bef1485748bf29eff25bb71",
+      "disposition": "preserve; check only distinct unresolved contribution in subsequent pass"
+    }
+  ]
+}
