@@ -106,3 +106,34 @@ git fetch origin rc2.1-tracing && JITK_INSTALL_MODE=local bash <(git show 7e6b46
 - [`7e6b46dbfb11`](https://github.com/l00p3rl00p/barely-passable-ai-stuff/commit/7e6b46dbfb1182a07383bc923788200e7e8bd4c8) — RC2.1: fix six red-team defects; preserve remaining material investigation debt
 
 The handoff itself is a subsequent documentation-only commit. No further implementation changes or release tag are authorized by this document.
+
+## Post-install acceptance — 2026-12-29 (Eastern)
+
+Owner confirmed installation of the pinned candidate. Live native identity reports `0.7.0-rc.2.1`, Rust, Ladybug 0.24.1 and no Python runtime dependency. Capabilities still describe SDF conformance as in progress. The read-only tests below used the existing disposable `rc21-parser-test` domain and did not change its admitted knowledge. Durations are end-to-end MCP call elapsed times, not isolated engine timings.
+
+| Acceptance check | Result | Evidence |
+|---|---|---|
+| Cursor identity | PASS | With deduplicate:true and otherwise default presentation, structural page 1 returned 50 (4.310 s); page 2 using its actual cursor returned 50 at offset 50 (1.946 s), zero overlapping identities, no scope mismatch. |
+| Diagnostics | PASS | Startup disabled/count 0 (0.798 s); enable (0.824 s); disposable fuzzy search (1.247 s); read returned 500 buffered events (0.870 s); clear count 0 (1.012 s); disable (0.823 s); final status disabled (0.441 s). Eleven events accumulated between clear and disable. |
+| Coverage | PASS — bounded similarity and ordinary pagination | Fuzzy query gridstack with threshold 0, candidate_limit:1, limit:1, candidate verification returned one hit, partial and explicit similarity-bound omission (1.324 s). Structural candidate-mode page of five, with more pages available, returned complete coverage and a cursor (0.856 s). Ranked snapshot-specific regression test not executed. |
+| Graph | PASS — direction and root selection | Source root outgoing yielded 10 nodes and 9 outgoing containment edges (0.976 s); incoming yielded root only, zero edges (0.968 s). Every returned outgoing node belonged to the selected source. Selecting an unrelated source prefix for the same root returned invalid_identity (elapsed unavailable because the result-display formatter failed after storing the receipt). Cross-source edge filtering was not independently exercised on this fixture. |
+| Work-event result identities | NOT VERIFIED AT RUNTIME | Both hybrid calls returned 242 KPs. Candidate source removes the 200-ID cap, but OTel emits to service stderr and no advertised MCP tool reads that stream. The retrieval receipt is not the OTel end span. Inspect the actual service end-span jitk.retrieved attribute and compare all 242 IDs before certifying this gate. |
+| Search guidance | PASS | Refreshed native read_capabilities (2.066 s) shows the canonical bold anti-assumption and optional deduplication paragraphs, current methods, per-algorithm default 50/max 200 and union >200 guidance. Native MCP accepts deduplicate. |
+
+### Final-candidate drag-start A/B
+
+Exact prior query, hybrid, same project, deduplication the only option changed.
+
+| Metric | Default | Deduplicate |
+|---|---:|---:|
+| KPs | 242 | 242 |
+| Ordered IDs and non-evidence result metadata | identical | identical |
+| Full text occurrences | 102 | 49 |
+| References | 0 | 53 |
+| Evidence bytes | 528,839 | 370,691 |
+| MCP receipt characters | 1,064,465 | 908,869 |
+| Elapsed | 12.089 s | 11.969 s |
+
+Reconstructed every referenced UTF-8 byte range from its retained KP and compared with the corresponding original response: 102/102 exact. Evidence bytes reduced 29.9%, receipt characters reduced 14.62%. Both responses explicitly partial, including missing vector enrichment, unavailable/changed contextual evidence, absent eligible learned-use input and candidate bounds; no claim of exhaustive domain coverage. One paired run does not establish a speedup. No additional knowledge writes made.
+
+**Disposition:** five targeted live checks pass to the extent exercised; the work-event end-span count remains unverified. Full fixture/compiled unit suites and ranked snapshot-specific and cross-source-edge cases were not executed because the remote MCP exposes application calls, not a build/test shell. Source inspection is not runtime evidence. Keep tag pending until owner disposition of remaining acceptance items. No new code changes.
