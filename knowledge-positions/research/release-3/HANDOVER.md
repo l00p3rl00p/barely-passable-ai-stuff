@@ -9,6 +9,10 @@ with the least custom code, shown working on Ladybug and OmniGraph with live sea
 **State: PARTIAL** (updated 2026-12-29, about 11:20 UTC). Writing, reading back, vectors and searches work on the
 Mac on throwaway stores. The newest entry in "Log" replaces older statements in the sections below.
 
+## Mandatory stop gate — 2026-12-30
+
+Before continuing RC3 development, complete the [RC2.1 → RC3 defect reconciliation, Section E](REVIEW-2026-12-29.md#e-rc21--rc3-defect-reconciliation--mandatory-stop-gate-owner-direction-2026-12-30). This supersedes older next-step ordering where it conflicts. Reuse working library calls, implementations and tests when they satisfy the RC3 architecture; transfer evidence and decisions even where the old implementation was retired. Keep all three intended hybrid compositions selectable for later comparative testing. Do not restore obsolete runtime machinery, write custom retrieval algorithms or claim closure without actual conformance evidence.
+
 ## Owner-directed Write cleanup (2026-12-29)
 
 - Owner directed deletion of the unused legacy reader and direct ADBC implementations from the shared Write crate. Both features and their dependencies are removed, not disabled. The RC2-based experiment workflow using the reader is retired; the historical experiment can be recovered from RC2. The active MCP Write and emitted-record construction remain.
