@@ -348,7 +348,7 @@ Before approving an installer/dependency/routing release, execute the existing r
 
 ## RC2.1 — payload tracing
 
-The owner diagnostics subscriber starts at TRACE with its enabled state set. `admit_one` traces the existing position batch immediately before insertion; MCP dispatch traces the existing response object. Use `logging_clear_ladybug` before an isolated admission and `logging_read_ladybug` afterward; `logging_disable_ladybug` disables diagnostics. The owner-local buffer retains 500 events and may contain source content; restrict access accordingly. Debug formatting of the position batch must be checked against direct storage inspection for completeness. No retrieval or storage schema changes. Build and runtime verification remain required.
+The owner diagnostics subscriber starts disabled. Enable focused TRACE explicitly only when needed; the independent work-event spans remain enabled by default. `admit_one` traces the existing position batch immediately before insertion; MCP dispatch traces the existing response object. Use `logging_clear_ladybug` before an isolated admission and `logging_read_ladybug` afterward; `logging_disable_ladybug` disables diagnostics. The owner-local buffer retains 500 events and may contain source content; restrict access accordingly. Debug formatting of the position batch must be checked against direct storage inspection for completeness. No retrieval or storage schema changes. Build and runtime verification remain required.
 
 
 ## Use the logging commands correctly

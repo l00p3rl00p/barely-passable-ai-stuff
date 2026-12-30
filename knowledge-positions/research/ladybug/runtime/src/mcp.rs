@@ -141,7 +141,7 @@ impl Server {
                 // Callable schema offers exactly the implemented methods (agrees with capabilities).
                 input["properties"]["method"]["enum"] = json!(METHODS);
                 input["properties"]["options"]["properties"]["methods"]["items"]["enum"] = json!(METHODS.iter().filter(|m| **m != "hybrid").collect::<Vec<_>>());
-                description = format!("Discover canonical KPs from admitted knowledge. Methods: {}. Hybrid collects selected methods in first-seen order (default {}). ranked searches verified original passages. Ranked and fused retrieval page with pagination.next_cursor passed back as options.cursor (same query, scope and options). Default 50, max 200 KPs. Results are leads with recorded identities; resolve an ID to verify its original.", METHODS.join(", "), crate::search::DEFAULT_HYBRID.join(", "));
+                description.push_str(&format!(" Live methods: {}. Default Combinatrix algorithms: {}.", METHODS.join(", "), crate::search::DEFAULT_HYBRID.join(", ")));
                 if workspace { description.push_str(" Workspace search also accepts scope.projects (selected domains) or scope.all:true (all managed domains). Returns native receipts per domain, with independent pagination and coverage."); }
             } else if !IMPLEMENTED.contains(&op) {
                 description = format!("[Unsupported in this Rust runtime release; capabilities_ladybug reports availability] {description}");
@@ -996,6 +996,17 @@ mod identity_tests {
     /// conformance/*.md requirement texts, not the shared runner's code, fixtures and reports
     /// under conformance/ subfolders (those change with every recorded run).
     #[test]
+    fn search_tool_keeps_canonical_guidance() {
+        let canonical = surface()["tools"]["search_ladybug"]["description"].as_str().unwrap();
+        for workspace in [false, true] {
+            let tools = Server::tools_for(workspace);
+            let search = tools.as_array().unwrap().iter().find(|t| t["name"] == "search_ladybug").unwrap();
+            let description = search["description"].as_str().unwrap();
+            assert!(description.starts_with(canonical));
+            assert!(description.contains("Default Combinatrix algorithms:"));
+        }
+    }
+    #[test]
     fn spec_revision_matches_repository() {
         let kp = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../..");
         let out = std::process::Command::new("git").arg("-C").arg(&kp)
@@ -1072,7 +1083,7 @@ pub mod work_events {
         span.record("jitk.tool_outcome", native);
         let d = &env["data"];
         let rows = ["results", "evidence", "nodes"].iter().filter_map(|k| d[*k].as_array()).flatten().chain([&d["record"], &d["source"]]);
-        let ids: Vec<&str> = rows.filter_map(|r| r["id"].as_str()).take(200).collect();
+        let ids: Vec<&str> = rows.filter_map(|r| r["id"].as_str()).collect();
         if !ids.is_empty() { span.record("jitk.retrieved", ids.join(",")); }
     }
 }
@@ -1100,11 +1111,11 @@ pub mod diagnostics {
     }
     pub fn init() {
         use tracing_subscriber::Layer;
-        let (filter, handle) = reload::Layer::new(tracing_subscriber::EnvFilter::new("trace"));
+        let (filter, handle) = reload::Layer::new(tracing_subscriber::EnvFilter::new("off"));
         let log = tracing_subscriber::fmt::layer().json().with_ansi(false).with_writer(|| Sink(Vec::new())).with_filter(filter);
         if tracing_subscriber::registry().with(log).with(super::work_events::layer()).try_init().is_ok() {
             let _ = FILTER.set(handle);
-            ENABLED.store(true, std::sync::atomic::Ordering::SeqCst);
+            ENABLED.store(false, std::sync::atomic::Ordering::SeqCst);
         }
     }
     pub const NAMES: &[&str] = &["logging_enable_ladybug","logging_disable_ladybug","logging_clear_ladybug","logging_read_ladybug","logging_status_ladybug","logging_deep_analysis_ladybug"];

@@ -257,6 +257,10 @@ pub fn ranked(db: &Db, query: &str, options: &J, collect: Option<(usize, usize)>
         while total > max_bytes { if let Some(r) = results.pop() { total -= size(&r); snapshot_bound = true } else { break } }
     }
     timings.insert("total_seconds", started.elapsed().as_secs_f64());
+    // A normal page may have more retained rows; this limit concerns matches omitted
+    // from the available result/snapshot altogether.
+    if snapshot_bound { limitations.push("ranked snapshot byte bound reached; some matching positions are not available in this snapshot".into()); }
+    if hits.len() > limit { limitations.push("ranked result bound reached; some matching positions are not available in this result".into()); }
     limitations.sort(); limitations.dedup();
     let matching_sources: BTreeSet<&str> = hits.iter().map(|h| h.1.path.as_str()).collect();
     Ok(json!({"results": results,
@@ -453,6 +457,8 @@ fn finish(s: &mut Snapshot, rows: Vec<J>, offset: usize, requested: usize, limit
     data["results"] = J::Array(rows.clone());
     data["coverage"]["returned_results"] = json!(rows.len());
     data["coverage"]["results_truncated"] = json!(end < total);
+    // Never advertise complete coverage when matches were omitted from the snapshot.
+    if s.rows.len() < total { data["coverage"]["complete"] = json!(false); }
     data["coverage"]["rejected_positions"] = json!(s.rejected_count);
     data["pagination"] = json!({"state": "ready", "offset": offset, "requested_limit": requested, "page_limit": limit,
         "matching_positions": total, "available_positions": s.rows.len(), "page_result_bytes": nbytes,
@@ -467,6 +473,19 @@ fn finish(s: &mut Snapshot, rows: Vec<J>, offset: usize, requested: usize, limit
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn omitted_snapshot_matches_are_not_complete() {
+        let mut snap = Snapshot {
+            binding: (String::new(), 0, 0, String::new()), fingerprint: (String::new(), String::new()),
+            registry: String::new(), prefix: String::new(), rows: vec![],
+            result: json!({"coverage":{"complete":true,"matching_positions":1,"results_truncated":true}}),
+            rejected_count: 0, at: String::new(), expires: Instant::now(), cursors: vec![],
+        };
+        let data = finish(&mut snap, vec![], 0, 50, 50, 0, true, Instant::now()).unwrap();
+        assert_eq!(data["coverage"]["complete"], false);
+        assert_eq!(data["pagination"]["snapshot_truncated"], true);
+    }
 
     #[test]
     fn diagnostic_tokens_keep_query_terms() {

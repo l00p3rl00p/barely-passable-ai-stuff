@@ -115,19 +115,28 @@ impl Graph {
 // ---------------------------------------------------------------------------
 
 /// Recorded identity of an admitted position (Kit.source_position without currency).
-fn known(db: &Db, id: &str) -> Result<bool, Fault> {
+fn known(db: &Db, id: &str, filters: &J) -> Result<bool, Fault> {
     let rows = db.q("MATCH (n:JItem {id:$id}) WHERE n.touch IS NOT NULL RETURN n.sourceKey,n.version,n.kind,n.unitKey", vec![("id", s(id))]).map_err(native)?;
     let Some(r) = rows.first() else { return Ok(false) };
     let st = |x: &J| x.as_str().unwrap_or("").to_string();
     if text::identity(&db.authority, &st(&r[0]), &st(&r[1]), &st(&r[2]), &st(&r[3])) != id { return Err(fault("corrupt_record", "corrupt_record")) }
-    Ok(true)
+    Ok(filters["source_prefix"].as_str().map_or(true, |p| st(&r[0]).starts_with(p))
+        && filters["kind"].as_str().map_or(true, |k| r[2].as_str() == Some(k)))
 }
 
 /// Kit.bounded_neighbors: one native read per expanded node.
-fn bounded_neighbors(db: &Db, id: &str, direction: &str, kinds: &[String], limit: i64) -> Result<(Vec<J>, bool), Fault> {
+fn bounded_neighbors(db: &Db, id: &str, direction: &str, kinds: &[String], limit: i64, filters: &J) -> Result<(Vec<J>, bool), Fault> {
     let mut pred = match direction { "incoming" => "b.id=$id", "outgoing" => "a.id=$id", _ => "(a.id=$id OR b.id=$id)" }.to_string();
     let mut p = vec![("id", s(id)), ("limit", Value::Int64(limit + 1))];
     if !kinds.is_empty() { pred.push_str(" AND e.predicate IN $kinds"); p.push(("kinds", str_list(kinds))); }
+    if let Some(prefix) = filters["source_prefix"].as_str() {
+        pred.push_str(" AND a.sourceKey STARTS WITH $prefix AND b.sourceKey STARTS WITH $prefix");
+        p.push(("prefix", s(prefix)));
+    }
+    if let Some(kind) = filters["kind"].as_str() {
+        pred.push_str(" AND a.kind=$kind AND b.kind=$kind");
+        p.push(("kind", s(kind)));
+    }
     let rows = db.q(&format!("MATCH (a:JItem)-[e:JEdge]->(b:JItem) WHERE {pred} AND a.active=true AND b.active=true RETURN {EDGE} ORDER BY e.edgeKey LIMIT $limit"), p).map_err(native)?;
     let more = rows.len() as i64 > limit;
     Ok((rows.iter().take(limit as usize).map(|r| crate::ops::edge(r)).collect::<Result<_, _>>()?, more))
@@ -166,7 +175,7 @@ pub fn run_algorithm(g: &Graph, directed: &Graph, root: &str, algorithm: &str, t
 
 /// retrieval.traverse without original verification.
 pub fn traverse(db: &Db, root: &str, filters: &J) -> Result<J, Fault> {
-    if !known(db, root)? { return Err(fault("invalid_identity", "unknown_id")) }
+    if !known(db, root, filters)? { return Err(fault("invalid_identity", "unknown_id or outside the requested graph selection")) }
     let direction = filters["direction"].as_str().unwrap_or("both");
     let kinds: Vec<String> = filters["relation_types"].as_array().map(|x| x.iter().filter_map(|v| v.as_str().map(str::to_string)).collect()).unwrap_or_default();
     let hops = filters["hops"].as_i64().unwrap_or(1);
@@ -179,7 +188,7 @@ pub fn traverse(db: &Db, root: &str, filters: &J) -> Result<J, Fault> {
     let mut truncated = false;
     while let Some((u, depth)) = queue.pop_front() {
         if depth >= hops { continue }
-        let (rows, more) = bounded_neighbors(db, &u, direction, &kinds, limit)?;
+        let (rows, more) = bounded_neighbors(db, &u, direction, &kinds, limit, filters)?;
         if more { truncated = true }
         for e in rows {
             let (sub, tgt) = (e["subject"].as_str().unwrap_or(""), e["target"].as_str().unwrap_or(""));
@@ -212,7 +221,7 @@ pub fn traverse(db: &Db, root: &str, filters: &J) -> Result<J, Fault> {
     let target = filters["target"].as_str();
     if algorithm == "shortest_path" {
         let Some(t) = target else { return Err(fault("invalid_input", "shortest_path requires target")) };
-        if !known(db, t)? { return Err(fault("invalid_identity", "unknown_id")) }
+        if !known(db, t, filters)? { return Err(fault("invalid_identity", "unknown_id or outside the requested graph selection")) }
     }
     let (result, ids) = run_algorithm(&g, &directed, root, algorithm, target);
     // Budget truncation is a page bound (mcp-operations.md:105), reported in pagination below;
@@ -234,21 +243,25 @@ pub fn traverse(db: &Db, root: &str, filters: &J) -> Result<J, Fault> {
 /// Each algorithm contributes its actual result; a boolean does not masquerade as BFS hits.
 pub fn combinatrix(db:&Db, seeds:&[String], options:&J) -> Result<(Vec<(String,f64,Vec<String>)>,J,Vec<String>),Fault> {
     let mut directed=Graph::new(true);
-    let mut undirected=Graph::new(false);
+    let direction=options["direction"].as_str().unwrap_or("both");
+    let mut walk=Graph::new(direction != "both");
     let mut limitations=vec![];
     let mut recorded=std::collections::BTreeMap::new();
     let t=std::time::Instant::now();
-    let mut filters=json!({"direction":"both","hops":options["hops"].as_i64().unwrap_or(1).max(1),
+    let mut filters=json!({"direction":direction,"hops":options["hops"].as_i64().unwrap_or(1).max(1),
         "limit":options["edge_limit"].as_i64().unwrap_or(100),"node_limit":options["node_limit"].as_i64().unwrap_or(100)});
-    if let Some(k)=options.get("relation_types"){filters["relation_types"]=k.clone();}
+    for key in ["relation_types","source_prefix","kind"] {
+        if let Some(value)=options.get(key){filters[key]=value.clone();}
+    }
     for root in seeds {
-        directed.add_node(root);undirected.add_node(root);
+        directed.add_node(root);walk.add_node(root);
         match traverse(db,root,&filters) {
             Ok(view)=>{
                 if view["pagination"]["has_more"]==true {limitations.push(format!("graph neighborhood bound reached for {root}"));}
                 for e in view["edges"].as_array().into_iter().flatten() {
                     let (Some(a),Some(b))=(e["subject"].as_str(),e["target"].as_str()) else {continue};
-                    directed.add_edge(a,b);undirected.add_edge(a,b);
+                    directed.add_edge(a,b);
+                    if direction == "incoming" { walk.add_edge(b,a); } else { walk.add_edge(a,b); }
                     recorded.insert(e.to_string(),e.clone());
                 }
             }
@@ -256,7 +269,7 @@ pub fn combinatrix(db:&Db, seeds:&[String], options:&J) -> Result<(Vec<(String,f
         }
     }
     let build_ms=t.elapsed().as_secs_f64()*1000.0;
-    let mut evidence=json!({"neighborhood_ms":build_ms,"edges":recorded.into_values().collect::<Vec<_>>(),"results":{}});
+    let mut evidence=json!({"neighborhood_ms":build_ms,"direction":direction,"edges":recorded.into_values().collect::<Vec<_>>(),"results":{}});
     let mut outcomes=vec![];
     for m in ["bfs","ancestors","descendants","connected_components","cycle","bipartite","minimum_spanning_forest"] {
         let t=std::time::Instant::now();
@@ -264,7 +277,7 @@ pub fn combinatrix(db:&Db, seeds:&[String], options:&J) -> Result<(Vec<(String,f
         let mut results=vec![];
         let global=matches!(m,"connected_components"|"cycle"|"bipartite"|"minimum_spanning_forest");
         for root in seeds.iter().take(if global {1}else{seeds.len()}) {
-            let (result,_)=run_algorithm(&undirected,&directed,root,m,None);
+            let (result,_)=run_algorithm(&walk,&directed,root,m,None);
             // Nested arrays are components/edges; scalar evidence has no KP identity.
             for x in result.as_array().into_iter().flatten() {
                 if let Some(id)=x.as_str(){ids.insert(id.to_owned());}

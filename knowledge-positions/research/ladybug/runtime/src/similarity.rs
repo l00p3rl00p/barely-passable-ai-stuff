@@ -58,7 +58,7 @@ pub fn similarity_hits(db: &Db, query: &str, method: &str, options: &J, limit: u
     }
     scored.sort_by(|a, b| b.0.partial_cmp(&a.0).unwrap().then_with(|| a.1.cmp(&b.1)));
     let bound = cap.map_or(limit, |n| n.min(limit));
-    if cap.is_some_and(|n| n < limit && scored.len() > n) { limitations.push("requested similarity candidate bound reached".into()); }
+    if scored.len() > bound { limitations.push("similarity result bound reached; some matching positions were not returned".into()); }
     Ok((scored.into_iter().take(bound).map(|(s, i)| (i, s)).collect(), limitations))
 }
 

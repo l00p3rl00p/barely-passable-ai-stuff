@@ -195,12 +195,16 @@ impl Fuse {
 /// database state it enumerated (admitted source versions and the record count/touch sum), so a
 /// cursor from another request or from before a change is refused, never silently re-based.
 const ENUMERABLE: &[&str] = &["exact", "structural", "lexical"];
+fn page_options(a: &J) -> Map<String,J> {
+    let mut options = a["options"].as_object().cloned().unwrap_or_default();
+    options.remove("cursor");
+    options.remove("deduplicate");
+    options
+}
 fn page_binding(db: &Db, a: &J) -> Result<String, Fault> {
-    let mut req = a.clone();
-    if let Some(o) = req["options"].as_object_mut() { o.remove("cursor"); }
     let state = db.q("MATCH (r:JReceipt) RETURN r.sourceKey, r.version ORDER BY r.sourceKey", vec![]).map_err(native)?;
     let items = db.q("MATCH (n:JItem) RETURN count(n), sum(n.touch)", vec![]).map_err(native)?;
-    let body = crate::admit::dump(&json!([req["method"], req["query"], req["scope"], req["options"], state, items]));
+    let body = crate::admit::dump(&json!([a["method"], a["query"], a["scope"], page_options(a), state, items]));
     Ok(text::sha_hex(body.as_bytes())[..32].to_string())
 }
 fn page_cursor(binding: &str, offset: usize) -> String { format!("e1.{offset}.{binding}") }
@@ -459,6 +463,13 @@ fn interleave(fuse:&mut Fuse,lists:&[(String,AlgorithmHits)]) {
 #[cfg(test)]
 mod combinatrix_tests {
     use super::*;
+    #[test]
+    fn presentation_options_do_not_change_cursor_identity() {
+        assert_eq!(page_options(&json!({})), page_options(&json!({"options":{"deduplicate":true,"cursor":"e1.50.test"}})));
+        assert_eq!(page_options(&json!({"options":{"deduplicate":false,"limit":50}})),
+                   page_options(&json!({"options":{"deduplicate":true,"limit":50,"cursor":"e1.50.test"}})));
+        assert_ne!(page_options(&json!({"options":{"limit":50}})), page_options(&json!({"options":{"limit":10}})));
+    }
     #[test]
     fn unique_outliers_survive_without_agreement() {
         let mut f=Fuse{candidates:vec![],index:HashMap::new(),method:"hybrid".into()};
