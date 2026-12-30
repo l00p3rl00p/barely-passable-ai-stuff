@@ -475,6 +475,53 @@ mod combinatrix_tests {
 /// retrieval.search. Ranked reads and verifies originals (crate::ranked) and pages with
 /// options.cursor; every other method answers from admitted knowledge without reading originals.
 pub fn search(db: &Db, a: &J) -> Done {
+    let Some(enabled) = a["options"]["deduplicate"].as_bool() else { return search_raw(db, a) };
+    // The presentation flag must not participate in discovery or cursor identity.
+    let mut request = a.clone();
+    if let Some(options) = request["options"].as_object_mut() {
+        options.remove("deduplicate");
+        if options.is_empty() { request.as_object_mut().unwrap().remove("options"); }
+    }
+    let (outcome, mut data) = search_raw(db, &request)?;
+    if enabled { deduplicate_evidence(&mut data); }
+    Ok((outcome, data))
+}
+
+/// Replace only exact contained evidence with a reference to a retained KP in this response.
+/// Keep all positions, source metadata, hashes, scores, method groups and ordering unchanged.
+fn deduplicate_evidence(data: &mut J) {
+    let Some(rows) = data["results"].as_array_mut() else { return };
+    let mut items: Vec<_> = rows.iter().enumerate().filter_map(|(i, row)| {
+        let id = row["id"].as_str()?;
+        let text = row["evidence"]["text"].as_str()?;
+        if text.is_empty() { return None; }
+        Some((i, id.to_owned(), text.to_owned()))
+    }).collect();
+    // Prefer the complete passage; use original result order to break equal-length ties.
+    items.sort_by(|a, b| b.2.len().cmp(&a.2.len()).then(a.0.cmp(&b.0)));
+    let mut references = std::collections::HashSet::new();
+    if let Ok(matcher) = aho_corasick::AhoCorasick::new(items.iter().map(|(_, _, text)| text.as_bytes())) {
+        for (host, (_, id, text)) in items.iter().enumerate() {
+            if references.contains(&host) { continue; }
+            for m in matcher.find_overlapping_iter(text.as_bytes()) {
+                let target = m.pattern().as_usize();
+                if target <= host || references.contains(&target) { continue; }
+                let reference = json!({"kp_id": id, "byte_span": [m.start(), m.end()]});
+                // Keep short values verbatim when the reference would cost more than it saves.
+                if json!({"text_reference": &reference}).to_string().len()
+                    >= json!({"text": &items[target].2}).to_string().len() { continue; }
+                let evidence = rows[items[target].0]["evidence"].as_object_mut().unwrap();
+                evidence.remove("text");
+                evidence.insert("text_reference".into(), reference);
+                references.insert(target);
+            }
+        }
+    }
+    data["deduplication"] = json!({"enabled": true, "evidence_references": references.len(),
+        "interpretation": "Same evidence as the KP named by evidence.text_reference.kp_id; byte_span is a zero-based, end-exclusive UTF-8 byte range in that KP's evidence.text in this response. All other returned information is unchanged."});
+}
+
+fn search_raw(db: &Db, a: &J) -> Done {
     let query = a["query"].as_str().unwrap_or("");
     let method = a["method"].as_str().unwrap_or("");
     let o = a["options"].as_object().cloned().unwrap_or_default();
@@ -698,3 +745,44 @@ fn finish(db: &Db, verify: bool, mut results: Vec<J>, pagination: J, mut limitat
         "verification": if read { json!({"mode": "mixed", "originals_read": true, "meaning": "ranked hits carry verified original evidence (currency exact); other hits are candidate leads; resolve an ID to verify its original"}) } else { json!({"mode": "candidate", "originals_read": false, "meaning": "recorded identities, scores, metadata and locators; resolve an ID to verify its original"}) }})))
 }
 
+
+#[cfg(test)]
+mod deduplication_tests {
+    use super::*;
+
+    #[test]
+    fn evidence_references_are_lossless_and_keep_attribution() {
+        let shared = "Exact repeated passage with Unicode café. ".repeat(8);
+        let full = format!("α before {shared} after");
+        let row = |id: &str, text: &str, source: &str| json!({
+            "id": id, "source": {"key": source}, "matched_methods": ["vector", "graph"],
+            "score": 0.5, "evidence": {"text": text, "span_sha256": crate::text::sha_hex(text.as_bytes())}
+        });
+        let original = json!({"results": [
+            row("contained", &shared, "a"),
+            row("complete", &full, "b"),
+            row("duplicate", &shared, "c"),
+            row("different", &format!("{shared} distinct ending"), "d"),
+            row("short", "café", "e")
+        ], "pagination": {"returned": 5}, "graph": {"unchanged": true}});
+        let mut data = original.clone();
+        deduplicate_evidence(&mut data);
+        assert_eq!(data["deduplication"]["evidence_references"], 2);
+        assert!(data["results"][1]["evidence"]["text"].is_string());
+        assert!(data["results"][3]["evidence"]["text"].is_string());
+        assert_eq!(data["results"][4]["evidence"]["text"], "café");
+        let encoded = data.clone();
+        for r in data["results"].as_array_mut().unwrap() {
+            if let Some(reference) = r["evidence"].as_object_mut().unwrap().remove("text_reference") {
+                let host = encoded["results"].as_array().unwrap().iter()
+                    .find(|v| v["id"] == reference["kp_id"]).unwrap();
+                let t = host["evidence"]["text"].as_str().unwrap();
+                let start = reference["byte_span"][0].as_u64().unwrap() as usize;
+                let end = reference["byte_span"][1].as_u64().unwrap() as usize;
+                r["evidence"]["text"] = json!(&t[start..end]);
+            }
+        }
+        data.as_object_mut().unwrap().remove("deduplication");
+        assert_eq!(data, original);
+    }
+}

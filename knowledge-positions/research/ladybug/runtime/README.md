@@ -377,3 +377,18 @@ claude mcp add --scope user --transport stdio semble -e HF_HUB_OFFLINE=1 -e HF_H
 Semble keeps its index, which includes text from the files it searched, in the user's cache folder. `SEMBLE_CACHE_LOCATION` (an absolute path) moves it.
 
 Checked on 2026-12-26 on Linux with this version and the real models: eight hits from two questions over seven admitted files all mapped to positions, and those resolved. The models were `minishlab/blink-code-16M-int8` at `fab6ed20` and `minishlab/shimmer` at `5340bba8`. Not checked: the two client registrations above, macOS, URL sources and an OmniGraph database.
+
+## RC2.1 — optional exact evidence deduplication (2026-12-29)
+
+- Keep the original question, discovery algorithm, returned KP identities, order, provenance,
+  scores and method contributions unchanged. Search normally by default.
+- Set `search_ladybug` `options.deduplicate: true` when the human's question must remain
+  unchanged and repeated information is overfilling context. Improve queries from discovered
+  knowledge, never by assuming the answer. Reuse previously retrieved KPs.
+- Read `evidence.text_reference.kp_id` and `byte_span` as “same evidence as this KP”,
+  using the zero-based, end-exclusive UTF-8 byte range within that referenced KP's
+  `evidence.text` in this response. All other fields remain verbatim. Keep distinct
+  passages and evidence that is cheaper to return verbatim.
+- Use the existing locked Aho–Corasick library at the final search response boundary;
+  no new retrieval stage, database change, model, ranking filter or storage format.
+- See [the recorded experiment and verification procedure](experiments/rc21-response-deduplication.md).

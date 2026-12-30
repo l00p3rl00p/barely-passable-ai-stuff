@@ -10,6 +10,8 @@ name = "jitk-ladybug"
 path = "src/main.rs"
 
 [dependencies]
+# Exact evidence containment for opt-in response deduplication (already in the lockfile).
+aho-corasick = "1"
 # Owner-local diagnostic controls (logging_* tools).
 tracing = "0.1"
 tracing-subscriber = { version = "0.3", features = ["json", "env-filter"] }

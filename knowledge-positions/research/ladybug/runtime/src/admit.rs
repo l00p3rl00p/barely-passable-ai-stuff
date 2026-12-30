@@ -22,11 +22,6 @@ use crate::text::{identity, sha_hex};
 
 /// Parser identity recorded in every observation (unchanged extractor source pin).
 pub const PARSER: &str = "jitk-extractor-0.1.0@cf670206e1a99cd830a27d649f2d9fcd03f92c47";
-const TEXT_OUTPUT_KINDS: &[&str] = &["tree_sitter", "markdown", "text", "rendered_dom"];
-pub(crate) fn docling_text(key: &str) -> bool { matches!(Path::new(key).extension().and_then(|e| e.to_str()).map(str::to_ascii_lowercase).as_deref(), Some("md" | "markdown" | "txt")) }
-pub(crate) fn is_text_output(kind: &str, docling_text: bool) -> bool {
-    TEXT_OUTPUT_KINDS.contains(&kind) || (kind == "docling" && docling_text)
-}
 const BATCH: usize = 2048;
 // ---------------------------------------------------------------- canonical JSON
 
