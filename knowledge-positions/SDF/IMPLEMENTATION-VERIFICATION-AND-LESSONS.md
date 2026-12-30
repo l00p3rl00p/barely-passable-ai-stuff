@@ -14,6 +14,20 @@ Produce three human-readable reports and the companion machine-readable result:
 
 Existing evidence may be referenced if it is immutable, applicable to the tested revision/configuration, and clearly distinguished from new execution. Do not manufacture missing logs.
 
+## SDF-first reconciliation and merge — owner decision, 2026-12-30
+
+Apply this five-step process to every merge or reconciliation, including branches, PRs, experimental work, recovered code and earlier releases. The purpose is to preserve conforming capabilities and intellectual growth, not to preserve code for its own sake.
+
+1. **Evaluate conformance to the SDF.** Identify the actual required behavior and boundary. Treat a violation as a violation even if no explicit architectural decision or known-defect entry mentions it.
+2. **Check architectural decisions.** Identify why the receiving architecture exists and what was intentionally changed or retired. Record the applicable SDF requirement and the owner's decision. Architectural decisions explain implementation choices; they do not replace the SDF as the governing authority.
+3. **Compare actual code and behavior.** Inspect the pinned incoming and receiving implementations. Determine whether the capability is already present, missing, superseded, or nonconforming. Ancestry, file names, labels, code elegance and past success are not proof of present necessity or conformance.
+4. **Transfer conforming capabilities that are missing.** Reuse complete working implementations where appropriate; preserve good work on both sides and adopt existing native capabilities instead of custom machinery. Carry forward useful tests, evidence, decisions and baselines independently of code. The receiving release owns every adopted implementation and its limitations; it must not depend on the old release. Record direct defect closure only when the original defect is actually resolved; an unrelated contribution or partial improvement does not erase it.
+5. **Archive nonconforming, superseded or unnecessary implementations without restoring them.** Preserve useful discoveries and immutable evidence references; retain historical recoverability without keeping obsolete code active. Even excellent, elegant, working code should not exist in the receiving implementation if the SDF and its chosen architecture do not require it. Do not manufacture a receiving defect merely to carry forward an old fix.
+
+Use this sequence proportionately: start with source history and the exact relevant delta, deepen inspection only when needed, and ask the owner about material architectural uncertainty or possible regression. Do not revive deleted files, repeat completed experiments, or perform unrelated work. Distinguish source reconciliation from runtime verification and release acceptance. Testing remains subject to the actual task and established acceptance gates.
+
+**Concrete lesson:** [Earlier Ladybug enrichment fix](https://github.com/l00p3rl00p/barely-passable-ai-stuff/commit/18a113713b0acaf552ae568169c5742a1337f8d6) replaced a broad parent match with a primary-key match. It was a useful correction to the old implementation, but the storage-coupled enrichment runtime was deliberately [retired](https://github.com/l00p3rl00p/barely-passable-ai-stuff/commit/a826da2b) under the [SDF's separation of work](README.md#separation-of-work-jitk-and-the-storage). Preserve the evidence, not the query or deleted runtime; do not infer a current defect from that historical implementation. Even without the retirement decision, the SDF's separation requirement would govern the disposition.
+
 ## 1. Lessons learned and applied
 
 Record observations, evidence, confirmed root cause or hypothesis, lesson, implemented correction, before/after results, retest, remaining limitations and applicability. Include native capabilities, architecture, performance, operational behavior, knowledge quality, rejected experiments and independent red-team findings when meaningful. Do not call a proposed change applied or an untested change verified.
