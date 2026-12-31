@@ -1,0 +1,34 @@
+mission:
+  name: PKA-Mission.md
+  description: Purpose and intended outcomes.
+  path: Mission/
+
+architecture:
+  name: PKA-Architecture.md
+  description: Project organization and structure.
+  path: Architecture/
+
+document-rules:
+  name: PKA-Architecture-Document-Rules.md
+  description: Rules governing document creation and maintenance.
+  path: Architecture/
+
+knowledge-graph:
+  name: PKA-Architecture-Knowledge-Graph.md
+  description: Minimal graph and reference conventions.
+  path: Architecture/
+
+environment:
+  name: PKA-Environment.md
+  description: Operating conditions and dependencies.
+  path: Environment/
+
+implementation:
+  name: PKA-Implementation.md
+  description: Realization of the project architecture.
+  path: Implementation/
+
+runbook:
+  name: PKA-Runbook.md
+  description: How to establish and maintain a conforming project.
+  path: Runbook/
