@@ -69,6 +69,8 @@ The larger ambition is therefore **not only to search for information faster, bu
 
 ## 2. Knowledge, context, and the three positions [EKC:04]
 
+*Framework cross-reference: [SDF §3](../contracts/common-record.md#3-one-logical-record-the-representation-contract).*
+
 ### The recovered mechanical invariant: one record, many methods
 
 **The breakthrough is cross-method continuity of the same knowledge, not three indexes, another search engine or a conversion pipeline.** A tree already has nodes, containment, order and relationships; those are graph-usable facts without an LLM inventing `related_to` edges. Preserve whatever a source or deterministic parser actually supplies, side by side under **one source-backed identity**, in a common **OKF-compatible record**. Retain the values required to access that same knowledge by its structural/source position, graph relationships, lexical terms and vector position. The number of fields is not fixed: do not discard an existing value merely because the first consumer does not use it.
@@ -171,6 +173,8 @@ This proposal builds on [Core Knowledge Vocabulary](../CORE_VOCABULARY.md) (inde
 **Research status and validation.** Resonance, including its potential classification as an extension of Vector rather than a fourth access method, **was not implemented or tested in the experiment reported in this paper**. The immediate empirical question is whether a fresh agent can receive and *apply* consequential experience before repeating a known mistake, versus source/vector/graph lookup alone; tests should compare retrieval precision, false activation, applicability after source changes, attribution quality, outcome improvement, cost and source traceability. This section establishes the target and its boundaries, not a result or a proven algorithm.
 
 ## 3. Architecture: knowledge that grows through work [EKC:08]
+
+*Framework cross-reference: [SDF §11](../core/lifecycle.md#11-lifecycles-updates-concurrency-storage-and-performance).*
 
 The architecture begins with sources and ends with a richer, navigable knowledge space. **A JITK retrieval must address the question with an answer or evidence-supported likely answer, while retaining enough positions and provenance to verify or continue.** If no supported answer is available, it must distinguish that gap from the leads it can still provide. Its most important feature beyond answering is the return path: a useful relationship discovered during investigation may become part of the knowledge available to future investigations. This does not require copying the full original source or enriching untouched items.
 
