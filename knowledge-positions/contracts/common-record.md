@@ -4,6 +4,8 @@ title: "3. One logical record: the representation contract"
 ---
 ## 3. One logical record: the representation contract
 
+*Research provenance: [I §2](../research/paper.md#2-knowledge-context-and-the-three-positions-ekc04).*
+
 **Authoritative KP schema:** this document is the single implementation-neutral construction and validation reference. See §3.3 for the consolidated field definitions and cross-paper coverage.
 
 **Construction examples:** [Knowledge Position Writer Cookbook](../docs/kp-writer-cookbook.md) — generic Python/Rust examples, parser fidelity and first-write acceptance; the schema remains normative.
