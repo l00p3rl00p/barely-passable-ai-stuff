@@ -17,9 +17,13 @@ Define what must be true of a system, independently of its current implementatio
 - Apply independent review and project-specific build contracts or guardrails when adopted and warranted. Do not make a particular review-team count, SDK matrix, tooling or domain-specific SDF requirement universal merely because it appears in an existing framework.
 - Preserve the smallest conforming increment and its evidence; improve from verified reality. Change a governing requirement only with the appropriate owner approval and record its version. Update implementation, tests and operational documentation rather than changing a signed contract to hide a gap.
 
-## Established method
-The published Knowledge Positions SDF demonstrates a chapterized framework, native-first implementation and verification derived from requirements. Reuse its authoring method, not its JITK-specific runtime obligations:
-- [SDF developer guide](https://github.com/l00p3rl00p/barely-passable-ai-stuff/blob/869d3a493fd35a126f0d52044a7cd1257aa5cc00/knowledge-positions/SDF/README.md)
-- [Checklist and test authoring guidance](https://github.com/l00p3rl00p/barely-passable-ai-stuff/blob/869d3a493fd35a126f0d52044a7cd1257aa5cc00/knowledge-positions/conformance/README.md#creating-checklists-and-executable-tests)
+## Harmonized authoring model
+Use the EDG framework as the example of an integrated specification: one governing SDF defining what must be true, architecture and rationale showing relationships and explaining decisions, implementation contracts defining externally observable behavior, and a conformance register deriving checks from the requirements. Keep the roadmap, current realization and execution evidence separate. Keep the initial operational Runbook tight and place specialized recipes and complex procedures in General Documentation.
+
+Use existing Human SDK doctrine for canonical definitions, human outcomes, build contracts, evidence, front-door verification and protection against drift where the project adopts that doctrine. Use the existing Markdown formatting and processing guidance to write and maintain the documents. Treat the doctrine loader as an optional deterministic access mechanism; keep such access, gates and cleanup recipes separate from the document architecture itself.
+
+Use the Knowledge Positions SDF exclusively as an instruction/example for structuring an SDF and its document chapters, including how to structure a requirement-derived verification section. Do not import its architecture, knowledge model, runtime responsibilities, implementation phases or product-specific requirements into this consolidation. The EDG framework and existing document/SDK standards remain the substantive examples being harmonized.
+- [SDF document organization example](https://github.com/l00p3rl00p/barely-passable-ai-stuff/blob/869d3a493fd35a126f0d52044a7cd1257aa5cc00/knowledge-positions/SDF/README.md)
+- [Verification document authoring example](https://github.com/l00p3rl00p/barely-passable-ai-stuff/blob/869d3a493fd35a126f0d52044a7cd1257aa5cc00/knowledge-positions/conformance/README.md#creating-checklists-and-executable-tests)
 
 Consult PKA.yaml#architecture and PKA.yaml#document-rules for placement and maintenance. Use the applicable project-specific doctrine and existing specification templates rather than creating a second governance system.
