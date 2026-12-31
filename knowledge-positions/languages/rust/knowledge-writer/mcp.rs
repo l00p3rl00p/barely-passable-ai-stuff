@@ -1,9 +1,9 @@
 //! Records to a storage, through the storage's own MCP server. Every tool name, statement, row shape and limit
 //! is in the storage list's entry (`write.statements`); nothing here names a store or speaks its language.
 //! Arrow batches in memory become one line per record in the request; nothing is staged on disk.
-use std::collections::{BTreeSet, HashMap, HashSet};
+use std::collections::{BTreeSet, HashMap};
 
-use anyhow::{anyhow, ensure, Context, Result};
+use anyhow::{anyhow, Context, Result};
 use arrow_array::{cast::AsArray, Array};
 use base64::{engine::general_purpose::STANDARD, Engine};
 use crate::{record::record, Completeness, Held, PublishError, Source, Store};
@@ -45,10 +45,6 @@ impl Writer {
     }
     fn number(&self, path: &str) -> std::result::Result<usize, PublishError> {
         self.entry(path)?.as_u64().map(|n| n as usize).ok_or_else(|| PublishError::Failed(format!("write.statements {path} is not a number")))
-    }
-    fn list(&self, path: &str) -> std::result::Result<Vec<String>, PublishError> {
-        let wrong = || PublishError::Failed(format!("write.statements {path} is not a list of strings"));
-        self.entry(path)?.as_array().ok_or_else(wrong)?.iter().map(|v| v.as_str().map(str::to_string).ok_or_else(wrong)).collect()
     }
     /// The entry's template at `path` with the given values put in.
     fn bound(&self, path: &str, values: Value) -> std::result::Result<Value, PublishError> {
@@ -110,42 +106,6 @@ impl Writer {
             (rows, bytes, escaped) = (rows + 1, bytes + line.len() + width, escaped + size);
         }
         if !data.is_empty() { self.step("load", json!({"data": data}))?; }
-        Ok(())
-    }
-
-    /// Gives stored positions the record's values, many positions per call. No duplicate: each is found by its
-    /// id. Fields in `fill.keep` stay as stored; those in `fill.spaced` (the common record, which names a
-    /// vector's space, and the vector) are written together, and only while nothing has enriched the position.
-    fn fill(&mut self, fill: &[(&str, Map<String, Value>)]) -> std::result::Result<(), PublishError> {
-        if fill.is_empty() { return Ok(()) }
-        let (keep, spaced) = (self.list("/fill/keep")?, self.list("/fill/spaced")?);
-        let (mut declared, mut updates, mut params, mut size) = (vec![], String::new(), Map::new(), 1024);
-        for (id, fields) in fill {
-            let groups = [
-                (fields.iter().filter(|(k, _)| !keep.contains(k) && !spaced.contains(k)).collect::<Vec<_>>(), "/fill/always"),
-                (fields.iter().filter(|(k, _)| spaced.contains(k)).collect(), "/fill/untouched")];
-            for (group, only) in groups.into_iter().filter(|g| !g.0.is_empty()) {
-                let bytes = group.iter().map(|(k, v)| 2 * k.len() + json!(v.to_string()).to_string().len() + 64).sum::<usize>() + 128;
-                if !declared.is_empty() && size + bytes > self.request_bytes {
-                    let values = json!({"declared": std::mem::take(&mut declared).join(", "), "updates": std::mem::take(&mut updates), "params": std::mem::take(&mut params)});
-                    self.step("fill", values)?;
-                    size = 1024;
-                }
-                size += bytes;
-                let mut set = vec![];
-                for (name, value) in group {
-                    let p = format!("v{}", declared.len());
-                    let kind = match value { Value::Bool(_) => "boolean", Value::Number(_) => "integer", Value::Array(_) => "vector", _ => "string" };
-                    let kind = self.text(&format!("/fill/types/{kind}"), json!({"size": value.as_array().map(Vec::len)}))?;
-                    declared.push(self.text("/fill/declare", json!({"param": p, "type": kind}))?);
-                    set.push(self.text("/fill/set", json!({"name": name, "param": p}))?);
-                    params.insert(p, value.clone());
-                }
-                let only = self.entry(only)?.clone();
-                updates += &self.text("/fill/update", json!({"set": set.join(", "), "id": json!(id).to_string(), "only": only}))?;
-            }
-        }
-        if !declared.is_empty() { self.step("fill", json!({"declared": declared.join(", "), "updates": updates, "params": params}))?; }
         Ok(())
     }
 
@@ -219,34 +179,25 @@ impl Store for Writer {
     fn held(&mut self, _authority: &str, key: &str) -> Result<Option<Held>> { Ok(self.held.get(key).cloned()) }
 
     /// A source becomes current last: until then its own position is a `draft`, which `held` does not
-    /// see, so an interrupted run is simply done again. `merge` makes a repeat harmless.
+    /// see, so an interrupted run is simply done again.
     fn publish(&mut self, sources: &[Source]) -> std::result::Result<(), PublishError> {
         let failed = |e: anyhow::Error| PublishError::Failed(format!("{e:#}"));
         let (piece, vector_bytes) = (self.number("/limits/pieceBytes")?, self.number("/limits/vectorBytes")?);
         // One record per source, as emitted. Built before anything is sent.
         let mut records = sources.iter().map(record).collect::<Result<Vec<_>>>().map_err(failed)?;
-        let (mut nodes, mut edges, mut rest, mut current, mut finish, mut settle, mut fill) = (vec![], vec![], vec![], vec![], vec![], vec![], vec![]);
+        let (mut nodes, mut edges, mut rest, mut current, mut settle) = (vec![], vec![], vec![], vec![], vec![]);
         let (mut names, mut edge_names, mut rest_names) = (BTreeSet::from(["native_json".to_string(), "values_json".to_string()]), BTreeSet::new(), BTreeSet::new());
         for record in &mut records {
             // A passage too long for one answer is left out of its position; the source position still holds it.
             for p in &mut record.positions { if p.fields.get("values_json").and_then(Value::as_str).is_some_and(|v| pieces(v, piece).len() > 1) { p.fields.remove("values_json"); } }
         }
         for (s, record) in sources.iter().zip(&records) {
-            // A load replaces the whole row, so a position the graph already has is updated instead: its
-            // enrichment belongs to the enricher. A new source has none.
-            let mut stored = HashSet::new();
             if self.held.contains_key(&s.key) {
                 let found = self.rows("count", json!({"authority": s.authority, "key": s.key}), &["version", "n"])?;
                 let (mut same, mut other) = (0, 0);
                 for r in &found {
                     let n = r["n"].as_u64().ok_or_else(|| PublishError::Unknown(format!("step count: {} is not a number", r["n"])))? as usize;
                     if r["version"] == s.version { same += n } else { other += n }
-                }
-                if same > 0 {
-                    for (from, to) in ranges(same, 250) {
-                        let found = self.rows("existing", json!({"authority": s.authority, "key": s.key, "version": s.version, "from": from, "to": to}), &["id"])?;
-                        for r in &found { stored.insert(r["id"].as_str().ok_or_else(|| PublishError::Unknown(format!("step existing: {} is not an id", r["id"])))?.to_string()); }
-                    }
                 }
                 settle.push((s, same.max(other)));
             }
@@ -256,19 +207,12 @@ impl Store for Writer {
             let (native, first) = (native(s, cut.len()), cut[0].to_string());
             for p in &record.positions {
                 names.extend(p.fields.keys().cloned());
-                // The source position gets its parser output and state last, after writing the records.
-                let late = |k: &str| p.is_source && (k == "native_json" || k == "values_json");
                 if p.is_source {
                     for (seq, text) in cut.iter().enumerate().skip(1) {
                         let data = json!({"source": p.id, "authority": s.authority, "address": s.key, "version": s.version, "seq": seq, "kind": "values_json", "payload": text});
                         rest_names.extend(data.as_object().into_iter().flatten().map(|(k, _)| k.clone()));
                         rest.push(self.bound("/rows/piece", json!({"id": format!("{}:values:{seq}", p.id), "data": data}))?.to_string());
                     }
-                }
-                if stored.contains(&p.id) {
-                    if p.is_source { finish.push((p.id.clone(), native.clone(), first.clone())) }
-                    fill.push((p.id.as_str(), p.fields.iter().filter(|(k, _)| !late(k)).map(|(k, v)| (k.clone(), v.clone())).collect::<Map<_, _>>()));
-                    continue
                 }
                 let mut node = self.bound("/rows/position", json!({"data": p.fields}))?;
                 if p.is_source {
@@ -286,8 +230,7 @@ impl Store for Writer {
             }
         }
         // Refuse before the first write, so a source that cannot be finished leaves nothing behind.
-        let largest = nodes.iter().chain(&edges).chain(&rest).chain(&current).map(|l| json!(l).to_string().len())
-            .chain(finish.iter().map(|(_, native, values)| json!([native, values]).to_string().len())).max().unwrap_or(0);
+        let largest = nodes.iter().chain(&edges).chain(&rest).chain(&current).map(|l| json!(l).to_string().len()).max().unwrap_or(0);
         if largest + 1024 > self.request_bytes {
             return Err(PublishError::Failed(format!("nothing written: a record takes {largest} bytes, and one MCP request holds {}", self.request_bytes)))
         }
@@ -296,12 +239,8 @@ impl Store for Writer {
         self.places("pieces", &rest_names)?;
         self.load(&nodes, vector_bytes)?;
         self.load(&edges, 0)?;
-        self.fill(&fill)?;
         self.load(&rest, 0)?;
         self.load(&current, vector_bytes)?;
-        for (id, native, values) in finish {
-            self.step("finish", json!({"id": id, "native": native, "values": values}))?;
-        }
         for (s, count) in settle {
             for (from, to) in ranges(count, 2_000) {
                 self.step("settle", json!({"authority": s.authority, "key": s.key, "version": s.version, "from": from, "to": to}))?;
@@ -341,12 +280,12 @@ mod response_tests {
     fn rejects_truncated_native_rows() {
         let statements = json!({});
         let mut answer = json!({"rows": [{"id": "a"}], "returned": 1, "row_count": 2, "offset": 0, "truncated": true, "next_offset": 1});
-        assert!(matches!(checked_rows(&statements, "existing", "/rows", &answer, &["id"]), Err(PublishError::Unknown(_))));
+        assert!(matches!(checked_rows(&statements, "count", "/rows", &answer, &["id"]), Err(PublishError::Unknown(_))));
         answer["truncated"] = json!(false);
         answer["row_count"] = json!(1);
-        assert_eq!(checked_rows(&statements, "existing", "/rows", &answer, &["id"]).unwrap(), vec![json!({"id": "a"})]);
+        assert_eq!(checked_rows(&statements, "count", "/rows", &answer, &["id"]).unwrap(), vec![json!({"id": "a"})]);
         answer["truncated"] = json!("false");
-        assert!(matches!(checked_rows(&statements, "existing", "/rows", &answer, &["id"]), Err(PublishError::Unknown(_))));
+        assert!(matches!(checked_rows(&statements, "count", "/rows", &answer, &["id"]), Err(PublishError::Unknown(_))));
     }
 
     #[test]
