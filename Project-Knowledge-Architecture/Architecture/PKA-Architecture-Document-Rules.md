@@ -1,0 +1,12 @@
+# Document rules
+- Assign each authoritative document one owning domain.
+- Include the project or component name in authoritative document filenames except README.md.
+- Update existing authoritative knowledge first.
+- Create a document only for distinct knowledge without an appropriate home.
+- Chapterize by meaningful subject, not arbitrary length; preserve the original entry as an index and register chapters.
+- Register every authoritative document in the project YAML.
+- Never link directly to another document; reference its stable YAML entry.
+- Preserve one authoritative location; replace superseded knowledge rather than append corrections.
+- Retire obsolete documents; preserve history through version control.
+- Preserve component knowledge on extraction and the five top-level domains.
+- Keep temporary activity in its original history unless durable discoveries warrant incorporation.
