@@ -107,6 +107,8 @@ The distinction is important for interpreting the catalogue. A capability such a
 
 ## 3. Evaluating the economics of orchestration
 
+*Framework cross-reference: [SDF §10 — SDF-MEASURE-01](../conformance/requirements.md#work-event-emission-sdf-measure-01).*
+
 The economics of orchestration is an application of the broader [economics of work](#63-the-economics-of-work).
 
 For a run comprising actual model calls i = 1..N, define total logical model tokens:
@@ -479,6 +481,8 @@ This catalogue supports the analysis in Section 4. The original 49 identifiers a
 
 
 ## Appendix B — Applying Knowledge Positions: the repeatable JITK lifecycle (2026-12-25)
+
+*Framework cross-reference: [SDF §11 — Application lifecycle](../core/lifecycle.md#application-lifecycle-and-reconstruction-readiness--normative-clarification).*
 
 ### Theory and intended outcome
 
