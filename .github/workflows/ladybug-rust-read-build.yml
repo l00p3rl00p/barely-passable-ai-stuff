@@ -3,6 +3,9 @@
 name: JITK Capture
 on:
   workflow_dispatch:
+  push:
+    branches: [release-3-any-storage]
+    paths: [.github/workflows/ladybug-rust-read-build.yml]
 permissions:
   contents: read
 jobs:
