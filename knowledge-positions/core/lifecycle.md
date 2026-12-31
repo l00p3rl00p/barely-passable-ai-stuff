@@ -4,6 +4,8 @@ title: "11. Lifecycles, updates, concurrency, storage and performance"
 ---
 ## 11. Lifecycles, updates, concurrency, storage and performance
 
+*Research provenance: [I §3](../research/paper.md#3-architecture-knowledge-that-grows-through-work-ekc08).*
+
 [SDF guide](../SDF/README.md) · Previous: [capture reference](../contracts/common-record.md) · Next: [implementation cookbook](../docs/implementer-guide.md)
 
 **Sources and accepted discoveries are durable. Projections are disposable.** An implementation MAY use JSON, SQLite, LadybugDB, OmniGraph, NetworkX, Rust containers, distributed storage or a vector DB. Its physical layout is immaterial provided the logical record and observable operations remain exact.
@@ -144,6 +146,8 @@ Do not invent a benchmark threshold: measure with real input size, wall time, me
 Keep knowledge, processing, transaction and publication granularity independent; preserve identity, evidence, acknowledgement and retry semantics. Batch using actual native capabilities and measure transaction costs. Preserve native observations and structure; avoid redundant materialization. Prepare compatible identity, evidence, coordinates and method metadata without requiring optional computation at admission. Reuse valid work and invalidate only affected dependencies. Combine native and caller-side computation where useful, retaining distinct evidence and canonical identities within authorized scope. No compulsory second store, algorithm sequence, turn-count review or write-back. Inspect official documentation, installed configuration and actual implementation; measure operation time separately from overhead. See [Paper III](../research/paper-3.md) for the rationale.
 
 ### Application lifecycle and reconstruction readiness — normative clarification
+
+*Research provenance: [III Appendix B](../research/paper-3.md#appendix-b--applying-knowledge-positions-the-repeatable-jitk-lifecycle-2026-12-25).*
 
 The schema should establish architectural readiness while not interfering in future immediate computational readiness. Preserve canonical identity, source evidence, structural and relation inputs and compatible method metadata so supported computations can be activated without redesigning admission or re-extracting unchanged knowledge. No requirement to populate all derived values at admission.
 
