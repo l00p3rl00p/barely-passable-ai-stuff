@@ -104,6 +104,8 @@ The method is insertable in an existing work loop and can return a finding, an u
 
 ### 2.2 Pre-knowledge, recognition and application
 
+*Framework cross-reference: [SDF §9 — Automatic pre-knowledge](../methods/retrieval.md#automatic-pre-knowledge-versus-deliberate-investigation).*
+
 The **economics of work** (defined in [Paper III](paper-3.md#63-the-economics-of-work)) is the relationship between value accomplished and total resources expended. The contribution of intelligence is not limited to optimizing an existing operation: recognition and application of available knowledge can establish that an operation is unnecessary, already accomplished or satisfiable through an existing capability. Knowledge availability, discovery, comprehension and application to execution are distinct achievements. Retrieval of a relevant principle alone does not demonstrate economically improved execution.
 
 A human prompt can initiate automatic JITK retrieval before the intelligence formulates a deliberate search. The returned packet is explicitly additional, source-backed pre-knowledge, not the answer or a replacement for judgment. Resonance can recall consequential experience; fuzzy and vector proximity can locate a promising neighborhood; structural, graph and lexical operations can refine or expand it. A precise lexical query remains useful when the intelligence knows what it seeks. The initial context is a starting point, not the boundary of inquiry. The research question here is whether intelligence recognizes and applies the relevant knowledge, including unexpected cross-field correspondences, rather than merely whether retrieval succeeds.
@@ -111,6 +113,8 @@ A human prompt can initiate automatic JITK retrieval before the intelligence for
 For example, an engineering prompt may surface a prior failure and a proven mechanism before a plan is formed. Intelligence must recognize their relevance, verify that the conditions correspond and decide how to apply them. A current market-data request may surface a useful research method, but current quotes still require current evidence. Evaluate recognition, successful transfer, false activation and realized work, separately from retrieval latency. Paper III examines the execution economics and repeatability of this same mechanism; Paper I establishes the source-backed identity and resonance foundations.
 
 ## 3. Architecture: computation over descriptions
+
+*Framework cross-reference: [SDF §9 — Combinatrix](../methods/retrieval.md#combinatrix--composable-retrieval-and-computation).*
 
 ### 3.1 Common identity, multiple computations
 
