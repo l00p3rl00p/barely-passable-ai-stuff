@@ -27,7 +27,7 @@ x-repo-knowledge:
 # Document rules
 - Assign each authoritative document one owning domain.
 - Include the project or component name in authoritative document filenames except README.md.
-- Update existing authoritative knowledge first.
+- Update existing authoritative knowledge first. Surgically update only the smallest relevant passage needed to accomplish the requested outcome; preserve all unrelated prose, examples, arguments, qualifications, evidence, diagrams, tables, citations and metadata verbatim. Do not summarize, consolidate or reformat unrelated content as part of an update.
 - Create a document only for distinct knowledge without an appropriate home.
 - Chapterize by meaningful subject, not arbitrary length; preserve the original entry as an index and register chapters.
 - Register every authoritative document in the project YAML.
@@ -55,6 +55,12 @@ x-repo-knowledge:
 - Apply PKA.yaml#sdf-authoring when writing a governing Software Development Framework (SDF).
 
 
+## Protected papers and governing specifications
+
+- Treat JITK Paper I, Paper II, Paper III, the JITK SDF and its chapters as explicitly protected authoritative documents. Do not edit, rewrite, summarize, rebalance headings, normalize metadata, reorganize or migrate them under a general documentation update, release review or PKA invocation. Read/reference them as necessary; place related findings, implementation gaps and proposed amendments in existing owning records.
+- Require explicit owner authorization identifying the protected document and the specific change before modifying it. Within that scope, surgically update only the authorized passage; preserve everything unrelated verbatim and verify against the original baseline. Treat approval of a general document task or schema harmonization as insufficient authorization. Never treat an implementation defect as permission to change its governing requirement.
+- Apply the same preservation discipline to other approved papers, specifications, evidence and protected contracts. Use the research-paper or SDF writing pattern for new documents and explicitly authorized modifications, not retroactive normalization of a mature manuscript.
+
 ## Representative writing patterns
 
 Use the applicable pattern, not every pattern. Normalize incoming documents into this form while preserving substantive information, evidence, authority and context. Reorganize instead of summarizing away distinct knowledge; retain diagrams, tables, examples and citations where they convey information.
@@ -70,7 +76,8 @@ Use the applicable pattern, not every pattern. Normalize incoming documents into
 | Runbook | Intended operational state; necessary prerequisites; installation, configuration, startup and verification in actionable order. Stop when the system works as intended. |
 | Cookbook | Specific task and outcome; prerequisites; ordered actions; expected result and recovery where applicable. |
 | Operational procedure | Purpose, entry conditions, roles and authority; coordinated actions, controls, verification and recovery as applicable. |
-| SDF | Apply PKA.yaml#sdf-authoring. |
+| Research paper | Research question and contribution; appropriate prior work, definitions, argument or method, evidence/results, limitations and references; preserve the author's intellectual development, claims and qualifications. Do not impose a rigid template on an established paper. |
+| SDF | Apply PKA.yaml#sdf-authoring for new frameworks or specifically authorized changes; keep governing intent, requirements, chapters and verification traceability intact. |
 | Changelog | Unreleased; version and ISO date; applicable Added, Changed, Deprecated, Removed, Fixed, Security groups; meaningful changes, not a commit dump. Apply semantic versioning when the project has a versioned public contract: MAJOR incompatible, MINOR compatible additions, PATCH compatible fixes. |
 
 Use a single H1 and meaningful, nested headings; avoid skipped levels and irrelevant template sections. Express architecture visually alongside prose. Start procedural instructions with action verbs. Use native OKF metadata for knowledge documents, including their own standards and templates where those are knowledge documents.
