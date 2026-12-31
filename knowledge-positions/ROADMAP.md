@@ -4,6 +4,41 @@ title: "Roadmap"
 ---
 # Roadmap
 
+## Active work and ownership — Release 3 (2026-12-30)
+
+**Roadmap: What remains to be done.** This is the authoritative entry point for active work and deferred work. [SDF](SDF/README.md) owns what must be true; [Runbook](RUNBOOK.md) owns how to operate, build, install and verify it. The historical roadmap text below is retained verbatim; do not treat an old plan as current release status.
+
+**RC3 receiving branch:** [release-3-any-storage](https://github.com/l00p3rl00p/barely-passable-ai-stuff/tree/release-3-any-storage). Follow the existing [SDF reconciliation and verification method](SDF/IMPLEMENTATION-VERIFICATION-AND-LESSONS.md). The December 30 [closeout](research/release-3/HANDOVER.md#session-closeout--2026-12-30--consolidation-complete-rc3-active) records the integrated baseline and HOLD disposition; subsequent changes require their own evidence. Keep the existing installed RC2.1 and its data intact. Do not claim RC3 acceptance or mark a gate closed from source changes alone.
+
+### Current RC3 work register
+
+The [full Section E defect register](research/release-3/REVIEW-2026-12-29.md#e-rc21--rc3-defect-reconciliation--mandatory-stop-gate-owner-direction-2026-12-30), including its exact defect mechanisms, implementation links, closure conditions, later owner dispositions and test evidence, is incorporated here by reference. Update detailed per-defect status there and navigate from this index; do not maintain a second copy of the status. The following index preserves the existing scope without inventing additional gates:
+
+| Item | Remaining outcome / evidence required |
+|---|---|
+| E1 | Actual native/library retrieval and resonance bindings; no handwritten substitutes. |
+| E2 | Three independently selectable approved hybrid compositions; verify each actual provider binding, scope, ordering and evidence. Compare only after they work; no new default selected. |
+| E3 | Shared Capture/Write lexical and complete KP fidelity across both stores; no separate writers. |
+| E4 | Correct remaining shared Write coverage/truncation behavior; verify the actual affected outcome. See current source and subsequent evidence, not superseded code. |
+| E5 | Cross-source graph links, relationships, direction and scope. |
+| E6 | Native continuation, coverage, provenance and lossless handling of distinct knowledge. |
+| E7 | Native trace controls and operational/knowledge separation, including Trace/Core and work-event identity. |
+| E8 | Shared Touch 1, deterministic rule/version reevaluation, maintenance, accepted discovery preservation and reconstruction. |
+| E9 | Reference and ingestion differ only in the storage location of native parsed information; verify both modes. |
+| E10 | Remove storage-specific coupling at shared Capture, Read, Write and gateway boundaries; use settings and native MCPs. |
+| E11 | Reconcile actual read contract, native authorization, install/update, Wire and independent acceptance. |
+| E12 | Preserve usable oversized position evidence through supported native capabilities; investigation of the 64 KiB budget remains separately deferred per owner direction. |
+
+- **OmniGraph native upkeep companion MCP (A8/E8): NOT STARTED in the December 29 handover.** Expose only missing, needed native storage operations, separately from JITK, using existing CLI-to-MCP or other supported native mechanisms rather than implementing storage maintenance. Verify the actual installed version and dispatch; OmniGraph 0.18.1 source inspection identifies `optimize`, `index build`, `index rebuild --kind full-text`, and `cleanup` as native CLI operations absent from the MCP. Optimize also has a served HTTP operation; the other three are direct-storage operations. Verify actual need one level up, native operating constraints and authorization before configuration; cleanup requires explicit owner authorization each time. The existing TypeScript wrapper is a demonstrated mechanism; a Rust equivalent is a candidate, not a verified replacement. [Owner decision and detailed upkeep notes](research/release-3/HANDOVER.md#maintenance-what-we-supply-what-the-store-does) · [SDF separation](SDF/README.md#separation-of-work-jitk-and-the-storage) · [version-pinned native maintenance](https://github.com/ModernRelay/omnigraph/blob/v0.18.1/docs/user/operations/maintenance.md).
+- **Universal Access and gateway access:** Resolve the [receiving Access defect](research/release-3/REVIEW-2026-12-29.md#older-branch-reconciliation--receiving-access-defect-2026-12-30) using the existing provider-neutral Access capability; keep the gateway a transport and call OmniGraph through its native MCP. Preserve previously authorized access. No invented provider substitute or store-specific gateway logic.
+- **Storage settings and live parity:** Finish Ladybug settings for common Write, shared Touch 1, then bring existing live data to parity as needed through the existing SDF lifecycle. Preserve the [handover's full instructions and historical observations](research/release-3/HANDOVER.md#maintenance-what-we-supply-what-the-store-does); do not replay older instructions that the current source or later owner decisions supersede.
+- **Retrieval incident:** Preserve the exact questions “Economics of Action” and “Just-in-Time Execution”; distinguish the interrupted Ladybug request, empty OmniGraph project inventory, native zero-row search and agent follow-through. [Incident evidence](research/release-3/RETRIEVAL-INCIDENT-2026-12-30.md) and [disposition](research/release-3/REVIEW-2026-12-29.md#retrieval-incident-evidence--owner-supplied-claude-report-2026-12-30). Follow the owner's current priority; verify native results with original evidence, not substitute file lookup.
+- **Technical debt:** The [full debt register](TECHNICAL-DEBT.md) is incorporated as a detailed roadmap register; preserve its entire wording and immutable evidence. Distinguish required defects from optimization candidates; do not turn the current milestone into a general rewrite.
+- **Branch administration:** Follow the [branch closeout register](BRANCH-CLOSEOUT.md) and [handover closeout](research/release-3/HANDOVER.md#session-closeout--2026-12-30--consolidation-complete-rc3-active) for remaining archival dispositions; this is separate from RC3 runtime work. Preserve all original dispositions and archival evidence.
+
+Keep [Release 3 review](research/release-3/REVIEW-2026-12-29.md), [handover](research/release-3/HANDOVER.md), [Touch 1](research/release-3/TOUCH-1.md), [Touch 1 writer investigation](research/release-3/TOUCH-1-WRITER.md), and the [mandatory conformance register](conformance/README.md#mandatory-checklist-register) intact. They supply details, evidence and links for this roadmap, not competing work queues. Follow current owner decisions recorded in SDF/Roadmap/Runbook and the linked defect register. Preserve the full earlier roadmap below.
+
+
 [SDF guide](SDF/README.md) · [Current conformance gaps](conformance/sdf-independent-review.md) · [Rust capability reconciliation register](RUST-CAPABILITY-RECONCILIATION.md) · [SDF-first reconciliation and merge method](SDF/IMPLEMENTATION-VERIFICATION-AND-LESSONS.md#sdf-first-reconciliation-and-merge--owner-decision-2026-12-30). The roadmap below includes historical library plans; it is not the current Rust implementation status.
 
 The technical means by which Knowledge Positions intends to achieve its [mission](MISSION.md). The [architecture](ARCHITECTURE.md) defines the high-level design; the [environment](ENVIRONMENT.md) describes the actual implementation; the [runbook](RUNBOOK.md) explains how humans use it today. This roadmap describes planned engineering work and its validation.

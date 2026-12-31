@@ -4,6 +4,15 @@ title: "Knowledge Positions — Software Development Framework (SDF)"
 ---
 # Knowledge Positions — Software Development Framework (SDF)
 
+## Document authority — the three entry points (owner decision, 2026-12-30)
+
+- **SDF: What must be true.** This entry point and its linked normative contracts, requirements and conformance register define the required outcomes, architecture and acceptance obligations. Update these when the owner changes a requirement; do not treat implementation details, handovers, research or experiments as new requirements.
+- **[Roadmap: What remains to be done.](../ROADMAP.md)** Own the active backlog, priorities, defects, deferred work, status and completion evidence. Detailed linked registers are sections of that backlog, not independent task lists.
+- **[Runbook: How to operate, build, install and verify it.](../RUNBOOK.md)** Own current operational procedures, including linked release and storage-specific procedures. Verify that the procedure applies to the selected revision, installation and provider rather than treating old examples as current instructions.
+
+Preserve all original wording, historical evidence, source references, measured results, decisions and dispositions. Move or link material to its appropriate authority without discarding it; distinguish current instructions from historical checkpoints. Handoffs point to these three entry points and record the session's observations; do not create a competing permanent specification, backlog or operating procedure. Existing detailed contracts, registers, runbook chapters and evidence remain at their established paths. This organizational decision changes no SDF requirement, release authorization, or acceptance status.
+
+
 [Knowledge Positions home](../README.md)
 
 [Shared glossary](../README.md#shared-glossary) · [Acceptance register](../conformance/README.md#mandatory-checklist-register)

@@ -7,6 +7,15 @@ tags: [topic]
 
 # Knowledge Positions
 
+## The three authoritative JITK documents
+
+- [SDF](SDF/README.md): What must be true.
+- [Roadmap](ROADMAP.md): What remains to be done.
+- [Runbook](RUNBOOK.md): How to operate, build, install and verify it.
+
+Use the linked detailed chapters and evidence through these entry points. Handoffs and research preserve history and provenance; do not use them as a competing specification, backlog or operating manual.
+
+
 **Current framework:** SDF 1.8.0 — [authoritative specification](unified-knowledge-context.md#contract-sections) · [canonical MCP contract](contracts/mcp-operations.md) · [conformance](conformance/requirements.md). The developer guide and examples are not the normative contract.
 
 **Paper II research (not released):** [Temporal graph capability and change-impact acceptance](research/A2A-PAPER-II-TEMPORAL-IMPLEMENTATION.md#9-change-impact-and-lifecycle-closeout--2026-12-03).

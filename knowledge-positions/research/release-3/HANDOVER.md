@@ -1,5 +1,8 @@
 # JITK Release 3: handover
 
+> **Authority consolidation — 2026-12-30:** Preserve this entire handover as session evidence, including older instructions and measured results. Active requirements are under the [SDF](../../SDF/README.md), outstanding work under the [Roadmap](../../ROADMAP.md), and operational/build/install/verification procedures under the [Runbook](../../RUNBOOK.md). The Roadmap incorporates the detailed review and defect register by reference; this handover is not another active work queue. The text below is unchanged.
+
+
 Written 2026-12-29, 07:05 UTC, by the coordinator, so anyone can continue without asking.
 Add newer entries at the top of "Log"; leave older ones.
 

@@ -1,3 +1,33 @@
+# JITK Runbook — authoritative operating entry point
+
+**Runbook: How to operate, build, install and verify it.** [SDF](SDF/README.md) defines what must be true; [Roadmap](ROADMAP.md) defines what remains to be done. Use this page to choose the correct procedure and revision. The prior runbook is preserved verbatim below; do not use historical Python or older Ladybug installer examples as RC3 instructions.
+
+## RC3 current operating procedure
+
+- **Select:** Identify the exact branch, revision, executable, installation, intended native storage location and configuration. Use [release-3-any-storage](https://github.com/l00p3rl00p/barely-passable-ai-stuff/tree/release-3-any-storage) for current RC3 development; preserve the independent installed RC2.1. A source checkout or passing static check is not an installed release.
+- **Build:** Use the existing [manual Capture workflow](../.github/workflows/jitk-capture.yml) on the selected exact revision; verify locked dependency resolution, build, focused tests, warm rebuild, dependency isolation and artifact. Use the existing independent [native Ladybug MCP workflow](../.github/workflows/ladybug-mcp.yml) when the native provider needs a build. Do not resurrect the retired RC2 runtime on RC3 or compile on the user's Mac for the RC3 candidate. Reuse valid build artifacts without repeating unchanged work. See [repository instructions](../AGENTS.md) and the [release runbook](RELEASE-RUNBOOK.md) for the full release and upgrade process.
+- **Install:** Use the actual validated artifact and established package/installation entry point for the selected revision. Follow the [mandatory in-place MCP upgrade lifecycle](RELEASE-RUNBOOK.md#mandatory-in-place-mcp-upgrade-lifecycle) as applicable; do not silently replace, stop, reset or migrate independent existing services/data. Do not publish an unvalidated RC3 install command. Record the exact installation, version, route and configuration, and distinguish install authority from release promotion.
+- **Configure:** Use the common Capture storage settings and shared Read/Write through native MCP tool discovery and arguments: [Capture README](languages/rust/capture/README.md), [storage settings example](languages/rust/storages/storages.example.json), [Capture configuration](languages/rust/capture/capture.env). Keep the gateway a transport; no product-specific commands or access logic in it. Follow the provider's native authorization and preserve credentials without logging secrets. No direct-storage fallback for a failed selected MCP.
+- **Operate:** Use the existing shared Capture entry point and the actual configured storage's MCP; select native operations and observe native receipts. Use the [OmniGraph runbook](research/omnigraph/RUNBOOK.md) and [Ladybug runbook](research/ladybug/RUNBOOK.md) only for the applicable versions and native provider operations. Historical examples must not replace the RC3 Capture boundary.
+- **Verify:** Run the Wire against the actual selected installed provider(s), retrieve and resolve source-backed evidence, preserve actual native result and continuation, and execute applicable [mandatory conformance](conformance/README.md#mandatory-checklist-register) and [RC3 closure checks](research/release-3/REVIEW-2026-12-29.md#e-rc21--rc3-defect-reconciliation--mandatory-stop-gate-owner-direction-2026-12-30). Enable existing native traces when applicable; separate operational diagnostics from returned knowledge. Report elapsed operation time separately from compile, startup and infrastructure. Use established authorized test stores rather than inventing additional infrastructure; preserve the historic test-store details and evidence in the [handover](research/release-3/HANDOVER.md#rules-that-are-easy-to-miss). Do not treat a test-store result as live-provider acceptance. Record evidence and open follow-ups in the Roadmap.
+
+## Operating procedure chapters and evidence
+
+| Procedure | Authoritative chapter / source |
+|---|---|
+| Release, packaging, installation and in-place upgrade | [Release runbook](RELEASE-RUNBOOK.md) — preserve the complete procedure and historical commands, validate applicability to the selected release. |
+| Capture and storage configuration | [Capture README](languages/rust/capture/README.md), [storage settings](languages/rust/storages/storages.example.json). |
+| OmniGraph operator procedures and native configuration | [OmniGraph runbook](research/omnigraph/RUNBOOK.md), [pre-reinstall observations](research/omnigraph/BEFORE-REINSTALL.md), [recorded live settings](research/release-3/live-omnigraph-config/), [handover configuration provenance](research/release-3/HANDOVER.md#live-omnigraph-settings). Verify actual current graph/branch and installed version before applying; plan schema changes first. |
+| Ladybug operator procedures | [Ladybug runbook](research/ladybug/RUNBOOK.md) — distinguish the older installed runtime from RC3's separate native Ladybug MCP. |
+| Verification procedure | [SDF implementer guide](docs/implementer-guide.md), [conformance register](conformance/README.md#mandatory-checklist-register), [RC3 review](research/release-3/REVIEW-2026-12-29.md). |
+| Native source and storage maintenance | [SDF lifecycle](core/lifecycle.md#native-maintenance), [version-matched OmniGraph documentation](https://github.com/ModernRelay/omnigraph/blob/v0.18.1/docs/user/operations/maintenance.md), [historical owner upkeep decisions](research/release-3/HANDOVER.md#maintenance-what-we-supply-what-the-store-does). Run native maintenance independently; do not call a nonexistent companion MCP. Verify operation, target, current version, service state and permissions. Destructive cleanup requires specific authorization. The missing MCP exposure is tracked in the Roadmap, not a completed operating capability. |
+
+Retain the detailed chapters and exact historical wording at their existing paths. Record execution evidence in its source evidence file and link it from the Roadmap; update the applicable Runbook chapter when procedures actually change. Handoffs are session history and links, not competing operational instructions. Nothing in this index approves installation, destructive maintenance, or release promotion.
+
+---
+
+## Preserved previous runbook (verbatim)
+
 
 For an explanation of the same architecture across execution paths, including direct non-LLM retrieval and background host operation, see [Understanding JITK](docs/jitk-architecture-and-ingestion.md).
 

@@ -1,5 +1,8 @@
 # JITK release runbook
 
+> **Document authority — 2026-12-30:** This is the release and installation chapter of the [authoritative Runbook](RUNBOOK.md). The [SDF](SDF/README.md) defines requirements and the [Roadmap](ROADMAP.md) owns outstanding work. Preserve all procedures below, including historical examples; choose the actual validated release and current Runbook entry point before applying them. No historical command is newly certified by this organization change.
+
+
 Apply the [JITK architectural boundaries](docs/jitk-architecture-and-ingestion.md#architectural-boundaries--application-work-and-native-capabilities) and SDF-NATIVE-01.
 
 ## Operating rules
