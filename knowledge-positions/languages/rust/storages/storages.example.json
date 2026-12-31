@@ -67,30 +67,6 @@
               }
             }
           },
-          "existing": {
-            "tool": "query",
-            "arguments": {
-              "query": "query existing($authority: String, $key: String, $version: String, $from: String, $to: String) {\n  match { $k: KnowledgeItem { owner_namespace: $authority, source_id: $key, source_version_sha256: $version } $k.id >= $from $k.id < $to }\n  return { $k.id as id } }",
-              "params": {
-                "authority": "$authority",
-                "key": "$key",
-                "version": "$version",
-                "from": "$from",
-                "to": "$to"
-              }
-            }
-          },
-          "finish": {
-            "tool": "mutate",
-            "arguments": {
-              "query": "query finish($id: String, $native: String, $values: String) {\n  update KnowledgeItem set { status: \"stable\", native_json: $native, values_json: $values } where id = $id }",
-              "params": {
-                "id": "$id",
-                "native": "$native",
-                "values": "$values"
-              }
-            }
-          },
           "settle": {
             "tool": "mutate",
             "arguments": {
@@ -129,42 +105,6 @@
                 "query": "query places() { match { $n: NativeOutput { source: \"\" } } return { ${names} } limit 1 }"
               }
             }
-          },
-          "fill": {
-            "tool": "mutate",
-            "arguments": {
-              "query": "query fill(${declared}) {\n${updates}}",
-              "params": "$params"
-            },
-            "declare": "$${param}: ${type}",
-            "set": "${name}: $${param}",
-            "update": "  update KnowledgeItem set { ${set} } where id = ${id}${only}\n",
-            "always": "",
-            "untouched": " and enrichment_touches = 0",
-            "types": {
-              "boolean": "Bool",
-              "integer": "I64",
-              "vector": "Vector(${size})",
-              "string": "String"
-            },
-            "keep": [
-              "id",
-              "ukc_schema",
-              "type",
-              "generated_by",
-              "generated_at",
-              "sources_json",
-              "status",
-              "enrichment_touches",
-              "enrichment_touch_limit",
-              "enrichment_frozen",
-              "x_ukc_record_json"
-            ],
-            "spaced": [
-              "x_ukc_record_json",
-              "vector_model2vec_256",
-              "vector_model2vec_256_status"
-            ]
           }
         }
       },
