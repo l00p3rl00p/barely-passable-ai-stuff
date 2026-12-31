@@ -44,6 +44,8 @@ x-repo-knowledge:
 - Preserve proven environment-specific compositions and execution evidence where useful; discover and consume existing capabilities before recreating them.
 
 ## Document expression and maintenance
+- Invoke the PKA documentation update skill when creating, modifying, normalizing or maintaining project documents, including this standard and the skill itself; use the current PKA method and only the owning document's applicable rules. Preserve native executable and skill formats rather than forcing OKF onto them. Treat earlier methods as historical provenance, not instructions to execute.
+- Route unresolved work to the existing Implementation backlog with the intended outcome, next action and closure evidence; keep conversation summaries and interim handoffs out of permanent documentation.
 - Keep the README a storefront: answer what this is and how to install or begin using it first. Put the actual quick start or a clear route to it near the top; keep developer detail elsewhere.
 - Select existing document types and formatting patterns by purpose; use descriptive headings, a logical reading order, appropriate tables, diagrams, examples and a contents list when it helps navigation. Do not force irrelevant template sections or arbitrary length limits.
 - Read the owning document before editing. Check new knowledge for redundancy and contradiction; update the relevant section in place, preserve distinct perspectives and reconcile contradictions against authority. Move content without silent discard; verify references and original knowledge after changes.
@@ -61,6 +63,10 @@ Use the applicable pattern, not every pattern. Normalize incoming documents into
 |---|---|
 | README | Project name; concise promise and explanation; immediate install/getting started (or explicit no-install action); prerequisites as needed; capabilities, status and navigation; project reference. Use informative badges and visual hierarchy only if useful. |
 | Architecture | Purpose and boundaries; visual architecture and explanation; responsibilities and interfaces; decisions and constraints; applicable verification. |
+| Architecture update | Approved intent, stable decision identifier, date, rationale, status, supersession and implementation evidence when available; preserve the decision and distinguish approval from realization. |
+| Standards deviation | Affected standard, explicit approved exception, date, rationale, scope, status and review or permanent disposition; place in Architecture or Environment according to the affected standard. Record unapproved nonconformance as open implementation work. |
+| Evidence | Intended outcome or requirement, actual check, observed result, source and applicable measurement; distinguish failure, unverified and passed checks. |
+| Backlog | Intended outcome, outstanding gap, next action, status and closure evidence; use the existing implementation home. |
 | Runbook | Intended operational state; necessary prerequisites; installation, configuration, startup and verification in actionable order. Stop when the system works as intended. |
 | Cookbook | Specific task and outcome; prerequisites; ordered actions; expected result and recovery where applicable. |
 | Operational procedure | Purpose, entry conditions, roles and authority; coordinated actions, controls, verification and recovery as applicable. |
