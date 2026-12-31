@@ -333,3 +333,14 @@ Apply GRID to any code check, defect correction or proposed implementation. Star
 5. **Observe the outcome.** Verify the intended result at the actual target, including effects that must be preserved. Record what happened and remove redundant code. If the native outcome cannot yet be achieved, identify the demonstrated gap before considering any new implementation.
 
 Do not treat the previous code, a failed implementation, or a self-created obstruction as an architectural constraint. The goal is the outcome, not preservation of the machinery. For example, a Writer's existing-KP lookup and update branch attempted to preserve accepted enrichment during repeat admission; check the target's native persistence semantics and choose the correct native command before accepting any such application-side machinery. The same method applies to gateway access and routing: use the configured MCP boundary and native authorization rather than embedding one storage product's calls or access rules in the shared gateway.
+
+### Native capability gaps and temporary exceptions
+
+When a native MCP does not expose an apparently required storage, library or service capability, **move one level up before filling the gap**:
+
+- **Reevaluate the parent outcome.** Establish whether the missing capability is genuinely necessary for achieving the higher-level intended outcome, or merely necessary for the implementation already chosen.
+- **Test alternative native paths.** Determine whether another exposed native operation, configuration or existing facility satisfies the same higher-level outcome. Do not invent an adapter or compensating implementation simply because the first operation is unavailable.
+- **Authorize a stopgap only for a demonstrated, necessary gap.** An approved temporary measure must record why the outcome is required, why native capabilities cannot yet satisfy it, the exact reason for the exception, and the conditions under which the measure becomes obsolete.
+- **Retire the stopgap when its justification expires.** Reevaluate it when the native capability or architecture changes. Remove the temporary code and its dependent configuration when the parent outcome no longer requires it or native support is available and verified. Preserve the decision and evidence, not the obsolete implementation.
+
+The existence of a stopgap is not evidence of its necessity. Its justification and retirement conditions travel with it; approval of a temporary measure does not create permanent architecture.
