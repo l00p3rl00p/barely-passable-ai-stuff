@@ -1,0 +1,71 @@
+# RC3 branch-only dispatch entry using the existing registered manual workflow path.
+# Keep in sync with jitk-capture.yml until the Capture workflow is registered.
+name: JITK Capture
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 90
+    env:
+      CARGO_INCREMENTAL: '1'
+      CARGO_PROFILE_RELEASE_LTO: 'off'
+      CARGO_PROFILE_RELEASE_CODEGEN_UNITS: '16'
+    defaults:
+      run:
+        working-directory: knowledge-positions/languages/rust/capture
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: knowledge-positions/languages/rust/capture
+          cache-on-failure: true
+          cache-workspace-crates: true
+      # Package Capture.
+      - name: Build JITK Capture
+        run: |
+          time cargo build --release --locked
+          time cargo build --release --locked
+          mkdir -p capture-payload
+          cp "target/release/jitk-capture" capture.env xberg.toml ../storages/storages.example.json capture-payload/
+          printf '%s\n' "$GITHUB_SHA" > capture-payload/revision
+          (cd capture-payload && shasum -a 256 jitk-capture > SHA256SUMS && otool -L jitk-capture | tee libraries)
+          tar -czf jitk-capture-macos-arm64.tar.gz -C capture-payload .
+      - uses: actions/upload-artifact@v4
+        with:
+          name: jitk-capture-macos-arm64
+          path: knowledge-positions/languages/rust/capture/jitk-capture-macos-arm64.tar.gz
+          if-no-files-found: error
+
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      CARGO_PROFILE_DEV_DEBUG: '0'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: knowledge-positions/languages/rust/capture
+          cache-on-failure: true
+          cache-workspace-crates: true
+      # The program that links no engine, first: it must build and pass with nothing of Ladybug present.
+      - name: Universal Read and Write, and the storage list
+        working-directory: knowledge-positions/languages/rust/capture
+        run: |
+          set -euo pipefail
+          tree="$(cargo tree --locked -e all)"
+          test -n "$tree"
+          echo "searching $(wc -l <<<"$tree") lines of the dependency tree for lbug"
+          if grep -E '(^| )lbug( |$)' <<<"$tree"; then echo "the universal program depends on lbug" >&2; exit 1; fi
+          cargo test --locked
+          # Path dependencies are not workspace members: each is tested by its own manifest.
+          cargo test --manifest-path ../storages/Cargo.toml
+          cargo test --manifest-path ../knowledge-writer/Cargo.toml
+          cargo clippy --locked --all-targets
