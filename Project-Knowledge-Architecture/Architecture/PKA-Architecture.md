@@ -31,3 +31,32 @@ Treat the five domains as mandatory foundations, not a limit on the number of do
 | Runbook, cookbooks, complex operational procedures and other general use documentation | General Documentation |
 
 Keep approved intent distinct from realized behavior. Preserve decision identities and supersession, and identify implementation evidence without rewriting the governing specification to match the implementation. Assign standards deviations to the affected domain; preserve the approved exception and rationale.
+
+## Four-part architecture — documentation, knowledge and outcomes
+
+### 1. Knowledge administrivia — the schema
+Organize project information predictably; establish where knowledge belongs; format documents for human readability; maintain references and document identities; prevent duplication, uncontrolled growth and knowledge loss; protect authoritative documents; apply Open Knowledge Format (OKF) metadata where appropriate for discovery and reuse. Define how knowledge is correctly written, organized and maintained, not how software must be built.
+
+### 2. Organized project and operational documentation — the structure
+Organize the correctly expressed knowledge within the five project domains. Make it navigable for understanding and actionable for people about to use the system. The General Documentation domain contains the foundational Runbook, cookbooks, operational procedures and general use documentation; other subject-specific knowledge remains in its owning domain.
+
+### 3. Substantive knowledge and engineering doctrine — the material
+Write the actual knowledge that populates the organized structure in part 2, following the schema in part 1. Include applicable human outcomes, architecture, specifications, engineering doctrine, implementation knowledge, acceptance criteria, evidence and operational knowledge. Treat project-specific methods such as the Human SDK and Software Development Framework (SDF) as knowledge assets, not mandatory documentation-administration rules. Use SDF authoring guidance as instructions for that document type, not as a demand to adopt a particular framework.
+
+### 4. Knowledge application and outcomes — the value
+Enable humans and intelligence to discover, select, understand, reuse and apply the correctly written knowledge in part 3, organized through part 2 according to part 1. Realize intended outcomes through action and verify actual results; do not equate well-written documentation with an achieved outcome. A Just-in-Time Knowledge (JITK) skill or deterministic Doctrine Loader can support knowledge application without owning the documentation schema or structure.
+
+```text
+1. Knowledge administrivia — schema
+              │ governs expression and organization
+              ▼
+2. Organized project and operational documentation
+              ▲
+              │ populated with
+3. Substantive knowledge and engineering doctrine
+              │ correctly expressed and organized, then applied
+              ▼
+4. Knowledge application and outcomes
+```
+
+Keep these four responsibilities distinct. Part 1 governs how to express and maintain parts 2 and 3; part 2 provides the organized home for part 3; part 4 is the value realized by applying part 3. The documentation schema does not prescribe the substantive engineering doctrine or the mechanisms used to retrieve and apply it.
