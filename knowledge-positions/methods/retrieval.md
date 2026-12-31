@@ -14,6 +14,8 @@ title: "9. Retrieval and investigative loop"
 
 ### Combinatrix — composable retrieval and computation
 
+*Research provenance: [II §3](../research/paper-2.md#3-architecture-computation-over-descriptions).*
+
 Combinatrix names the established JITK principle of composing independently callable capabilities and algorithms into reusable, outcome-directed computational methods. It is not a new storage engine, mandatory search pipeline, exposure protocol or replacement for individual native operations. The knowledge position and its evidence remain the common basis for composition.
 
 A composition may select, sequence, parallelize, combine or conditionally invoke discovery, search, retrieval, traversal, resolution, filtering, comparison and other supported computation. Algorithms are interchangeable where their contracts and evidence support the intended outcome; use existing native capabilities rather than unnecessarily rebuilding them. A human, deterministic application or LLM may invoke individual capabilities or a composed method. MCP, API and CLI expose these operations; connectivity and implementation mechanisms remain separate from the composition itself.
@@ -57,6 +59,8 @@ The illustrative principle is: **“A fuzzy match may open a door; the investiga
 
 
 ### Automatic pre-knowledge versus deliberate investigation
+
+*Research provenance: [II §2.2](../research/paper-2.md#22-pre-knowledge-recognition-and-application).*
 
 For an automatic JITK integration, the human prompt initiates retrieval without requiring intelligence to formulate a separate query or know the relevant source exists. Return a clearly identified additional pre-knowledge packet with canonical identities, source provenance, positions, associations and coverage as available. It is supporting knowledge, not the answer or authority to override the human. Current external facts still require current authoritative evidence.
 
