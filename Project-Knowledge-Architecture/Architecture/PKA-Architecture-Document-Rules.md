@@ -57,7 +57,7 @@ x-repo-knowledge:
 
 ## Protected papers and governing specifications
 
-- Treat JITK Paper I, Paper II, Paper III, the JITK SDF and its chapters as explicitly protected authoritative documents. Do not edit, rewrite, summarize, rebalance headings, normalize metadata, reorganize or migrate them under a general documentation update, release review or PKA invocation. Read/reference them as necessary; place related findings, implementation gaps and proposed amendments in existing owning records.
+- Discover the project's existing protections and authoring conventions for papers, specifications, SDF chapters, and other specialized documents. Do not edit, rewrite, summarize, rebalance headings, normalize metadata, reorganize or migrate protected documents under a general documentation update, release review or PKA invocation. Read/reference them as necessary; place related findings, implementation gaps and proposed amendments in existing owning records.
 - Require explicit owner authorization identifying the protected document and the specific change before modifying it. Within that scope, surgically update only the authorized passage; preserve everything unrelated verbatim and verify against the original baseline. Treat approval of a general document task or schema harmonization as insufficient authorization. Never treat an implementation defect as permission to change its governing requirement.
 - Apply the same preservation discipline to other approved papers, specifications, evidence and protected contracts. Use the research-paper or SDF writing pattern for new documents and explicitly authorized modifications, not retroactive normalization of a mature manuscript.
 
@@ -76,7 +76,7 @@ Use the applicable pattern, not every pattern. Normalize incoming documents into
 | Runbook | Intended operational state; necessary prerequisites; installation, configuration, startup and verification in actionable order. Stop when the system works as intended. |
 | Cookbook | Specific task and outcome; prerequisites; ordered actions; expected result and recovery where applicable. |
 | Operational procedure | Purpose, entry conditions, roles and authority; coordinated actions, controls, verification and recovery as applicable. |
-| Research paper | Research question and contribution; appropriate prior work, definitions, argument or method, evidence/results, limitations and references; preserve the author's intellectual development, claims and qualifications. Do not impose a rigid template on an established paper. |
+| Other / specialized documents (including papers) | Find and follow the applicable contribution guide, authoring instructions or existing approved document of the same type as the representative pattern. Preserve the document's content, existing conventions and protections. Do not impose a generic template. |
 | SDF | Apply PKA.yaml#sdf-authoring for new frameworks or specifically authorized changes; keep governing intent, requirements, chapters and verification traceability intact. |
 | Changelog | Unreleased; version and ISO date; applicable Added, Changed, Deprecated, Removed, Fixed, Security groups; meaningful changes, not a commit dump. Apply semantic versioning when the project has a versioned public contract: MAJOR incompatible, MINOR compatible additions, PATCH compatible fixes. |
 
