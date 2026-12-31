@@ -1,3 +1,16 @@
+---
+type: Guide
+title: "PKA SDF authoring"
+description: "How to author a governing software development framework and derive verification."
+tags: ["sdf","specification","verification"]
+status: draft
+x-repo-knowledge:
+  schema_version: 1
+  profile: guide
+  topics: ["software development framework","requirements","conformance"]
+  aliases: ["SDF"]
+---
+
 # Authoring a Software Development Framework (SDF)
 
 ## Purpose

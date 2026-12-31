@@ -1,3 +1,29 @@
+---
+type: Guide
+title: "PKA document rules"
+description: "Authoring, normalization, preservation and maintenance of project documentation."
+tags: ["documentation","writing-standards"]
+status: draft
+sources:
+  - title: "Owner-adopted README template"
+    resource: "https://github.com/l00p3rl00p/git-shared-workflows/blob/main/README.template.md"
+  - title: "GitHub README guidance"
+    resource: "https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/about-readmes"
+  - title: "Keep a Changelog"
+    resource: "https://keepachangelog.com/en/1.1.0/"
+  - title: "Semantic Versioning"
+    resource: "https://semver.org/"
+  - title: "Google headings"
+    resource: "https://developers.google.com/style/headings"
+  - title: "Google procedures"
+    resource: "https://developers.google.com/style/procedures"
+x-repo-knowledge:
+  schema_version: 1
+  profile: guide
+  topics: ["document normalization","document provenance","README","changelog"]
+  aliases: []
+---
+
 # Document rules
 - Assign each authoritative document one owning domain.
 - Include the project or component name in authoritative document filenames except README.md.
@@ -18,10 +44,35 @@
 - Preserve proven environment-specific compositions and execution evidence where useful; discover and consume existing capabilities before recreating them.
 
 ## Document expression and maintenance
-- Keep the README a storefront: purpose, capabilities, current status, quick start and direction to the project directory. Aim for a first-time reader to understand how to begin in about a minute; keep developer detail elsewhere.
+- Keep the README a storefront: answer what this is and how to install or begin using it first. Put the actual quick start or a clear route to it near the top; keep developer detail elsewhere.
 - Select existing document types and formatting patterns by purpose; use descriptive headings, a logical reading order, appropriate tables, diagrams, examples and a contents list when it helps navigation. Do not force irrelevant template sections or arbitrary length limits.
 - Read the owning document before editing. Check new knowledge for redundancy and contradiction; update the relevant section in place, preserve distinct perspectives and reconcile contradictions against authority. Move content without silent discard; verify references and original knowledge after changes.
 - Preserve native executable artifacts and source evidence; do not duplicate them as narrative merely to satisfy a template. Keep routine operational receipts and temporary logs distinct from durable findings.
 - Respect existing protected-document markers, locked contracts, approved mission and decision records. Record material changes and supersession explicitly; do not reinterpret prior intent or edit historical evidence to conceal divergence.
-- Consult the existing project's adopted document standards, specification templates and engineering doctrine where applicable. Use their established procedures and deterministic validation rather than duplicating them in PKA. Keep PKA's organizing rules separate from project-specific build governance.
+- Consult only the applicable document standard and native OKF profile (PKA.yaml#knowledge-graph). Use existing adopted standards and deterministic validation rather than duplicating them. Keep PKA's organizing rules separate from project-specific build governance.
 - Apply PKA.yaml#sdf-authoring when writing a governing Software Development Framework (SDF).
+
+
+## Representative writing patterns
+
+Use the applicable pattern, not every pattern. Normalize incoming documents into this form while preserving substantive information, evidence, authority and context. Reorganize instead of summarizing away distinct knowledge; retain diagrams, tables, examples and citations where they convey information.
+
+| Document | Representative structure |
+|---|---|
+| README | Project name; concise promise and explanation; immediate install/getting started (or explicit no-install action); prerequisites as needed; capabilities, status and navigation; project reference. Use informative badges and visual hierarchy only if useful. |
+| Architecture | Purpose and boundaries; visual architecture and explanation; responsibilities and interfaces; decisions and constraints; applicable verification. |
+| Runbook | Intended operational state; necessary prerequisites; installation, configuration, startup and verification in actionable order. Stop when the system works as intended. |
+| Cookbook | Specific task and outcome; prerequisites; ordered actions; expected result and recovery where applicable. |
+| Operational procedure | Purpose, entry conditions, roles and authority; coordinated actions, controls, verification and recovery as applicable. |
+| SDF | Apply PKA.yaml#sdf-authoring. |
+| Changelog | Unreleased; version and ISO date; applicable Added, Changed, Deprecated, Removed, Fixed, Security groups; meaningful changes, not a commit dump. Apply semantic versioning when the project has a versioned public contract: MAJOR incompatible, MINOR compatible additions, PATCH compatible fixes. |
+
+Use a single H1 and meaningful, nested headings; avoid skipped levels and irrelevant template sections. Express architecture visually alongside prose. Start procedural instructions with action verbs. Use native OKF metadata for knowledge documents, including their own standards and templates where those are knowledge documents.
+
+### Origins
+
+- README: [GitHub README guidance](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/about-readmes); [owner-adopted README template](https://github.com/l00p3rl00p/git-shared-workflows/blob/main/README.template.md) (purpose, quick start, visual navigation and project reference).
+- Headings and instructions: [Google heading guidance](https://developers.google.com/style/headings); [Google procedure guidance](https://developers.google.com/style/procedures).
+- Changelog and release versions: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); [Semantic Versioning](https://semver.org/).
+
+Use these origins to resolve ambiguity; do not make reading the complete external guidance a prerequisite for ordinary authoring.

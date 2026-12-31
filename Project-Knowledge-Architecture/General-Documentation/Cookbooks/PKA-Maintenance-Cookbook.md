@@ -1,3 +1,16 @@
+---
+type: Cookbook
+title: "PKA maintenance cookbook"
+description: "Repeatable recipe for maintaining and extending project knowledge."
+tags: ["cookbook","maintenance"]
+status: draft
+x-repo-knowledge:
+  schema_version: 1
+  profile: cookbook
+  topics: ["document maintenance","component extraction"]
+  aliases: []
+---
+
 # Project knowledge maintenance cookbook
 
 Maintain or extend an established PKA project using the following recipe.
