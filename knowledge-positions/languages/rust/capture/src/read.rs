@@ -40,7 +40,7 @@ pub fn tools() -> Vec<J> {
 fn selected(a: &J) -> Result<String, String> {
     let name = match a.get("storage") {
         Some(s) => s.as_str().ok_or("storage must be a configured provider name")?.to_owned(),
-        None => std::env::var("JITK_STORAGE").unwrap_or_else(|_| "ladybug".into()),
+        None => crate::setting("JITK_STORAGE").map_err(|e| e.to_string())?,
     };
     Ok(name)
 }
@@ -263,7 +263,7 @@ pub async fn invoke(r: CallToolRequestParams) -> Result<CallToolResponse,ErrorDa
     }).await.map_err(|_|ErrorData::internal_error("Read worker interrupted; check operational status before repeating the call",None))?
       .map_err(|e|ErrorData::internal_error(e,None))?;
     // Preserve the native MCP result (including its result content, structuredContent
-    // and isError); do not invent JITK records or attach a Ladybug receipt.
+    // and isError); do not invent JITK records or attach a storage-specific receipt.
     let result: CallToolResult=serde_json::from_value(result).map_err(|_|ErrorData::internal_error("Provider returned an invalid MCP tool result; inspect its native protocol support",None))?;
     Ok(result.into())
 }
