@@ -72,12 +72,7 @@ impl Writer {
     fn rows(&mut self, name: &str, values: Value, columns: &[&str]) -> std::result::Result<Vec<Value>, PublishError> {
         let at = self.entry("/answer/rows")?.as_str().ok_or_else(|| PublishError::Failed("write.statements /answer/rows is not a string".into()))?.to_string();
         let answer = self.step(name, values)?;
-        let rows = answer.pointer(&at).and_then(Value::as_array)
-            .ok_or_else(|| PublishError::Unknown(format!("step {name}: the answer has no list of rows at {at}")))?;
-        for column in columns {
-            if rows.iter().any(|r| r.get(column).is_none()) { return Err(PublishError::Unknown(format!("step {name}: a row of the answer has no column {column}"))) }
-        }
-        Ok(rows.clone())
+        checked_rows(&self.statements, name, &at, &answer, columns)
     }
 
     /// Reads the current records of `keys`, many per call.
@@ -313,5 +308,54 @@ impl Store for Writer {
             }
         }
         Ok(())
+    }
+}
+
+/// Reject partial native results before interpreting missing records as absent. A storage that
+/// declares its completeness marker must return it; native `truncated` is also recognized by default.
+fn checked_rows(statements: &Value, name: &str, at: &str, answer: &Value, columns: &[&str]) -> std::result::Result<Vec<Value>, PublishError> {
+    let incomplete = |path: &str| PublishError::Unknown(format!("step {name}: incomplete or invalid native answer at {path}"));
+    let configured = statements.pointer("/answer/truncated");
+    let path = match configured {
+        Some(value) => value.as_str().ok_or_else(|| PublishError::Failed("write.statements /answer/truncated is not a string".into()))?,
+        None => "/truncated",
+    };
+    match answer.pointer(path) {
+        Some(Value::Bool(false)) => (),
+        None if configured.is_none() => (),
+        _ => return Err(incomplete(path)),
+    }
+    let rows = answer.pointer(at).and_then(Value::as_array)
+        .ok_or_else(|| PublishError::Unknown(format!("step {name}: the answer has no list of rows at {at}")))?;
+    for column in columns {
+        if rows.iter().any(|r| r.get(column).is_none()) { return Err(PublishError::Unknown(format!("step {name}: a row of the answer has no column {column}"))) }
+    }
+    Ok(rows.clone())
+}
+
+#[cfg(test)]
+mod response_tests {
+    use super::*;
+
+    #[test]
+    fn rejects_truncated_native_rows() {
+        let statements = json!({});
+        let mut answer = json!({"rows": [{"id": "a"}], "returned": 1, "row_count": 2, "offset": 0, "truncated": true, "next_offset": 1});
+        assert!(matches!(checked_rows(&statements, "existing", "/rows", &answer, &["id"]), Err(PublishError::Unknown(_))));
+        answer["truncated"] = json!(false);
+        answer["row_count"] = json!(1);
+        assert_eq!(checked_rows(&statements, "existing", "/rows", &answer, &["id"]).unwrap(), vec![json!({"id": "a"})]);
+        answer["truncated"] = json!("false");
+        assert!(matches!(checked_rows(&statements, "existing", "/rows", &answer, &["id"]), Err(PublishError::Unknown(_))));
+    }
+
+    #[test]
+    fn configured_completeness_marker_is_required() {
+        let statements = json!({"answer": {"truncated": "/coverage/partial"}});
+        let mut answer = json!({"rows": []});
+        assert!(matches!(checked_rows(&statements, "held", "/rows", &answer, &["key"]), Err(PublishError::Unknown(_))));
+        answer["coverage"] = json!({"partial": false});
+        assert!(checked_rows(&statements, "held", "/rows", &answer, &["key"]).unwrap().is_empty());
+        assert!(checked_rows(&json!({}), "held", "/rows", &json!({"rows": []}), &["key"]).unwrap().is_empty());
     }
 }
