@@ -115,6 +115,8 @@ Use the implementation's existing capability matrix and evidence reports; no sec
 
 ### Work Event Emission (SDF-MEASURE-01)
 
+*Research provenance: [III §3](../research/paper-3.md#3-evaluating-the-economics-of-orchestration).*
+
 Mandatory for every SDF implementation from Phase 1, so that every later phase has a comparable baseline. Work produces information: these facts are emitted by the execution itself, through the implementation's existing operational log. No second store, report or reporting step is required. Measurement and analysis happen afterward, from the emitted events.
 
 Implementations MUST emit each work event as an [OpenTelemetry span](https://opentelemetry.io/docs/specs/otel/trace/api/#span) through the existing instrumentation path. Use the span name and start/end timestamps for the operation and interval. Where a retrieval is also a tool call, record both roles on the same span or link the nested spans and attribute each cost once. Carry the remaining minimum fields as attributes or linked event data. Preserve trace and span identities across export and identify retries separately. Record the work outcome explicitly because span status alone cannot distinguish acceptance from rework. Use identifiers instead of source contents or credentials.
