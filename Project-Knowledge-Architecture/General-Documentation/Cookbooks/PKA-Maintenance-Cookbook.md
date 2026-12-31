@@ -1,4 +1,7 @@
-# Runbook
+# Project knowledge maintenance cookbook
+
+Maintain or extend an established PKA project using the following recipe.
+
 - Establish README, project YAML and five domains.
 - Identify the authoritative location before adding knowledge.
 - Create distinct documents only when warranted; name and register them.
