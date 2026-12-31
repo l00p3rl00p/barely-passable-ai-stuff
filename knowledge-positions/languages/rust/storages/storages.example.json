@@ -1,13 +1,203 @@
 {
   "mcpServers": {
     "ladybug": {
-      "url": "http://127.0.0.1:8000/mcp"
+      "url": "http://127.0.0.1:8000/mcp",
+      "write": {
+        "records": "KnowledgeItem",
+        "requestBytes": 65536,
+        "arguments": {
+          "max_rows": 1024,
+          "max_chars": 1000000
+        },
+        "statements": {
+          "answer": {
+            "rows": "/rows",
+            "truncated": "/truncated"
+          },
+          "limits": {
+            "keys": 50,
+            "loadRows": 8000,
+            "loadBytes": 31457280,
+            "vectorBytes": 6144,
+            "pieceBytes": 40000
+          },
+          "rows": {
+            "position": {
+              "data": "$data"
+            },
+            "edge": {
+              "from": "$from",
+              "to": "$to",
+              "data": "$data"
+            },
+            "piece": {
+              "id": "$id",
+              "data": "$data"
+            }
+          },
+          "load": {
+            "positions": {
+              "tool": "write",
+              "assign": {
+                "id": "",
+                "ukc_schema": "n.ukc_schema = r.data.ukc_schema",
+                "type": "n.type = r.data.type",
+                "kind": "n.kind = r.data.kind",
+                "generated_by": "n.generated_by = r.data.generated_by",
+                "generated_at": "n.generated_at = timestamp(r.data.generated_at)",
+                "x_ukc_record_json": "n.x_ukc_record_json = r.data.x_ukc_record_json",
+                "sources_json": "n.sources_json = r.data.sources_json",
+                "native_seq": "n.native_seq = r.data.native_seq",
+                "native_parser": "n.native_parser = r.data.native_parser",
+                "owner_namespace": "n.owner_namespace = r.data.owner_namespace",
+                "source_id": "n.source_id = r.data.source_id",
+                "source_address": "n.source_address = r.data.source_address",
+                "source_version_sha256": "n.source_version_sha256 = r.data.source_version_sha256",
+                "source_precision": "n.source_precision = r.data.source_precision",
+                "status": "n.status = r.data.status",
+                "enrichment_touches": "n.enrichment_touches = r.data.enrichment_touches",
+                "enrichment_touch_limit": "n.enrichment_touch_limit = r.data.enrichment_touch_limit",
+                "enrichment_frozen": "n.enrichment_frozen = r.data.enrichment_frozen",
+                "heading": "n.heading = r.data.heading",
+                "terms": "n.terms = r.data.terms",
+                "values_json": "n.values_json = r.data.values_json",
+                "span_sha256": "n.span_sha256 = r.data.span_sha256",
+                "position_unit": "n.position_unit = r.data.position_unit",
+                "start_byte": "n.start_byte = r.data.start_byte",
+                "end_byte": "n.end_byte = r.data.end_byte",
+                "vector_model2vec_256": "n.vector_model2vec_256 = CAST(r.data.vector_model2vec_256, 'FLOAT[256]')",
+                "vector_model2vec_256_status": "n.vector_model2vec_256_status = r.data.vector_model2vec_256_status",
+                "native_json": "n.native_json = r.data.native_json"
+              },
+              "arguments": {
+                "query": "UNWIND $rows AS r MERGE (n:KnowledgeItem {id: r.data.id}) SET ${assign}",
+                "params": {
+                  "rows": "$rows"
+                }
+              }
+            },
+            "edges": {
+              "tool": "write",
+              "assign": {
+                "relation": "n.relation = r.data.relation",
+                "evidence_key": "",
+                "evidence": "n.evidence = r.data.evidence",
+                "qualification": "n.qualification = r.data.qualification",
+                "status": "n.status = r.data.status",
+                "origin": "n.origin = r.data.origin"
+              },
+              "arguments": {
+                "query": "UNWIND $rows AS r MATCH (a:KnowledgeItem {id: r.`from`}), (b:KnowledgeItem {id: r.`to`}) MERGE (a)-[n:Relationship {evidence_key: r.data.evidence_key}]->(b) SET ${assign}",
+                "params": {
+                  "rows": "$rows"
+                }
+              }
+            },
+            "pieces": {
+              "tool": "write",
+              "assign": {
+                "source": "n.source = r.data.source",
+                "authority": "n.authority = r.data.authority",
+                "address": "n.address = r.data.address",
+                "version": "n.version = r.data.version",
+                "seq": "n.seq = r.data.seq",
+                "kind": "n.kind = r.data.kind",
+                "payload": "n.payload = r.data.payload"
+              },
+              "arguments": {
+                "query": "UNWIND $rows AS r MERGE (n:NativeOutput {id: r.id}) SET ${assign}",
+                "params": {
+                  "rows": "$rows"
+                }
+              }
+            }
+          },
+          "held": {
+            "tool": "read",
+            "arguments": {
+              "query": "MATCH (n:KnowledgeItem) WHERE n.owner_namespace = $authority AND n.kind = 'source' AND n.status = 'stable' AND n.source_id IN $keys RETURN n.source_id AS key, n.source_version_sha256 AS version, n.native_json AS native",
+              "params": {
+                "authority": "$authority",
+                "keys": "$keys"
+              }
+            }
+          },
+          "count": {
+            "tool": "read",
+            "arguments": {
+              "query": "MATCH (n:KnowledgeItem) WHERE n.owner_namespace = $authority AND n.source_id = $key RETURN n.source_version_sha256 AS version, count(n) AS n",
+              "params": {
+                "authority": "$authority",
+                "key": "$key"
+              }
+            }
+          },
+          "settle": {
+            "tool": "write",
+            "arguments": {
+              "statements": [
+                {
+                  "query": "MATCH (n:KnowledgeItem) WHERE n.owner_namespace = $authority AND n.source_id = $key AND n.source_version_sha256 <> $version AND n.status = 'stable' AND n.id >= $from AND n.id < $to SET n.status = 'deprecated'",
+                  "params": {
+                    "authority": "$authority",
+                    "key": "$key",
+                    "version": "$version",
+                    "from": "$from",
+                    "to": "$to"
+                  }
+                },
+                {
+                  "query": "MATCH (n:KnowledgeItem) WHERE n.owner_namespace = $authority AND n.source_id = $key AND n.source_version_sha256 = $version AND n.status = 'deprecated' AND n.id >= $from AND n.id < $to SET n.status = 'stable'",
+                  "params": {
+                    "authority": "$authority",
+                    "key": "$key",
+                    "version": "$version",
+                    "from": "$from",
+                    "to": "$to"
+                  }
+                }
+              ]
+            }
+          },
+          "places": {
+            "positions": {
+              "table": "KnowledgeItem",
+              "name": "n.${name}",
+              "tool": "read",
+              "arguments": {
+                "query": "MATCH (n:KnowledgeItem) WHERE n.id = '' RETURN ${names} LIMIT 1"
+              }
+            },
+            "edges": {
+              "table": "Relationship",
+              "name": "n.${name}",
+              "tool": "read",
+              "arguments": {
+                "query": "MATCH (:KnowledgeItem)-[n:Relationship]->(:KnowledgeItem) RETURN ${names} LIMIT 1"
+              }
+            },
+            "pieces": {
+              "table": "NativeOutput",
+              "name": "n.${name}",
+              "tool": "read",
+              "arguments": {
+                "query": "MATCH (n:NativeOutput) WHERE n.id = '' RETURN ${names} LIMIT 1"
+              }
+            }
+          }
+        }
+      }
     },
     "omnigraph": {
       "url": "http://127.0.0.1:8765/mcp",
       "tokenFile": "~/path/to/omnigraph.token",
       "write": {
-        "records": "KnowledgeItem", "arguments": { "graph": "knowledge", "branch": "main" }, "requestBytes": 65536,
+        "records": "KnowledgeItem",
+        "arguments": {
+          "graph": "knowledge",
+          "branch": "main"
+        },
+        "requestBytes": 65536,
         "statements": {
           "answer": {
             "rows": "/rows",
@@ -110,23 +300,58 @@
       },
       "retire": {
         "tool": "mutate",
-        "arguments": { "graph": "knowledge", "branch": "main", "params": { "id": "$id" },
-          "query": "query retire($id: String) { update KnowledgeItem set { status: \"deprecated\" } where id = $id and status != \"deprecated\" }" },
-        "confirm": { "tool": "query", "arguments": { "graph": "knowledge", "branch": "main", "params": { "id": "$id" },
-          "query": "query gone($id: String) { match { $k: KnowledgeItem { id: $id, status: \"deprecated\" } } return { $k.id } }" } }
+        "arguments": {
+          "graph": "knowledge",
+          "branch": "main",
+          "params": {
+            "id": "$id"
+          },
+          "query": "query retire($id: String) { update KnowledgeItem set { status: \"deprecated\" } where id = $id and status != \"deprecated\" }"
+        },
+        "confirm": {
+          "tool": "query",
+          "arguments": {
+            "graph": "knowledge",
+            "branch": "main",
+            "params": {
+              "id": "$id"
+            },
+            "query": "query gone($id: String) { match { $k: KnowledgeItem { id: $id, status: \"deprecated\" } } return { $k.id } }"
+          }
+        }
       }
     },
     "ladybug-cypher": {
       "command": "uvx",
-      "args": ["mcp-server-ladybug", "--db-path", "~/path/to/database.lbdb"],
-      "retire": { "tool": "query", "arguments": { "query": "MATCH (n:JItem {id:'${id}'}) SET n.active=false RETURN n.id" } }
+      "args": [
+        "mcp-server-ladybug",
+        "--db-path",
+        "~/path/to/database.lbdb"
+      ],
+      "retire": {
+        "tool": "query",
+        "arguments": {
+          "query": "MATCH (n:JItem {id:'${id}'}) SET n.active=false RETURN n.id"
+        }
+      }
     },
     "files": {
       "command": "claude",
-      "args": ["mcp", "serve"],
+      "args": [
+        "mcp",
+        "serve"
+      ],
       "cwd": "~/knowledge-inbox",
-      "readTools": ["Read"],
-      "write": { "tool": "Write", "arguments": { "file_path": "$name", "content": "$text" } }
+      "readTools": [
+        "Read"
+      ],
+      "write": {
+        "tool": "Write",
+        "arguments": {
+          "file_path": "$name",
+          "content": "$text"
+        }
+      }
     }
   }
 }

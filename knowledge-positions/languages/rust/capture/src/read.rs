@@ -145,7 +145,7 @@ fn hybrid_stage(provider: &Provider, calls: &J, methods: &[&str], seeds: &[Strin
                     // Keep failed native receipts as evidence of execution, not as verified KP seeds.
                     if status=="failed" {
                         tracing::debug!(method, elapsed_ms=started.elapsed().as_millis() as u64,status,"native hybrid constituent");
-                        return json!({"method":method,"status":status,"native":native});
+                        return json!({"method":method,"status":status,"native":compact_receipt(native)});
                     }
                     if call["library_input"]==true {
                         if let Some(rows)=rows {
@@ -154,16 +154,16 @@ fn hybrid_stage(provider: &Provider, calls: &J, methods: &[&str], seeds: &[Strin
                                     tracing::debug!(method, elapsed_ms=started.elapsed().as_millis() as u64, "native resonance library constituent");
                                     if result["complete"]!=true {status="partial";}
                                     let ids=result["results"].as_array().into_iter().flatten().filter_map(|r|r["id"].as_str()).collect::<Vec<_>>();
-                                    return json!({"method":method,"status":status,"ids":ids,"library_result":result,"native":native});
+                                    return json!({"method":method,"status":status,"ids":ids,"library_result":result,"native":compact_receipt(native)});
                                 },
                                 Err(reason)=>{
                                     tracing::debug!(method, elapsed_ms=started.elapsed().as_millis() as u64, "native resonance library constituent failed");
-                                    return json!({"method":method,"status":"partial","reason":reason,"native":native})
+                                    return json!({"method":method,"status":"partial","reason":reason,"native":compact_receipt(native)})
                                 }
                             }
                         }
                         tracing::debug!(method, elapsed_ms=started.elapsed().as_millis() as u64, "native resonance library input absent");
-                        return json!({"method":method,"status":"partial","reason":"native learned-use input rows absent","native":native})
+                        return json!({"method":method,"status":"partial","reason":"native learned-use input rows absent","native":compact_receipt(native)})
                     }
                     // Property-valued graph outputs are legitimate evidence without a KP id.
                     // For ordinary KP-returning methods, missing identities are a coverage gap.
@@ -171,12 +171,25 @@ fn hybrid_stage(provider: &Provider, calls: &J, methods: &[&str], seeds: &[Strin
                     let missing_ids=!graph_property && rows.is_some_and(|rows| rows.len()!=ids.len());
                     if missing_ids { status="partial"; }
                     tracing::debug!(method, elapsed_ms=started.elapsed().as_millis() as u64, status, "native hybrid constituent");
-                    json!({"method":method,"status":status,"ids":ids,"native":native,"identity_coverage":if missing_ids {"partial"} else {"not_further_assessed"}})
+                    json!({"method":method,"status":status,"ids":ids,"native":compact_receipt(native),"identity_coverage":if missing_ids {"partial"} else {"not_further_assessed"}})
                 }
             }
         })).collect();
         tasks.into_iter().zip(methods).map(|(t,m)|t.join().unwrap_or_else(|_|json!({"method":m,"status":"failed","error":"native worker panicked"}))).collect()
     })
+}
+
+// Native MCPs can send the same result in both encodings. Preserve every
+// distinct content item and every structured value, but do not repeat an exact
+// JSON mirror inside each hybrid receipt. Direct native read remains unchanged.
+fn compact_receipt(mut native: J) -> J {
+    if let Some(structured) = native.get("structuredContent").filter(|v| !v.is_null()).cloned() {
+        if let Some(content) = native.get_mut("content").and_then(J::as_array_mut) {
+            content.retain(|item| !(item["type"] == "text" &&
+                item["text"].as_str().and_then(|s| serde_json::from_str::<J>(s).ok()).as_ref() == Some(&structured)));
+        }
+    }
+    native
 }
 
 fn hybrid_ids(groups: &[J]) -> Vec<String> {
@@ -278,6 +291,17 @@ pub async fn serve_stdio() -> Result<(),String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn hybrid_receipt_removes_only_identical_json_mirror() {
+        let data=json!({"rows":[{"id":"ukc:a","text":"actual evidence"}],"truncated":true,"next_offset":1});
+        let result=compact_receipt(json!({"structuredContent":data,"content":[
+            {"type":"text","text":data.to_string()},
+            {"type":"text","text":"distinct evidence"},
+            {"type":"text","text":"{\"rows\":[]}"}]}));
+        assert_eq!(result["structuredContent"],data);
+        assert_eq!(result["content"].as_array().unwrap().len(),2);
+        assert_eq!(result["content"][0]["text"],"distinct evidence");
+    }
     #[test]
     fn native_read_name_is_not_reserved() {
         assert!(is_router_tool(&tools()[1]));

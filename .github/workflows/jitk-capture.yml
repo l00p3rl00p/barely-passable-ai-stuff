@@ -49,7 +49,9 @@ jobs:
           components: clippy
       - uses: Swatinem/rust-cache@v2
         with:
-          workspaces: knowledge-positions/languages/rust/capture
+          workspaces: |
+            knowledge-positions/languages/rust/capture
+            knowledge-positions/languages/rust/ladybug-mcp
           cache-on-failure: true
           cache-workspace-crates: true
       # The program that links no engine, first: it must build and pass with nothing of Ladybug present.
@@ -66,3 +68,10 @@ jobs:
           cargo test --manifest-path ../storages/Cargo.toml
           cargo test --manifest-path ../knowledge-writer/Cargo.toml
           cargo clippy --locked --all-targets
+      - name: Real native MCP write and universal read
+        working-directory: knowledge-positions/languages/rust/capture
+        run: |
+          set -euo pipefail
+          time cargo build --locked
+          time cargo build --manifest-path ../ladybug-mcp/Cargo.toml --release --locked
+          timeout 900 python3 tests/wire.py target/debug/jitk-capture ../ladybug-mcp/target/release/ladybug-mcp

@@ -11,7 +11,7 @@ use jitk_storages::{self as storages, Session};
 use serde_json::{json, Map, Value};
 
 /// Raised when the record gains values: sources stored before it are written once more, which fills them in.
-const RECORD: u64 = 2;
+const RECORD: u64 = 3;
 /// Ids are hashes, so equal ranges of them split any number of positions evenly: at most about `most` each.
 fn ranges(count: usize, most: usize) -> Vec<(String, String)> {
     let n = count.div_ceil(most).clamp(1, 4096);
@@ -91,13 +91,63 @@ impl Writer {
         Ok(())
     }
 
-    /// Loads `lines` in as few calls as the request and the commit limits allow.
-    fn load(&mut self, lines: &[String], width: usize) -> std::result::Result<(), PublishError> {
+    /// Load the existing record batches through the configured native representation.
+    /// A provider can consume JSONL or typed rows. Typed rows are grouped by field set
+    /// so native parameter binding never needs to guess the type of an absent field.
+    fn load(&mut self, table: &str, lines: &[String], width: usize) -> std::result::Result<(), PublishError> {
+        if lines.is_empty() { return Ok(()) }
+        let recipe = format!("/load/{table}");
+        if self.statements.pointer(&recipe).is_some() {
+            let fields = self.entry(&format!("{recipe}/assign"))?.as_object()
+                .ok_or_else(|| PublishError::Failed(format!("{recipe}/assign must be an object")))?;
+            let mut groups = std::collections::BTreeMap::<Vec<String>, Vec<Value>>::new();
+            for line in lines {
+                let row: Value = serde_json::from_str(line).map_err(|e| PublishError::Failed(e.to_string()))?;
+                let keys = row["data"].as_object().ok_or_else(|| PublishError::Failed("typed row has no data object".into()))?
+                    .keys().cloned().collect::<Vec<_>>();
+                groups.entry(keys).or_default().push(row);
+            }
+            // Prepare every group and every request before sending this batch.
+            let mut calls = Vec::new();
+            let most = self.number("/limits/loadRows")?.max(1);
+            let budget = self.number("/limits/loadBytes")?.min(self.request_bytes);
+            for (keys, rows) in groups {
+                let mut assignments = Vec::new();
+                for key in keys {
+                    let value = fields.get(&key).ok_or_else(|| PublishError::Failed(format!("{recipe}: no native assignment for {key}")))?;
+                    if let Some(v) = value.as_str() {
+                        if !v.is_empty() { assignments.push(v); }
+                    } else { return Err(PublishError::Failed(format!("{recipe}: assignment for {key} must be a string"))) }
+                }
+                let assign = assignments.join(", ");
+                let tool = self.text(&format!("{recipe}/tool"), json!({}))?;
+                let bind = |rows: &[Value]| self.bound(&format!("{recipe}/arguments"), json!({"rows":rows,"assign":assign}));
+                let mut batch = Vec::new();
+                let mut bytes = 0;
+                for row in rows {
+                    let size = row.to_string().len() + width + 1;
+                    if !batch.is_empty() && (batch.len() >= most || bytes + size + 1024 > budget) {
+                        calls.push((tool.clone(), bind(&batch)?)); batch.clear(); bytes = 0;
+                    }
+                    batch.push(row); bytes += size;
+                }
+                if !batch.is_empty() { calls.push((tool.clone(), bind(&batch)?)); }
+            }
+            for (_, args) in &calls {
+                let mut args = args.clone();
+                for (k,v) in &self.arguments { args[k] = v.clone(); }
+                if args.to_string().len() + 512 > self.request_bytes {
+                    return Err(PublishError::Failed("typed load request exceeds configured requestBytes".into()))
+                }
+            }
+            for (tool, args) in calls { self.call(&tool, args)?; }
+            return Ok(())
+        }
         let (mut data, mut rows, mut bytes, mut escaped) = (String::new(), 0, 0, 0);
         let (most_rows, most_bytes) = (self.number("/limits/loadRows")?, self.number("/limits/loadBytes")?);
         for line in lines {
             let size = json!(line).to_string().len(); // as it is escaped inside the request
-            if rows == most_rows || bytes + line.len() + width > most_bytes || escaped + size + 1024 > self.request_bytes {
+            if rows > 0 && (rows == most_rows || bytes + line.len() + width > most_bytes || escaped + size + 1024 > self.request_bytes) {
                 self.step("load", json!({"data": std::mem::take(&mut data)}))?;
                 (rows, bytes, escaped) = (0, 0, 0);
             }
@@ -143,7 +193,7 @@ impl Writer {
 
 /// What `held` needs to know about a source's extraction; the same on all its positions.
 fn native(s: &Source, pieces: usize) -> String {
-    json!({"values_pieces": pieces, "record": RECORD, "parser": s.parser, "extractor": s.extractor, "completion": s.completion.as_str(), "diagnostic": s.diagnostic}).to_string()
+    json!({"values_pieces": pieces, "values_first_seq": 0, "record": RECORD, "parser": s.parser, "extractor": s.extractor, "completion": s.completion.as_str(), "diagnostic": s.diagnostic}).to_string()
 }
 
 /// Every parser output of a source, whole: JSON and text as delivered, Arrow syntax trees as base64.
@@ -201,14 +251,14 @@ impl Store for Writer {
                 }
                 settle.push((s, same.max(other)));
             }
-            // The first piece is in the source position, the rest in `NativeOutput`. Fixed ids: a repeat replaces.
+            // All native observation pieces use the configured native-output rows. Fixed ids: a repeat replaces.
             let all = values(s).map_err(failed)?;
             let cut = pieces(&all, piece);
-            let (native, first) = (native(s, cut.len()), cut[0].to_string());
+            let native = native(s, cut.len());
             for p in &record.positions {
                 names.extend(p.fields.keys().cloned());
                 if p.is_source {
-                    for (seq, text) in cut.iter().enumerate().skip(1) {
+                    for (seq, text) in cut.iter().enumerate() {
                         let data = json!({"source": p.id, "authority": s.authority, "address": s.key, "version": s.version, "seq": seq, "kind": "values_json", "payload": text});
                         rest_names.extend(data.as_object().into_iter().flatten().map(|(k, _)| k.clone()));
                         rest.push(self.bound("/rows/piece", json!({"id": format!("{}:values:{seq}", p.id), "data": data}))?.to_string());
@@ -220,7 +270,7 @@ impl Store for Writer {
                     nodes.push(node.to_string());
                     node["data"]["status"] = json!("stable");
                     node["data"]["native_json"] = json!(native);
-                    node["data"]["values_json"] = json!(first);
+                    // Keep the source KP passage; native parser output is retrieved separately.
                     current.push(node.to_string());
                 } else { nodes.push(node.to_string()) }
             }
@@ -237,10 +287,10 @@ impl Store for Writer {
         self.places("positions", &names)?;
         self.places("edges", &edge_names)?;
         self.places("pieces", &rest_names)?;
-        self.load(&nodes, vector_bytes)?;
-        self.load(&edges, 0)?;
-        self.load(&rest, 0)?;
-        self.load(&current, vector_bytes)?;
+        self.load("positions", &nodes, vector_bytes)?;
+        self.load("edges", &edges, 0)?;
+        self.load("pieces", &rest, 0)?;
+        self.load("positions", &current, vector_bytes)?;
         for (s, count) in settle {
             for (from, to) in ranges(count, 2_000) {
                 self.step("settle", json!({"authority": s.authority, "key": s.key, "version": s.version, "from": from, "to": to}))?;
