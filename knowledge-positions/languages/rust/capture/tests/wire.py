@@ -123,7 +123,9 @@ with tempfile.TemporaryDirectory() as directory:
                 metadata = json.loads(sources[0]["native"])
                 pieces = read("MATCH (n:NativeOutput) WHERE n.source=$id RETURN n.seq AS seq,n.payload AS payload ORDER BY n.seq", id=sources[0]["id"])
                 assert [p["seq"] for p in pieces] == list(range(metadata["values_pieces"])), metadata
-                assert json.loads("".join(p["payload"] for p in pieces)), "native output not retrievable"
+                observations = json.loads("".join(p["payload"] for p in pieces))
+                assert any(o["encoding"] == "source-text" and o["payload"] == original for o in observations), observations
+                assert any(o["encoding"] == "json" for o in observations), observations
                 result = read("MATCH (n:KnowledgeItem) WHERE n.status='stable' AND n.terms CONTAINS $term RETURN n.id AS id,n.values_json AS passage", term="ultramarine")
                 assert result and any(original in json.loads(r["passage"])["text"] for r in result if r["passage"]), result
                 return rows

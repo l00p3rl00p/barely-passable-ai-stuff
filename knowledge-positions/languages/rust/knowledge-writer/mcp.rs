@@ -11,7 +11,7 @@ use jitk_storages::{self as storages, Session};
 use serde_json::{json, Map, Value};
 
 /// Raised when the record gains values: sources stored before it are written once more, which fills them in.
-const RECORD: u64 = 3;
+const RECORD: u64 = 4;
 /// Ids are hashes, so equal ranges of them split any number of positions evenly: at most about `most` each.
 fn ranges(count: usize, most: usize) -> Vec<(String, String)> {
     let n = count.div_ceil(most).clamp(1, 4096);

@@ -95,7 +95,10 @@ pub fn record(s: &Source) -> Result<Record> {
         // The name first; a heading element without one is its own heading.
         if let Some(heading) = name.or(text.filter(|_| matches!(kind, "title" | "section_header"))) { fields.insert("heading".into(), json!(heading)); }
         // A syntax node repeats the text of the nodes in it, so only its name counts.
-        let passage = text.or_else(|| if whole || unit.contains("/node/") { None } else { own() });
+        // Use original source bytes whenever the position is proven. Parser-rendered text
+        // is evidence of extraction, not a replacement for the original.
+        let passage = if whole { original.or(text) } else if text.is_some() { own().or(text) }
+            else if unit.contains("/node/") { None } else { own() };
         if let Some(terms) = passage.or(name).and_then(terms) { fields.insert("terms".into(), json!(terms)); }
         // The same text as it reads, so that one query answers with words and not only with an id.
         if let Some(passage) = passage { fields.insert("values_json".into(), json!(json!({"text": passage}).to_string())); }
