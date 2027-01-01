@@ -54,6 +54,14 @@ Maintained finding aid for sources cited in the three manuscripts. The original 
 13. Gick, M. L., & Holyoak, K. J. (1983). [Schema Induction and Analogical Transfer](https://doi.org/10.1016/0010-0285(83)90002-6). Cognitive Psychology, 15, 1–38.
 14. Gould, S. J., & Vrba, E. S. (1982). [Exaptation—a Missing Term in the Science of Form](https://doi.org/10.1017/S0094837300004310). Paleobiology, 8, 4–15.
 
+15. Katzer, J., Tessier, J., Frakes, W., & Das-Gupta, P. (1983). [A Study of the Overlap Among Document Representations](https://doi.org/10.1145/511793.511809). SIGIR '83, 106–114. [Original paper reprinted in the 2017 Test of Time special issue](https://sigir.org/wp-content/uploads/2017/06/p026.pdf).
+16. Pao, M. L., & Worthen, D. B. (1989). [Retrieval Effectiveness by Semantic and Citation Searching](https://doi.org/10.1002/%28SICI%291097-4571%28198907%2940%3A4%3C226%3A%3AAID-ASI2%3E3.0.CO%3B2-6). Journal of the American Society for Information Science, 40(4), 226–235.
+17. Pao, M. L. (1993). [Term and Citation Retrieval: A Field Study](https://doi.org/10.1016/0306-4573%2893%2990026-A). Information Processing & Management, 29(1), 95–112.
+18. Teevan, J., Dumais, S. T., & Horvitz, E. (2005). [Beyond the Commons: Investigating the Value of Personalizing Web Search](https://www.microsoft.com/en-us/research/publication/beyond-the-commons-investigating-the-value-of-personalizing-web-search/). PIA 2005 Workshop. [Full paper](https://www.microsoft.com/en-us/research/wp-content/uploads/2016/08/PIA2005-final.pdf).
+19. Wason, P. C. (1960). [On the Failure to Eliminate Hypotheses in a Conceptual Task](https://doi.org/10.1080/17470216008416717). Quarterly Journal of Experimental Psychology, 12(3), 129–140.
+20. Bates, M. J. (1989). [The Design of Browsing and Berrypicking Techniques for the Online Search Interface](https://pages.gseis.ucla.edu/faculty/bates/berrypicking.html). Online Review, 13(5), 407–424.
+21. Makri, S., & Blandford, A. (2012). [Coming Across Information Serendipitously — Part 1: A Process Model](https://doi.org/10.1108/00220411211256030). Journal of Documentation, 68(5), 684–705. [Accepted manuscript](https://discovery.ucl.ac.uk/id/eprint/1309396/).
+
 ## Paper III — Executing with JITK
 
 1. Russell, N., ter Hofstede, A. H. M., van der Aalst, W. M. P., & Mulyar, N. (2006). [Workflow Control-Flow Patterns: A Revised View](https://research.tue.nl/p/en/research-outputs/workflow-control-flow-patterns-a-revised-view).
@@ -93,6 +101,9 @@ Bibliographic and publisher records checked December 11, 2026. These references 
 19. Galbraith, J. R. (1974). [Organization Design: An Information Processing View](https://doi.org/10.1287/inte.4.3.28). Interfaces, 4(3), 28–36.
 20. Simon, H. A. (1971). [Designing Organizations for an Information-Rich World](https://gwern.net/doc/design/1971-simon.pdf). In M. Greenberger (Ed.), Computers, Communications, and the Public Interest, pp. 37–72. Johns Hopkins Press.
 21. Simon, H. A. (1962). [The Architecture of Complexity](https://www.andrew.cmu.edu/course/15-440/assets/READINGS/simon-architecture-of-complexity-1962.pdf). Proceedings of the American Philosophical Society, 106(6), 467–482.
+
+22. Borgeaud, S., et al. (2022). [Improving Language Models by Retrieving from Trillions of Tokens](https://proceedings.mlr.press/v162/borgeaud22a.html). ICML, PMLR 162, 2206–2240.
+23. Jiang, H., et al. (2024). [LongLLMLingua: Accelerating and Enhancing LLMs in Long Context Scenarios via Prompt Compression](https://aclanthology.org/2024.acl-long.91/). ACL 2024, 1658–1677. DOI: 10.18653/v1/2024.acl-long.91.
 
 ## Version register — verified at official arXiv on 2026-12-11
 
