@@ -71,6 +71,8 @@ The larger ambition is therefore **not only to search for information faster, bu
 
 *Framework cross-reference: [SDF §3](../contracts/common-record.md#3-one-logical-record-the-representation-contract).*
 
+**Historical reading note (December 2026).** The three positions here are the original Location (Source), Proximity (Vector) and Relation (Graph), as documented in the [November 11 research baseline](https://github.com/l00p3rl00p/barely-passable-ai-stuff/commit/1159be9bc2e3317e3c2ac91628be1563694f3c5e). The investigation subsequently recognized consequential experience (Resonance), temporal position and a separately usable literal Lexical route. Section 2.4 records Resonance while it was still a research proposal; [Paper II, §3.1](paper-2.md#31-common-identity-multiple-computations) traces the additions, their rationale and the evolution of vector representations. Do not read the original three-position experiment as a test of those later capabilities.
+
 ### The recovered mechanical invariant: one record, many methods
 
 **The breakthrough is cross-method continuity of the same knowledge, not three indexes, another search engine or a conversion pipeline.** A tree already has nodes, containment, order and relationships; those are graph-usable facts without an LLM inventing `related_to` edges. Preserve whatever a source or deterministic parser actually supplies, side by side under **one source-backed identity**, in a common **OKF-compatible record**. Retain the values required to access that same knowledge by its structural/source position, graph relationships, lexical terms and vector position. The number of fields is not fixed: do not discard an existing value merely because the first consumer does not use it.
