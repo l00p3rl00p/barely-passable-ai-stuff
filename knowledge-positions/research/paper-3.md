@@ -31,6 +31,8 @@ The question is not whether agents are good or bad, or how many agents a system 
 
 Paper I studies how knowledge can be accessed without reconstructing the entire context; Paper II studies recognition and application of knowledge. Paper III investigates how organizations of capabilities, and decisions about their application during work, influence the expenditure and effectiveness of intelligence. The objective is proportionate intellectual work, not prescribing how intelligence must think.
 
+Galbraith (1974) [19, p. 28] proposed that task uncertainty increases the information processing required among decision makers during execution. Work understood in advance can be planned; uncertain work generates new information that changes priorities and allocations. This provides an organizational foundation for proportionate intellectual work: the coordination and intelligence applied should respond to the uncertainty of the mission, not to a predetermined number of agents or steps.
+
 What orchestration structure realizes an accepted outcome with the least unnecessary model work? When does additional intelligence produce enough value to justify its cost? Can just-in-time knowledge and deterministic execution reduce repeated work while preserving discovery, judgment and safety?
 
 Token efficiency is not token minimization at any cost. A failed inexpensive attempt, a defective implementation, or a missed critical insight can be more costly than a carefully justified expensive flow. Compare outcomes at the same required quality, scope, and risk. Useful unexpected discoveries, justified exploration and independent judgment are potential value, not automatically overhead.
@@ -48,6 +50,8 @@ Sequential workflows, parallel execution, dependency scheduling, feedback, progr
 The catalogue is a working comparison, not a new orchestration standard. Its cost classifications are hypotheses, and its effectiveness observations apply to particular studies and realizations. No experiment in this paper demonstrates a general advantage for JITK-enabled orchestration, nor is a local token-saving percentage claimed.
 
 ### 1.2 Architecture, realization and allocation
+
+Simon (1962) [21, pp. 473–475] described near-decomposability: some complex systems exhibit relatively independent short-term subsystem behavior while retaining aggregate interactions over longer periods. Applied to orchestration, this suggests organizing work around actual dependencies rather than assuming every capability must communicate with every other capability. It does not establish that every task is decomposable or that a hierarchical agent topology is preferable.
 
 The originating orchestration research distinguishes three composable architectural decisions:
 
@@ -112,6 +116,8 @@ The distinction is important for interpreting the catalogue. A capability such a
 The economics of orchestration is an application of the broader [economics of work](#63-the-economics-of-work).
 
 In [*Beyond the Context Window*, §8](paper.md#8-evaluating-the-economics-of-just-in-time-knowledge-ekc19), the economic question concerned the cost of making knowledge available again. [*Applying Intelligence with JITK*, §7](paper-2.md#7-evaluation-measure-the-work-not-just-retrieval) broadened the measure from retrieval to useful work. Here the unit of comparison becomes the realization of the mission: what intelligence is expended, what work becomes unnecessary, and what additional value justifies further expenditure.
+
+Simon (1971) [20, p. 43] treated information systems as potential conservers of attention when they store or transform information so that other parts of an organization need not attend to all of it. This extends the economic question beyond producing information to the resources consumed in receiving and processing it. In JITK, repeated context transfer and redundant inference are corresponding costs to measure, without assuming that computational attention is identical to human attention.
 
 For a run comprising actual model calls i = 1..N, define total logical model tokens:
 
@@ -422,6 +428,12 @@ We began by investigating orchestration patterns and their token expenditure, an
 16. Woodward, J. (1965). [Industrial Organization: Theory and Practice](https://search.worldcat.org/title/Industrial-organization-%3A-theory-and-practice/oclc/271197). Oxford University Press. Bibliographic record.
 17. Lawrence, P. R., & Lorsch, J. W. (1967). [Differentiation and Integration in Complex Organizations](https://doi.org/10.2307/2391211). *Administrative Science Quarterly*, 12(1), 1–47.
 18. Hackman, J. R. (2002). [Leading Teams: Setting the Stage for Great Performances](https://store.hbr.org/product/leading-teams-setting-the-stage-for-great-performances/3332). Harvard Business Review Press.
+
+19. Galbraith, J. R. (1974). [Organization Design: An Information Processing View](https://doi.org/10.1287/inte.4.3.28). Interfaces, 4(3), 28–36.
+
+20. Simon, H. A. (1971). [Designing Organizations for an Information-Rich World](https://gwern.net/doc/design/1971-simon.pdf). In M. Greenberger (Ed.), Computers, Communications, and the Public Interest, pp. 37–72. Johns Hopkins Press.
+
+21. Simon, H. A. (1962). [The Architecture of Complexity](https://www.andrew.cmu.edu/course/15-440/assets/READINGS/simon-architecture-of-complexity-1962.pdf). Proceedings of the American Philosophical Society, 106(6), 467–482.
 
 ## Artifact availability and research status
 
