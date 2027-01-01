@@ -150,6 +150,19 @@ The operating principle is **“Lessons learned → lessons applied.”** A fres
 
 **Concrete motivating case.** In plugin development, an SDK packaging-path/binding requirement may be easy for an agent to overlook even after several deployment failures have exposed its importance. Repeated observations of failure when the requirement is omitted, and success when correctly applied, could make that knowledge highly resonant for **package/deploy plugin** tasks. A different observation about UI volatility could become highly resonant for **modify plugin UI** tasks. A broad **work on plugin** task may surface both. Neither observation must be close to the current prompt in semantic embedding space or be traversed along an explicit graph edge; its learned *consequence for this activity* is the retrieval signal. These examples describe the proposed behavior, not verified findings that a particular DSH SDK rule or defect has been independently established here. Original source evidence and present applicability must still be checked.
 
+```text
+Past work                         New activity
+----------                        ------------
+Packaging failure -> path rule --- package/deploy plugin
+UI failure -------> UI rule ------- modify plugin UI
+
+                         work on plugin
+                        /              \
+                  path rule           UI rule
+```
+
+**Conceptual illustration — Same corpus, different consequential experience.** Illustrative task-conditioned resonance: the same corpus can surface different lessons, or both, according to the activity and the observed consequences. Verify applicability before acting.
+
 **Proposed learning and application path:**
 
 1. **Observe an activity and outcome.** Capture the task/context, knowledge that was consulted or applied, the result, evidence of success or failure, and any consequential omission or correction. Mere traversal or mention does not prove contribution.
@@ -291,6 +304,20 @@ Let an edge (a,b) of type derived_from mean that a depends on b. For a changed n
     A(b) = { x : a directed path from x to b exists in the dependency graph }
 
 NetworkX can compute this set with a reverse dependency traversal, for example ancestors in a directed graph with the stated orientation. Cycles require a visited set; multiple dependencies require retaining the relevant provenance. A stale marker means review is required, not that a conclusion has been disproved. Similarity edges do not carry this consequence by default.
+
+```text
+API contract v1 [changed]
+       ^ derived_from
+       |
+  Client assumption [review]
+       ^ derived_from
+       |
+  Deployment decision [review]
+
+  Similar API example [not automatically stale]
+```
+
+**Conceptual illustration — Evidence changes; affected conclusions are located.** The arrows represent declared dependency, not topical similarity. Flag the affected chain for revalidation; keep the prior evidence and its history.
 
 This principle completes a crucial part of the lifecycle: a knowledge web must not only grow, but also remain capable of revising itself. Implementation and validation of this mechanism are pending in Knowledge Positions. Noosphere is credited for the design contribution; its source code was not incorporated.
 
