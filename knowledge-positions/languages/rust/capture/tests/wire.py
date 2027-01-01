@@ -105,9 +105,15 @@ with tempfile.TemporaryDirectory() as directory:
             discovered = call("read_capabilities", {})
             assert "read" in [t["name"] for t in discovered["tools"]]
             def read(query, **params):
-                answer = call("read", {"tool":"read","arguments":{"query":query,"params":params}})
-                assert not answer["truncated"], answer
-                return answer["rows"]
+                rows = []
+                while True:
+                    answer = call("read", {"tool":"read","arguments":{"query":query,"params":params,"offset":len(rows)}})
+                    assert answer["offset"] == len(rows), answer
+                    rows.extend(answer["rows"])
+                    if not answer["truncated"]:
+                        assert len(rows) == answer["row_count"], answer
+                        return rows
+                    assert answer["rows"], "pagination made no progress"
             def verify():
                 rows = read("MATCH (n:KnowledgeItem) WHERE n.owner_namespace=$owner AND n.status='stable' "
                             "RETURN n.id AS id,n.kind AS kind,n.values_json AS passage,n.terms AS terms,n.native_json AS native,n.vector_model2vec_256_status AS vector_status ORDER BY n.id", owner="wire-verification")
