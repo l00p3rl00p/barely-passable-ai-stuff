@@ -1,10 +1,5 @@
 name: RC3 Writer Reference
 on:
-  push:
-    branches: ['rc3/writer-reference']
-    paths:
-      - '.github/workflows/rc3-writer-reference.yml'
-      - 'knowledge-positions/languages/rust/**'
   workflow_dispatch:
 permissions:
   contents: read
@@ -15,11 +10,17 @@ jobs:
   drive:
     runs-on: ubuntu-latest
     timeout-minutes: 90
+    env:
+      RUSTC_WRAPPER: sccache
+      SCCACHE_GHA_ENABLED: 'true'
+      CARGO_INCREMENTAL: '0'
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
+      - uses: mozilla-actions/sccache-action@v0.0.9
       - uses: Swatinem/rust-cache@v2
         with:
+          shared-key: rc3-linux-native
           workspaces: |
             knowledge-positions/languages/rust/capture
             knowledge-positions/languages/rust/ladybug-mcp
@@ -29,6 +30,13 @@ jobs:
           set -o pipefail
           cargo build --locked 2>&1 | tee "$RUNNER_TEMP/capture-build.txt"
           cargo build --manifest-path ../ladybug-mcp/Cargo.toml --release --locked 2>&1 | tee "$RUNNER_TEMP/native-build.txt"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rc3-native-binaries
+          path: |
+            knowledge-positions/languages/rust/capture/target/debug/jitk-capture
+            knowledge-positions/languages/rust/ladybug-mcp/target/release/ladybug-mcp
+          if-no-files-found: error
       - name: Capture three immutable public source files with native trace
         working-directory: knowledge-positions/languages/rust/capture
         env:
@@ -50,3 +58,5 @@ jobs:
         with:
           name: rc3-road-test-evidence
           path: ${{ runner.temp }}/*.txt
+      - if: always()
+        run: sccache --show-stats
