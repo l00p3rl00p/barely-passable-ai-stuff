@@ -1,0 +1,28 @@
+name: RC3 A - Code economy
+on:
+  push:
+    branches: ['rc3/quality-pipeline', 'rc3/qc-a']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  necessity:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: bnjbvr/cargo-machete@main
+        with:
+          args: knowledge-positions/languages/rust
+      - uses: actions/setup-node@v4
+        if: always()
+        with:
+          node-version: '22'
+      - name: Duplicate code candidates (report only)
+        if: always()
+        run: npx --yes jscpd@4.0.5 knowledge-positions/languages/rust --format rust --reporters console,json --output qc-duplicates --ignore '**/target/**'
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: rc3-duplicate-candidates
+          path: qc-duplicates
