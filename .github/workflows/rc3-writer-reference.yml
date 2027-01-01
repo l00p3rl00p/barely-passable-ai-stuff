@@ -1,5 +1,8 @@
 name: RC3 Writer Reference
 on:
+  push:
+    branches: ['rc3/writer-reference']
+    paths: ['.github/workflows/rc3-writer-reference.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -24,7 +27,19 @@ jobs:
           workspaces: |
             knowledge-positions/languages/rust/capture
             knowledge-positions/languages/rust/ladybug-mcp
+      - id: build-identity
+        shell: bash
+        run: |
+          echo "key=$( { git rev-parse HEAD:knowledge-positions/languages/rust; rustc -vV; cargo -V; uname -sm; } | sha256sum | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@v4
+        id: binaries
+        with:
+          path: |
+            knowledge-positions/languages/rust/capture/target/debug/jitk-capture
+            knowledge-positions/languages/rust/ladybug-mcp/target/release/ladybug-mcp
+          key: rc3-native-${{ steps.build-identity.outputs.key }}
       - name: Start - build actual binaries
+        if: steps.binaries.outputs.cache-hit != 'true'
         working-directory: knowledge-positions/languages/rust/capture
         run: |
           set -o pipefail
