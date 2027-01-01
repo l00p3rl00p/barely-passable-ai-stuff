@@ -2,6 +2,8 @@
 
 > **Authority consolidation — 2026-12-30:** Preserve this entire handover as session evidence, including older instructions and measured results. Active requirements are under the [SDF](../../SDF/README.md), outstanding work under the [Roadmap](../../ROADMAP.md), and operational/build/install/verification procedures under the [Runbook](../../RUNBOOK.md). The Roadmap incorporates the detailed review and defect register by reference; this handover is not another active work queue. The text below is unchanged.
 
+> **Latest checkpoint — 2027-01-01:** [Lifecycle red team: PARTIAL / HOLD](#2027-01-01--rc3-lifecycle-orientation-challenged-against-sdf). Read this before interpreting earlier status statements.
+
 
 Written 2026-12-29, 07:05 UTC, by the coordinator, so anyone can continue without asking.
 Add newer entries at the top of "Log"; leave older ones.
@@ -249,6 +251,25 @@ is old. `research/omnigraph/graph.policy.yaml` is a different policy from the li
 `cluster.yaml` is a variable name, not a value.
 
 ## Log
+
+### 2027-01-01 — RC3 lifecycle orientation challenged against SDF
+
+**Status: PARTIAL / HOLD.** Independent source-backed challenge of the status assessment, not a fresh runtime test or full release certification. Exact candidate [`fa7684bb`](https://github.com/l00p3rl00p/barely-passable-ai-stuff/commit/fa7684bbfc3a268e4ab043b562ba8822e4ad9310); installed runtime observed through Q was RC2.1. Preserve existing installation and databases. The owner wants an installable RC3 Write/Read candidate and will provide the next method; do not start a rewrite or additional implementation before that direction. The [current technical-debt checkpoint](../../TECHNICAL-DEBT.md#rc3-lifecycle-red-team--2027-01-01) records the specific source findings against the existing Section E gates.
+
+**What actually works:** [CI run 52921635967](https://github.com/l00p3rl00p/barely-passable-ai-stuff/actions/runs/52921635967) at `5a2ef611` passed and produced artifact `jitk-capture-macos-arm64` (ID 18312545481). [Latest run 53024824204](https://github.com/l00p3rl00p/barely-passable-ai-stuff/actions/runs/53024824204) at the candidate passed the Linux tests (15 total) and real native MCP wire; Mac build job was cancelled, not a demonstrated compile failure. Only workflow configuration changed between those revisions. Reuse the already-built artifact for authorized isolated investigation rather than rebuild unchanged code; not installation acceptance. One local plain-text fixture: 3 unique KPs, 2 vectors, original text, lexical lookup, native output and identical repeat; 6.412 s total wire, 3.373 s Capture, 0.760 s unchanged repeat, individual reads 18–21 ms. Not representative corpus performance or full KP fidelity. [Wire source](https://github.com/l00p3rl00p/barely-passable-ai-stuff/blob/fa7684bbfc3a268e4ab043b562ba8822e4ad9310/knowledge-positions/languages/rust/capture/tests/wire.py).
+
+| Lifecycle | Evidence-based status |
+|---|---|
+| Access / Parse | PARTIAL — one local plain-text path proven; broader authorized sources, collection acquisition and parser fidelity unverified. |
+| Emit / Write (Touch 0) | NONCONFORMING — duplicate persistence/full native output instead of approved field selection; reference/ingestion distinction and full KP fidelity not established. Shipped embedding path can block admission. |
+| Read | Native transport and named native retrieval demonstrated; graph, vector fidelity/retrieval, resonance, canonical evidence resolution and three complete hybrid presets unverified. No question-only retrieval required for the owner-defined initial connectivity MVP. |
+| Touch 1 | Shared deterministic enrichment not verified. |
+| Touch 2/3 | One opportunistic intelligence enrichment phase; planned, never quotas or admission prerequisites. |
+| KP data maintenance | Shared lifecycle currency, integrity, rules and reconstruction unverified; maintenance does not consume a touch. |
+| Native database maintenance | Separate storage-owned upkeep; existing native maintain tool available on one storage; companion MCP for four missing commands configured via CallPact/Agent Gateway remains unverified. Do not implement upkeep in JITK. |
+| Installation | Capture archive exists; separate native MCP, schema/configuration and actual install/update/rollback acceptance remain unverified. No RC3 release or live installation claim. |
+
+Do not equate a working transport with SDF-conformant KPs. The updated assessment recommends prioritizing clean faithful Touch 0, usable native Read, and the actual installation path; retain all open defects and existing release gates. This is not an owner-approved change in roadmap or sequencing. Keep the SDF and protected papers intact. The independent review was static, not a full knowledge-backed call-chain/ORT: the exact candidate was absent from the engineering knowledge inventory, and no new runtime tests were executed.
 
 - 2026-12-29, 14:20 UTC: LADYBUG MCP DONE. `languages/rust/ladybug-mcp` 0.2, commit 1a34f6cc: tools `read`, `write`,
   `maintain`; stateless, specification 2026-07-28; nothing of JITK in it. 705 lines of source.
