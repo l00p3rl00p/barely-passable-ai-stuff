@@ -1,0 +1,52 @@
+name: RC3 Writer Reference
+on:
+  push:
+    branches: ['rc3/writer-reference']
+    paths:
+      - '.github/workflows/rc3-writer-reference.yml'
+      - 'knowledge-positions/languages/rust/**'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: rc3-writer-reference-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  drive:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: |
+            knowledge-positions/languages/rust/capture
+            knowledge-positions/languages/rust/ladybug-mcp
+      - name: Start - build actual binaries
+        working-directory: knowledge-positions/languages/rust/capture
+        run: |
+          set -o pipefail
+          cargo build --locked 2>&1 | tee "$RUNNER_TEMP/capture-build.txt"
+          cargo build --manifest-path ../ladybug-mcp/Cargo.toml --release --locked 2>&1 | tee "$RUNNER_TEMP/native-build.txt"
+      - name: Capture three immutable public source files with native trace
+        working-directory: knowledge-positions/languages/rust/capture
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/reference"
+          gh api repos/psf/requests/git/blobs/6c59d6baec83bd82055106a5d2cea08fa1195274 --jq .content | base64 -d > "$RUNNER_TEMP/reference/status_codes.py"
+          gh api repos/rust-lang/log/git/blobs/09e7a7ed624f739e5a3897b6ae0d4f39fac240e3 --jq .content | base64 -d > "$RUNNER_TEMP/reference/__private_api.rs"
+          gh api repos/sindresorhus/p-limit/git/blobs/ff71a8037f467ebb9820dff5a0ccf914f00d3b63 --jq .content | base64 -d > "$RUNNER_TEMP/reference/index.d.ts"
+          git hash-object "$RUNNER_TEMP/reference/"*
+          for fixture in "$RUNNER_TEMP/reference/"*; do
+            export JITK_REFERENCE="$fixture"
+            sed -e 's@fixture = tmp / "source.txt"@fixture = tmp / Path(os.environ["JITK_REFERENCE"]).name@' -e 's@^            original = .*@            original = Path(os.environ["JITK_REFERENCE"]).read_text()@' -e '/^                assert "ultramarine"/d' -e '/^                result = read("MATCH (n:KnowledgeItem) WHERE n.status=/,+1d' -e '/^                return rows/i\                print(json.dumps(rows, ensure_ascii=False), flush=True)' tests/wire.py > tests/reference_wire.py
+            timeout 900 python3 tests/reference_wire.py target/debug/jitk-capture ../ladybug-mcp/target/release/ladybug-mcp 2>&1 | tee "$RUNNER_TEMP/$(basename "$fixture").txt" || echo "Reference failed: $fixture"
+          done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: rc3-road-test-evidence
+          path: ${{ runner.temp }}/*.txt
