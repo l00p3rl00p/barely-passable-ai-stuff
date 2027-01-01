@@ -94,11 +94,13 @@ jobs:
           gh api repos/rust-lang/log/git/blobs/09e7a7ed624f739e5a3897b6ae0d4f39fac240e3 --jq .content | base64 -d > "$RUNNER_TEMP/reference/__private_api.rs"
           gh api repos/sindresorhus/p-limit/git/blobs/ff71a8037f467ebb9820dff5a0ccf914f00d3b63 --jq .content | base64 -d > "$RUNNER_TEMP/reference/index.d.ts"
           git hash-object "$RUNNER_TEMP/reference/"*
+          failed=0
           for fixture in "$RUNNER_TEMP/reference/"*; do
             export JITK_REFERENCE="$fixture"
             sed -e 's@fixture = tmp / "source.txt"@fixture = tmp / Path(os.environ["JITK_REFERENCE"]).name@' -e 's@^            original = .*@            original = Path(os.environ["JITK_REFERENCE"]).read_text()@' -e '/^                assert "ultramarine"/d' -e '/^                result = read("MATCH (n:KnowledgeItem) WHERE n.status=/,+1d' -e '/^                return rows/i\                print(json.dumps(rows, ensure_ascii=False), flush=True)' tests/wire.py > tests/reference_wire.py
-            timeout 900 python3 tests/reference_wire.py target/debug/jitk-capture ../ladybug-mcp/target/release/ladybug-mcp 2>&1 | tee "$RUNNER_TEMP/$(basename "$fixture").txt" || echo "Reference failed: $fixture"
+            timeout 900 python3 tests/reference_wire.py target/debug/jitk-capture ../ladybug-mcp/target/release/ladybug-mcp 2>&1 | tee "$RUNNER_TEMP/$(basename "$fixture").txt" || { echo "Reference failed: $fixture"; failed=1; }
           done
+          exit "$failed"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
