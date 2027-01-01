@@ -31,7 +31,20 @@ The question is not whether agents are good or bad, or how many agents a system 
 
 Paper I studies how knowledge can be accessed without reconstructing the entire context; Paper II studies recognition and application of knowledge. Paper III investigates how organizations of capabilities, and decisions about their application during work, influence the expenditure and effectiveness of intelligence. The objective is proportionate intellectual work, not prescribing how intelligence must think.
 
-Galbraith (1974) [19, p. 28] proposed that task uncertainty increases the information processing required among decision makers during execution. Work understood in advance can be planned; uncertain work generates new information that changes priorities and allocations. This provides an organizational foundation for proportionate intellectual work: the coordination and intelligence applied should respond to the uncertainty of the mission, not to a predetermined number of agents or steps.
+Galbraith (1974) [19, pp. 28–30] illustrated the economics of coordination with job shops: quoting longer delivery times can reduce the number of scheduling exceptions that overwhelm their existing information-processing capacity. But extra lead time and inventory have costs; the response to uncertainty is itself an economic decision. A known repeatable operation and an unfamiliar operation whose exceptions change resource allocations do not necessarily require the same coordination. In JITK, apply this proposition at equal required outcome and quality: choose additional investigation, coordination or deterministic execution according to the uncertainty encountered, rather than a predetermined number of agents or steps. Extending delivery time is Galbraith's organizational example, not permission to relax the user's mission.
+
+```text
+Repeatable job                 Unfamiliar job
+known procedure                unknown exceptions
+      |                               |
+      v                               v
+execute + check                 discover + coordinate
+      |                               |
+      +-------------> same <----------+
+                accepted outcome
+```
+
+**Conceptual illustration — Uncertainty changes the coordination need.** Illustrative application of Galbraith's information-processing proposition [19]; neither branch fixes the number of agents, steps or calls.
 
 What orchestration structure realizes an accepted outcome with the least unnecessary model work? When does additional intelligence produce enough value to justify its cost? Can just-in-time knowledge and deterministic execution reduce repeated work while preserving discovery, judgment and safety?
 
@@ -51,7 +64,21 @@ The catalogue is a working comparison, not a new orchestration standard. Its cos
 
 ### 1.2 Architecture, realization and allocation
 
-Simon (1962) [21, pp. 473–475] described near-decomposability: some complex systems exhibit relatively independent short-term subsystem behavior while retaining aggregate interactions over longer periods. Applied to orchestration, this suggests organizing work around actual dependencies rather than assuming every capability must communicate with every other capability. It does not establish that every task is decomposable or that a hierarchical agent topology is preferable.
+Simon (1962) [21, pp. 473–475] illustrated near-decomposability with a building whose rooms contain cubicles separated by more heat-permeable partitions than the walls between rooms. Temperatures within a room approach equilibrium relatively quickly; the building as a whole approaches equilibrium more slowly. The relevant structure is strong local interaction with weaker interactions across groups. In orchestration, independently checking unrelated source files can proceed locally, whereas checking a shared interface requires the affected work to exchange evidence. The analogy justifies examining actual dependencies; it does not establish that every task is decomposable or that hierarchy is universally preferable.
+
+```text
+Simon's building
+
++-------------------+   +-------------------+
+|  Office A <==> B  |   |  Office D <==> E  |
+|       \       /   |...|       \       /   |
+|       Office C    |   |       Office F    |
++-------------------+   +-------------------+
+    faster heat exchange     faster heat exchange
+               slower exchange across walls
+```
+
+**Conceptual illustration — Strong local dependencies, weaker cross-group dependencies.** Illustration of Simon's heat-flow example [21]; local interactions can be more substantial than cross-group interactions, without making the groups independent.
 
 The originating orchestration research distinguishes three composable architectural decisions:
 
@@ -117,7 +144,19 @@ The economics of orchestration is an application of the broader [economics of wo
 
 In [*Beyond the Context Window*, §8](paper.md#8-evaluating-the-economics-of-just-in-time-knowledge-ekc19), the economic question concerned the cost of making knowledge available again. [*Applying Intelligence with JITK*, §7](paper-2.md#7-evaluation-measure-the-work-not-just-retrieval) broadened the measure from retrieval to useful work. Here the unit of comparison becomes the realization of the mission: what intelligence is expended, what work becomes unnecessary, and what additional value justifies further expenditure.
 
-Simon (1971) [20, p. 43] treated information systems as potential conservers of attention when they store or transform information so that other parts of an organization need not attend to all of it. This extends the economic question beyond producing information to the resources consumed in receiving and processing it. In JITK, repeated context transfer and redundant inference are corresponding costs to measure, without assuming that computational attention is identical to human attention.
+Simon (1971) [20, pp. 41–43] asked readers to calculate what their newspaper actually cost, including the time spent reading it, rather than just the subscription price. Information can be inexpensive to distribute and still expensive to consume. The corresponding JITK example is a full repository transcript sent separately to several agents even though each needs only particular verified passages. Measure the cost of receiving and processing those passages as well as producing them; preserve access to the rest when needed. This is an economic correspondence, not an assumption that model tokens are identical to human attention.
+
+```text
+Full transcript              Source-backed evidence
+      |                            |
+      +----> Agent A: read all     +----> Agent A: needed spans
+      +----> Agent B: read all     +----> Agent B: needed spans
+      +----> Agent C: read all     +----> Agent C: needed spans
+                                          |
+                                 more available on demand
+```
+
+**Conceptual illustration — Distribution is not the whole cost.** Two illustrative ways to supply the same work. Compare total processing, retrieval, verification and acceptance costs; selective evidence must not omit needed knowledge.
 
 For a run comprising actual model calls i = 1..N, define total logical model tokens:
 
