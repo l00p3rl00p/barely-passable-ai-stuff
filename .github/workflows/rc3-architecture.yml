@@ -1,0 +1,28 @@
+name: RC3 B - Architecture conformance
+on:
+  push:
+    branches: ['rc3/quality-pipeline', 'rc3/qc-b']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  storage-independence:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: SDF separation of work - shared code and dependency evidence
+        run: |
+          set -eu
+          cd knowledge-positions/languages/rust
+          cargo tree --manifest-path capture/Cargo.toml --locked -e all > "$RUNNER_TEMP/dependencies.txt"
+          if grep -E '(^| )lbug( |$)' "$RUNNER_TEMP/dependencies.txt"; then exit 1; fi
+          grep -RniE 'ladybug|omnigraph|clickhouse|postgres|lbug' capture/src knowledge-writer/src > "$RUNNER_TEMP/provider-references.txt" || test "$?" -eq 1
+          cat "$RUNNER_TEMP/provider-references.txt"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: rc3-architecture-evidence
+          path: |
+            ${{ runner.temp }}/dependencies.txt
+            ${{ runner.temp }}/provider-references.txt
