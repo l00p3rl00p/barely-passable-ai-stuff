@@ -118,6 +118,8 @@ For example, an engineering prompt may surface a prior failure and a proven mech
 
 ### 3.1 Common identity, multiple computations
 
+In [*Beyond the Context Window*, §2](paper.md#2-knowledge-context-and-the-three-positions-ekc04), the same knowledge identity could be reached through different positions. Here we extend that idea: the value of a common identity is not only that different methods can find it, but that their computations can be combined to discover something neither method would reveal alone.
+
 Let an admitted knowledge position be represented abstractly by
 
 ```text
