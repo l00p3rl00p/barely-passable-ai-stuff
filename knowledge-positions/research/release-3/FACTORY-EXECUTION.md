@@ -1,0 +1,10 @@
+# RC3 factory execution — 2027-01-01
+Authority: existing SDF, handover and defect register. Do not modify locked architecture.
+Mission: correct Touch-0 writer and correct reader in CI before installation or maintenance.
+DMADV governs development; DMAIC resolves observed defects. Preserve evidence by commit and resume at the failed boundary. Reuse existing tools and configurations; no new orchestration or algorithms.
+A. Implementation necessity: identify unjustified code/dependencies with existing analyzers; remove only after evidence and architectural review.
+B. SDF conformance: compare implementation with governing decisions; report exact violations, not invented requirements.
+C. Factory QC: execute actual Access → Parse → Emit → Write. Compare native input/output, KP identity, fields, source spans, relationships and persisted values at each handoff using existing trace and structured JSON evidence. Separate operational trace from knowledge. Identify first divergent boundary.
+D. Reader: execute one named native retrieval operation at a time. Compare actual stored KP with native return and final reader return. Explain every unexplained difference, duplication, loss or expansion. Do not suppress evidence to make results appear clean. Measure deviation and timing using existing tools; no arbitrary statistical claims or relevance thresholds.
+E. Acceptance: writer produces correct KPs; reader returns correct KPs. Stop here for current scope. No Mac installation, maintenance or storage-provider certification.
+Use staged branches as needed to isolate defects; preserve passing evidence and rerun affected boundaries. Existing road test 53183187380 passed basic fixture (3 KPs, 2 vectors, original text, lexical retrieval, repeat consistency); this is not full fidelity acceptance. Code economy run 53183187355 found four dependency candidates and one duplicate block. Architecture run 53183187318 failed on workflow path; corrected in 3810fa4, not an established application defect.
