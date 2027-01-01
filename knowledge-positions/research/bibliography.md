@@ -47,6 +47,13 @@ Maintained finding aid for sources cited in the three manuscripts. The original 
 
 <a id="paper-iii--from-knowledge-description-to-value-enablement"></a>
 
+### Additional foundational research
+
+11. Gick, M. L., & Holyoak, K. J. (1980). [Analogical Problem Solving](https://doi.org/10.1016/0010-0285(80)90013-4). Cognitive Psychology, 12, 306–355.
+12. Gentner, D. (1983). [Structure-Mapping: A Theoretical Framework for Analogy](https://doi.org/10.1207/s15516709cog0702_3). Cognitive Science, 7, 155–170.
+13. Gick, M. L., & Holyoak, K. J. (1983). [Schema Induction and Analogical Transfer](https://doi.org/10.1016/0010-0285(83)90002-6). Cognitive Psychology, 15, 1–38.
+14. Gould, S. J., & Vrba, E. S. (1982). [Exaptation—a Missing Term in the Science of Form](https://doi.org/10.1017/S0094837300004310). Paleobiology, 8, 4–15.
+
 ## Paper III — Executing with JITK
 
 1. Russell, N., ter Hofstede, A. H. M., van der Aalst, W. M. P., & Mulyar, N. (2006). [Workflow Control-Flow Patterns: A Revised View](https://research.tue.nl/p/en/research-outputs/workflow-control-flow-patterns-a-revised-view).
@@ -80,6 +87,12 @@ Maintained finding aid for sources cited in the three manuscripts. The original 
 18. Hackman, J. R. (2002). [Leading Teams: Setting the Stage for Great Performances](https://store.hbr.org/product/leading-teams-setting-the-stage-for-great-performances/3332). Harvard Business Review Press.
 
 Bibliographic and publisher records checked December 11, 2026. These references establish relevant prior research, not empirical validation of agentic orchestration. Original full texts have not yet been archived.
+
+### Additional foundational research
+
+19. Galbraith, J. R. (1974). [Organization Design: An Information Processing View](https://doi.org/10.1287/inte.4.3.28). Interfaces, 4(3), 28–36.
+20. Simon, H. A. (1971). [Designing Organizations for an Information-Rich World](https://gwern.net/doc/design/1971-simon.pdf). In M. Greenberger (Ed.), Computers, Communications, and the Public Interest, pp. 37–72. Johns Hopkins Press.
+21. Simon, H. A. (1962). [The Architecture of Complexity](https://www.andrew.cmu.edu/course/15-440/assets/READINGS/simon-architecture-of-complexity-1962.pdf). Proceedings of the American Philosophical Society, 106(6), 467–482.
 
 ## Version register — verified at official arXiv on 2026-12-11
 
