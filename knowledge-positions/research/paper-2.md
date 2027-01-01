@@ -132,6 +132,26 @@ Source: release check
 
 The informal "Huh. I wonder..." moment refers to recognizing a promising direction before its question has been fully formed. It may yield an "Aha!" or nothing at all. Intuition here is the functional recognition of a promising possibility; evaluate its contribution through subsequent investigation and application.
 
+**Sufficiency of an answer does not exhaust the value of the knowledge returned.** In ordinary development work, a correct answer often permits the next action; an additional piece of knowledge already encountered can prompt "Huh, what is that?" and reveal a better solution than the accepted one. This is not a demand for endless investigation. Proceed when the evidence is sufficient, without dismissing useful knowledge simply because it was not part of the original question. The opportunity may arise through interaction between human and machine intelligence. [Paper III, §6.3](paper-3.md#63-the-economics-of-work) examines why recognition of a better alternative can eliminate rather than merely accelerate work.
+
+For example, "Who was the 14th U.S. president?" has the same immediate answer, Franklin Pierce, whether the requester is preparing a history of presidents and warfare, studying the antecedents of the Civil War, or examining racial ideologies and American expansionism. The surrounding subject changes which knowledge would make that answer useful. Context is therefore knowledge that informs the discovery and interpretation of evidence, not a reason to silently presume the requester intends only one subject or to exclude alternatives.
+
+```text
+Question: Who was the 14th U.S. president?
+                     |
+              Franklin Pierce
+                     |
+      +--------------+---------------+
+      |              |               |
+ Military history  Civil War      Racial ideology
+                   antecedents    and expansionism
+      |              |               |
+ Different KP     Different KP    Different KP
+ neighborhoods    neighborhoods   neighborhoods
+```
+
+**Conceptual illustration — Same correct answer, different contextual value.** The branches are illustrative research interests, not findings about Pierce's positions or a requirement to conduct three searches. Context may guide discovery and presentation without being imposed as an assumed filter.
+
 Applied intelligence is the overarching aim; intuition is the recognition of a promising alternative application before it is fully articulated. Exaptation through structural isomorphism is specifically interesting here. A tool, method or relationship that served one purpose may serve another where the governing structure and assumptions correspond. A loose analogy is a lead; a verified correspondence supports transfer. The system should make transferable knowledge available without requiring a central ontology to anticipate every eventual use.
 
 ### 2.1 Deliberate application of learned knowledge
@@ -163,6 +183,8 @@ For example, an engineering prompt may surface a prior failure and a proven mech
 ### 3.1 Common identity, multiple computations
 
 In [*Beyond the Context Window*, §2](paper.md#2-knowledge-context-and-the-three-positions-ekc04), the same knowledge identity could be reached through different positions. Here we extend that idea: the value of a common identity is not only that different methods can find it, but that their computations can be combined to discover something neither method would reveal alone.
+
+No single retrieval method is universally superior. Preserve the useful capability of each existing method over the common knowledge representation rather than discarding it because another method answered the immediate question. Choosing a particular search method or introducing a presumptive scope also determines what it may overlook. Discover across complementary available perspectives within authorized boundaries; bound the evidence returned to what the consumer can use, retain access to additional evidence and continuation, and distinguish a bounded return from an unnecessarily bounded opportunity for discovery. This is the retrieval counterpart of [Paper III, §1.2](paper-3.md#12-architecture-realization-and-allocation): compose capabilities around the nature of the work, not the work around a fixed composition.
 
 Let an admitted knowledge position be represented abstractly by
 
@@ -308,6 +330,24 @@ All 16 combinations were evaluated. A, B, C and D refer to the four intervention
 | A+B+C+D | 0.5098 | **8** | **26** | **0** | **0** |
 
 The combined methods yielded 30% more distinct useful passages and approximately 9.9% higher mean nDCG@10 relative to the local baseline. But A+B+D achieved the highest ranking score, not the full four-method combination. A+C+D yielded as many distinct useful passages as all four, with one badge result remaining. These are descriptive results, not statistically established superiority or significance.
+
+**Illustrative sufficient-retrieval proposition (80% assumption).** Suppose each of six discovery methods — location, temporal graph, proximity, graph, resonance and lexical — has an 80% probability of including the needed evidence in its first five results. If the success events were independent, the probability that at least one succeeds would be 1 − (1 − 0.8)^6 = 99.9936%; for two methods it would be 96%, for three 99.2%, for four 99.84%, and for five 99.968%. This is a hypothetical probability calculation, not an observed JITK hit rate, a Pareto claim, an acceptance threshold, or a prescribed result limit. The real methods may have correlated errors, so measure overlap and conditional contributions rather than infer independence. The point is that useful individual retrieval need not be perfected before composition becomes valuable.
+
+```text
+Method             Illustrative top-five evidence
+Location           A  B  C  D  E
+Temporal graph     A  F  G  H  I
+Proximity          A  C  J  K  L
+Graph              A  M  N  O  P
+Resonance          A  Q  R  S  T
+Lexical            A  B  C  U  V
+
+Convergence: A       Divergence: B through V
+```
+
+**Conceptual illustration — Convergent answers, divergent discoveries.** All six hypothetical methods locate A; their combined output contains 21 other distinct identities, not necessarily 21 useful results. Their relevance and contribution must be assessed in context. Convergence can support the immediate answer when the evidence adds independent support; divergence gives the intelligence an opportunity for expanded, generative, transferable and ephemeral value. The objective is not six mandatory searches, thirty returned items or higher confidence from duplicate evidence.
+
+The actual results above distinguish those outcomes: the baseline yielded six direct and twenty distinct useful passages, A+B+D yielded seven and twenty-five, and all four yielded eight and twenty-six. [Paper III, §7.1](paper-3.md#71-exploratory-experiment-when-a-different-operation-may-be-useful) reanalyzes the configurations as thirty-two paired additions: twenty-two increased distinct useful evidence, three reduced it and seven tied. These are measured differences in the particular fixture, not six-method top-five probabilities or proof that every added result will generate insight.
 
 | Inquiry | Baseline nDCG@10 | All four | A+B+D |
 |---|---:|---:|---:|
@@ -471,6 +511,8 @@ A future evaluation should compare matched query budgets, ordinary query reformu
 The earlier factorial experiment also suggests why the intelligence's ability to choose is as important as the availability of methods. Four methods together returned more distinct useful evidence than the local baseline, but three obtained a higher mean ranking score, and the baseline remained better on the source-change inquiry. There was no single best composition for every purpose. A related observation arises in [Paper III](paper-3.md#5-relationship-to-existing-work-and-empirical-findings): additional coordination and more prescriptive instructions did not consistently improve the outcomes of the studied agentic systems. These experiments concern different operations and are not a common benchmark. Their structural correspondence is that a component's usefulness depends on what it contributes to the composition and to the actual task. An additional method can reveal a missed relationship, repeat evidence already available, or introduce a misleading lead. An additional agent can similarly contribute a different judgment, duplicate an investigation or propagate an error.
 
 Recognition of useful alternatives therefore includes recognizing when an available method is unnecessary or when an initially promising correspondence does not hold. The task-level reanalysis in Paper III §7.1 illustrates a possible source of concept blindness: an overall score can hide a useful difference in how a method contributes to a particular task. Evidence that draws attention to a consequential pattern is a reason to examine it, not a reason to accept an explanation without testing. Repeated calculations over the same observations do not produce independent corroboration. This is not a new form of knowledge or a rule to minimize discovery. It is part of applied intelligence: select, combine, reject or revisit capabilities in light of what the work reveals. Evaluate whether the choice improved the work, including discoveries that were not anticipated at the outset.
+
+A recent local development episode reported by the author distinguishes two failures: an initially narrow inquiry returned no answers because retrieval was defective; after correction it returned the expected answer; after the author asked the intelligence to remove its preconceptions, the inquiry recovered multiple correct findings and supported a richer review. Restoring retrieval made the wanted evidence accessible; removing presumptive restrictions widened the opportunity for discovery. The exact run and counts for this three-step episode have not been independently recovered for this manuscript update. The measured external-search comparison above and Section 5 supply separate, inspectable observations of additional useful discoveries; do not attribute their numerical results to this episode. Humans and machines alike use assumptions to focus inquiry. The concern is not the use of assumptions but their unexamined conversion into restrictions that prevent recognition of other useful knowledge.
 
 ### 7.3 Relationship to existing work and open questions
 
