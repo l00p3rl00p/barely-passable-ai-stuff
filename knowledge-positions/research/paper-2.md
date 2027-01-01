@@ -37,15 +37,41 @@ The original JITK investigation began with the cost of repeatedly reconstructing
 
 This paper shifts the question from representation to applied intelligence. Knowing a capability and being able to use it conventionally are not sufficient: an intelligence can fail to recognize a valid alternative application even when all the relevant knowledge is accessible. We call this functional limitation concept blindness. The research ambition is for AI to actively challenge such standard-use assumptions and recognize opportunities for transfer, rather than merely execute unconventional solutions specified by a human. Concept blindness describes observable functional behavior; the effectiveness of methods for overcoming it is evaluated separately.
 
-Gick and Holyoak (1980) [11] demonstrated a related distinction in human problem solving: participants given a relevant prior solution often failed to apply it spontaneously to a superficially different problem, while a hint facilitated transfer. The knowledge was available; recognizing its relevance was a separate achievement. This is empirical precedent for investigating concept blindness, not evidence that language models exhibit the same cognitive mechanism.
+Gick and Holyoak (1980) [11] gave participants a fictional story containing a solution based on convergence, then presented Duncker's radiation problem: how could a tumor be targeted without harming surrounding tissue in a hypothetical problem? The transferable idea was to combine individually weak inputs at one target. As the authors reported again in 1983 [13, p. 3], approximately 30% produced that solution without a hint to consider the story, compared with approximately 75% when prompted and about 10% without a relevant analogy. The participants could have the relevant knowledge and still fail to recognize its use. This is specific empirical precedent for concept blindness in human problem solving, not proof that language models share the mechanism or that those rates generalize to AI.
+
+```text
+Convergence solution produced (approx.)
+
+No relevant analogy   10% |##
+Analogy, no hint      30% |######
+Analogy, with hint    75% |###############
+
+                    # = about 5 percentage points
+```
+
+**Conceptual illustration — The recognition gap.** Results summarized by Gick and Holyoak (1983, p. 3) from their earlier human experiments [11, 13]; rounded percentages, not AI measurements.
 
 An illustrative distinction is a child taught to sweep with a broom who later recognizes, without being instructed, that its length can help reach an otherwise inaccessible object. The achievement is not improved sweeping or even the acquisition of a better tool; it is recognizing and applying an existing capability outside its taught purpose. The analogy is illustrative, not developmental evidence or a claim that AI cognition is equivalent to that of a child.
 
-Gould and Vrba (1982) [14] distinguished the origin of a biological feature from its present utility, introducing exaptation for features co-opted for a role for which they were not originally selected. The corresponding engineering proposition is that a capability's original purpose does not exhaust its possible applications. The biological concept supplies a precedent for the distinction, not a mechanism of AI learning.
+Gould and Vrba (1982) [14] used feathers to illustrate exaptation: under the evolutionary scenario they discussed, feathers initially served insulation before being co-opted for flight. A feather's utility in flight need not explain why feathers originally emerged. Similarly, a graph-differencing capability created to investigate software history can be examined for another use, such as tracking evolving relationships in an application (Section 6.4). The biological scenario illustrates the distinction between origin and later utility; the precise evolutionary history is not required for the engineering proposition, nor does it establish a mechanism of AI learning.
 
 Consider a crowd at a concert. From ground level it looks like people dancing, colliding and moving around. Seen from above, some groups move in a circle. Researchers Silverberg, Bierbaum, Sethna and Cohen [10] found that a model of moving particles could reproduce important patterns of collective motion in mosh and circle pits. They did not need to treat people as literally identical to physical particles. They identified a useful similarity in the way the participants move and interact, and tested it. A method from one discipline became useful in another.
 
-Gentner's structure-mapping theory (1983) [12] distinguishes analogical transfer of relationships from resemblance between objects, with connected systems of relationships carrying particular significance. This provides a theoretical basis for looking beyond the originating domain: a candidate transfer is justified by the correspondence of relevant relationships, not merely by similar vocabulary.
+Gentner (1983) [12] illustrated structure mapping using the historical planetary model of the hydrogen atom: the relevant correspondence was between the sun and nucleus, planet and electron, and relationships involving attraction and orbital motion, not the sun's color or the planet's composition. The analogy is not an accurate literal description of quantum electron behavior. Its instructive feature is that a connected set of relationships, rather than surface attributes, supplies a candidate mapping. Likewise, the moshpit study transferred a model of interacting particles to crowd motion because the relevant interactions could be modeled and tested, not because people resembled particles.
+
+```text
+Historical solar-system analogy
+
+  Sun       <--- attracts ---> Planet
+   |                             |
+   | structural correspondence   |
+   v                             v
+  Nucleus   <--- attracts ---> Electron
+
+  Sun's color ------------------ no mapping
+```
+
+**Conceptual illustration — Map the relationships, not the objects.** Gentner's historical example [12], simplified to show relational correspondence rather than literal physical equivalence.
 
 The same possibility exists in engineering and management. A specialist can be assigned a specific task without restricting the knowledge from which it may discover a solution. A lesson about congestion in one field might help explain a queue in another; the intelligence must establish that the relevant conditions actually correspond. The originating discipline is a starting point, not a boundary on usefulness. The method may transfer even when its original conclusion does not.
 
@@ -91,6 +117,18 @@ JITK distinguishes five interacting forms of knowledge value:
 | Ephemeral | Organizes complexity into temporary working understanding. | Construct an investigative subgraph or compare two candidate plans without persisting either. |
 
 These forms are not ordered stages, fixed weights, quotas, or separate classes of persistent records. The same retrieved evidence may have several forms of value at different times. A useful question may emerge from adjacent or unexpected evidence rather than the strongest match to the initial query. Conversely, further discovery may be unnecessary when a settled fact permits work to proceed.
+
+```text
+Source: release check
+  |
+  +-- Immediate ---- Find the failed check
+  +-- Expanded ----- See its dependencies
+  +-- Ephemeral ---- Trace a temporary working set
+  +-- Generative --- "Huh. What else might fail?"
+  +-- Transferable -- Reuse the check in another project
+```
+
+**Conceptual illustration — Five forms of value from one discovery.** An illustrative work episode, not a set of obligatory steps. Any form may arise independently or interact with the others; the working set need not persist.
 
 The informal "Huh. I wonder..." moment refers to recognizing a promising direction before its question has been fully formed. It may yield an "Aha!" or nothing at all. Intuition here is the functional recognition of a promising possibility; evaluate its contribution through subsequent investigation and application.
 
@@ -339,7 +377,21 @@ The new application insight was to treat time as a property of relationships and
 
 **Why this matters for JITK.** Immediate knowledge helped trace the work; expanded knowledge exposed a cross-component dependency and a surviving mismatch; ephemeral computation organized evidence; generative knowledge revealed a new design question; transferable knowledge suggested a different use for the same capability. They interacted in the course of ordinary work, rather than being prescribed stages. Experience is valuable not only as a remembered answer, but because it can inform recognition of a governing relationship in a different problem. Intuition is the moment of noticing that the method already in use might solve something else. Insight is the useful, testable connection that follows.
 
-The human prompted the transfer in this observed case. It therefore does not demonstrate spontaneous LLM discovery. The research goal is broader: an intelligence may itself recognize such a possibility during the work, including when the human has not explicitly requested that application. Evaluate whether it notices and tests the relevant correspondence, not who supplied the initial knowledge or whether the capability was created for this use. Human initiation does not diminish the value of the transfer; it limits the autonomy claim that the evidence supports.
+The human prompted the transfer in this observed case. It therefore does not demonstrate spontaneous LLM discovery.
+
+```text
+Observed investigation             Proposed application
+Software revisions                 Application records
+       |                                  |
+       v                                  v
+ changing dependencies             changing relationships
+       |                                  |
+       +-- temporal graph differencing --+
+                                 |
+                     test domain assumptions
+```
+
+**Conceptual illustration — One capability, two applications.** The research case established the investigative use and identified the application opportunity; the application itself was not implemented or validated. The research goal is broader: an intelligence may itself recognize such a possibility during the work, including when the human has not explicitly requested that application. Evaluate whether it notices and tests the relevant correspondence, not who supplied the initial knowledge or whether the capability was created for this use. Human initiation does not diminish the value of the transfer; it limits the autonomy claim that the evidence supports.
 
 The question is not only “what was this knowledge meant to do?” but “what can this knowledge enable here?” This is exaptation through structural correspondence, not permission to force a fashionable technique into every problem. A promising possibility must be tested against the assumptions of the new field and the mission, evidence, cost and authorization of the proposed use. There is no obligation to seek a transfer at every step. No application change, new persistent KP, or native temporal capability was required for this investigation. See the [bounded temporal research case](A2A-PAPER-II-TEMPORAL-IMPLEMENTATION.md#10-cross-domain-exaptation-from-investigation-to-application).
 
@@ -349,7 +401,23 @@ The distinction extends the application example above: intelligence may use know
 
 ## 7. Evaluation: measure the work, not just retrieval
 
-Gick and Holyoak (1983) [13] found that comparing two analogous examples could support abstraction of a common problem schema, and that the quality of the induced schema predicted later transfer. Attempts to induce the schema from a single example were less successful in their experiments. This supports evaluating generative and transferable value: combining evidence can expose a reusable relationship, rather than simply reinforce an existing answer. Whether JITK enables this outcome in an intelligence remains an empirical question.
+Gick and Holyoak (1983) [13, Experiment 4] compared stories including a fictional oil-well fire addressed with multiple hoses and a fire-fighting story using a bucket brigade. Participants who compared two relevant examples could abstract the convergence principle and apply it to the unrelated radiation problem; the quality of the abstraction predicted transfer. In Experiment 6, providing a diagram with two analogs increased initial solution frequency from 37% to 57% and total solution frequency from 79% to 92%. The added value was not simply two more facts about fires: the comparison could reveal a relationship useful in a different domain. This provides specific precedent for evaluating generative and transferable value together, while whether JITK enables those outcomes remains an empirical question.
+
+```text
+Oil-well fire             Bucket brigade
+  multiple hoses            multiple buckets
+           \                 /
+            \               /
+             Common relationship
+           contributions combine
+                at one target
+                    |
+                    v
+             Radiation problem
+           (hypothetical lab task)
+```
+
+**Conceptual illustration — A relationship emerges from comparison.** Simplified illustration of the analogical relationship studied by Gick and Holyoak [13], not medical guidance.
 
 A knowledge system can return many accurate hits while providing little practical benefit. It can return a single useful passage that changes how an intelligence approaches a problem. Evaluate computation as an enabling mechanism, and applied intelligence as the outcome. Distinguish human-directed transfer, independent selection of a known method, and independently recognized nonconventional application. For the latter, record the task and prior experience available to the intelligence, whether the human supplied the correspondence, the proposed governing relationship, the actual test and outcome, and a plausible conventional-use alternative. Novelty for its own sake, memorized instructions, increased tool calls, and invalid analogies are not success. An independently recognized opportunity that fails a test is evidence about recognition, not successful application.
 
