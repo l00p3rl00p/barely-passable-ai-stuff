@@ -37,9 +37,15 @@ The original JITK investigation began with the cost of repeatedly reconstructing
 
 This paper shifts the question from representation to applied intelligence. Knowing a capability and being able to use it conventionally are not sufficient: an intelligence can fail to recognize a valid alternative application even when all the relevant knowledge is accessible. We call this functional limitation concept blindness. The research ambition is for AI to actively challenge such standard-use assumptions and recognize opportunities for transfer, rather than merely execute unconventional solutions specified by a human. Concept blindness describes observable functional behavior; the effectiveness of methods for overcoming it is evaluated separately.
 
+Gick and Holyoak (1980) [11] demonstrated a related distinction in human problem solving: participants given a relevant prior solution often failed to apply it spontaneously to a superficially different problem, while a hint facilitated transfer. The knowledge was available; recognizing its relevance was a separate achievement. This is empirical precedent for investigating concept blindness, not evidence that language models exhibit the same cognitive mechanism.
+
 An illustrative distinction is a child taught to sweep with a broom who later recognizes, without being instructed, that its length can help reach an otherwise inaccessible object. The achievement is not improved sweeping or even the acquisition of a better tool; it is recognizing and applying an existing capability outside its taught purpose. The analogy is illustrative, not developmental evidence or a claim that AI cognition is equivalent to that of a child.
 
+Gould and Vrba (1982) [14] distinguished the origin of a biological feature from its present utility, introducing exaptation for features co-opted for a role for which they were not originally selected. The corresponding engineering proposition is that a capability's original purpose does not exhaust its possible applications. The biological concept supplies a precedent for the distinction, not a mechanism of AI learning.
+
 Consider a crowd at a concert. From ground level it looks like people dancing, colliding and moving around. Seen from above, some groups move in a circle. Researchers Silverberg, Bierbaum, Sethna and Cohen [10] found that a model of moving particles could reproduce important patterns of collective motion in mosh and circle pits. They did not need to treat people as literally identical to physical particles. They identified a useful similarity in the way the participants move and interact, and tested it. A method from one discipline became useful in another.
+
+Gentner's structure-mapping theory (1983) [12] distinguishes analogical transfer of relationships from resemblance between objects, with connected systems of relationships carrying particular significance. This provides a theoretical basis for looking beyond the originating domain: a candidate transfer is justified by the correspondence of relevant relationships, not merely by similar vocabulary.
 
 The same possibility exists in engineering and management. A specialist can be assigned a specific task without restricting the knowledge from which it may discover a solution. A lesson about congestion in one field might help explain a queue in another; the intelligence must establish that the relevant conditions actually correspond. The originating discipline is a starting point, not a boundary on usefulness. The method may transfer even when its original conclusion does not.
 
@@ -343,6 +349,8 @@ The distinction extends the application example above: intelligence may use know
 
 ## 7. Evaluation: measure the work, not just retrieval
 
+Gick and Holyoak (1983) [13] found that comparing two analogous examples could support abstraction of a common problem schema, and that the quality of the induced schema predicted later transfer. Attempts to induce the schema from a single example were less successful in their experiments. This supports evaluating generative and transferable value: combining evidence can expose a reusable relationship, rather than simply reinforce an existing answer. Whether JITK enables this outcome in an intelligence remains an empirical question.
+
 A knowledge system can return many accurate hits while providing little practical benefit. It can return a single useful passage that changes how an intelligence approaches a problem. Evaluate computation as an enabling mechanism, and applied intelligence as the outcome. Distinguish human-directed transfer, independent selection of a known method, and independently recognized nonconventional application. For the latter, record the task and prior experience available to the intelligence, whether the human supplied the correspondence, the proposed governing relationship, the actual test and outcome, and a plausible conventional-use alternative. Novelty for its own sake, memorized instructions, increased tool calls, and invalid analogies are not success. An independently recognized opportunity that fails a test is evidence about recognition, not successful application.
 
 | Dimension | Observable checks |
@@ -499,5 +507,13 @@ Deliberately eliciting and reapplying learned cross-field knowledge against chan
 9. OpenAI Cookbook (partner example). [Temporal Agents with Knowledge Graphs](https://developers.openai.com/cookbook/examples/partners/temporal_agents_with_knowledge_graphs/temporal_agents). Engineering precedent for temporal statement extraction, invalidation, task- and hypothesis-oriented retrieval planning, and multi-hop evidence aggregation; not a peer-reviewed result or an adopted JITK dependency.
 
 10. Silverberg, Jesse L.; Bierbaum, Matthew; Sethna, James P.; Cohen, Itai. (2013). [Collective Motion of Humans in Mosh and Circle Pits at Heavy Metal Concerts](https://doi.org/10.1103/PhysRevLett.110.228701). *Physical Review Letters* 110, 228701. Published May 29, 2013. Example of tested cross-field modeling; not a demonstration of autonomous AI transfer.
+
+11. Gick, M. L., & Holyoak, K. J. (1980). [Analogical Problem Solving](https://doi.org/10.1016/0010-0285(80)90013-4). Cognitive Psychology, 12, 306–355.
+
+12. Gentner, D. (1983). [Structure-Mapping: A Theoretical Framework for Analogy](https://doi.org/10.1207/s15516709cog0702_3). Cognitive Science, 7, 155–170.
+
+13. Gick, M. L., & Holyoak, K. J. (1983). [Schema Induction and Analogical Transfer](https://doi.org/10.1016/0010-0285(83)90002-6). Cognitive Psychology, 15, 1–38.
+
+14. Gould, S. J., & Vrba, E. S. (1982). [Exaptation—a Missing Term in the Science of Form](https://doi.org/10.1017/S0094837300004310). Paleobiology, 8, 4–15.
 
 **Artifact and authorship note:** This manuscript records author-directed research, assistant-executed exploratory computations and an author-reported application scenario. The aggregate experimental data and methodology are present above. Underlying private project evidence is not reproduced. No independent peer review, published benchmark, implementation conformance change or completed repair outcome is claimed. This draft was prepared with AI assistance and requires author review before submission.
