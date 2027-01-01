@@ -190,11 +190,33 @@ In [*Beyond the Context Window*, §2](paper.md#2-knowledge-context-and-the-three
 
 No single retrieval method is universally superior. Preserve the useful capability of each existing method over the common knowledge representation rather than discarding it because another method answered the immediate question. Choosing a particular search method or introducing a presumptive scope also determines what it may overlook. Discover across complementary available perspectives within authorized boundaries; bound the evidence returned to what the consumer can use, retain access to additional evidence and continuation, and distinguish a bounded return from an unnecessarily bounded opportunity for discovery. This is the retrieval counterpart of [Paper III, §1.2](paper-3.md#12-architecture-realization-and-allocation): compose capabilities around the nature of the work, not the work around a fixed composition.
 
+**How the positions graduated.** The change was driven by questions that the original three perspectives could not reliably answer on their own. These are dated milestones in the research, not claims that all six perspectives were fully implemented together on those dates.
+
+| Milestone | Access perspective | Why preserve it? |
+|---|---|---|
+| [November 11](https://github.com/l00p3rl00p/barely-passable-ai-stuff/commit/1159be9bc2e3317e3c2ac91628be1563694f3c5e) | Location, Proximity (Vector), Relation (Graph) | Find the original passage, find similar knowledge and follow its connections without losing its identity. |
+| [November 15](https://github.com/l00p3rl00p/barely-passable-ai-stuff/commit/14aeb071a8de61a5fc4450d69228b45b2293fa22) | Resonance | A lesson from a prior task may be consequential to the present task even when its vocabulary and immediate subject differ. Find applicable experience, not merely similar content. Paper I §2.4 left its classification and validation open. |
+| [December 3](https://github.com/l00p3rl00p/barely-passable-ai-stuff/commit/d58e272f) | Temporal | Find what changed, when a proposition held, and whether it recurred. A recent result is not necessarily more relevant. The [executed temporal pilot](https://github.com/l00p3rl00p/barely-passable-ai-stuff/commit/d1ff2d2ddcca23af8fb4ba80166efa15348e4a8b) computed over existing source histories; it did not require another obligatory record or index. |
+| Present in the original FTS5 experiment; [December 18 recovery record](https://github.com/l00p3rl00p/barely-passable-ai-stuff/commit/71de7c8980192ddaeb6ade5e00c653915ae39625) | Lexical (independently usable) | Exact names, words, identifiers or commands can be decisive even when vector similarity or graph relationships do not rank the evidence highly. Preserve literal access rather than treating it as interchangeable with semantic proximity. The later native whole-word access resolves to the same KP. |
+
+```text
+Original positions             Additional perspectives recognized
+Location  (where?)             Resonance (what experience applies?)
+Proximity (similar to what?)   Temporal  (when / what changed?)
+Relation  (connected to what?) Lexical   (what is literally present?)
+             \                         /
+              +-- same knowledge identity --+
+```
+
+Adding Resonance and Temporal to the three original dimensions yields five; distinguishing Lexical from Proximity yields six separately named access perspectives. The distinction between a knowledge description, a retrieval method operating on that description and a mandatory stored field matters: these counts are not competing requirements for six compulsory fields, and they are not the five forms of value in §2. In particular, the original lexical capability predates its later independent treatment; the first formal introduction of a dedicated lexical field is not established by the cited artifacts.
+
+**The vector representation graduated too.** Paper I §2.2 used a deterministic 512-dimensional lexical hash because a semantic encoder was unavailable. The [December 2 engineering experiment](ladybug/TOUCH1-DISCOVERY-CANDIDATE.md) compared a 512-dimensional weighted lexical feature hash with actual 256-dimensional Model2Vec semantic embeddings. On 65 selected lifecycle lines, a paraphrased question about discovering facts before background processing completed ranked the authoritative Touch 0 passage first in the semantic space and a different passage first in the hashed space. Warm median encoder-only times were 3.51 ms and 35.33 ms respectively; these are not end-to-end retrieval or recall measurements. Section 4 subsequently explores one 512-component sketch versus three independent 170-component sketches. By December 26, [the architecture recorded three distinct compatible spaces](https://github.com/l00p3rl00p/quatrus-scratchpad/blob/998363fa8b7f333a48bb9cc9999d1e365a90aff3/experiments/omnigraph-installation/ARCHITECTURE.md): 256-dimensional Model2Vec, 512-dimensional lexical hashing and a 768-dimensional Nomic provider space. This is evidence for retaining complementary representations under one identity, not a documented linear 256-to-512 semantic upgrade or evidence that wider vectors are always better.
+
 Let an admitted knowledge position be represented abstractly by
 
 ```text
 K = (identity, source and version, coordinate/evidence,
-     available position, relation, proximity and experience descriptions)
+     available position, relation, proximity, literal, temporal and experience descriptions)
 ```
 
 This notation is an abstract research view, not a new wire schema. Use the actual [common-record contract](../contracts/common-record.md). A position may have only a subset of supported descriptions. Its source-backed identity and evidence do not depend on possessing every optional representation.
