@@ -1,6 +1,9 @@
 name: JITK Capture
 on:
   workflow_dispatch:
+  push:
+    branches: ['rc3/quality-pipeline']
+    paths: ['.github/workflows/jitk-capture.yml']
 permissions:
   contents: read
 jobs:
