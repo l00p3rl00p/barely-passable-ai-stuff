@@ -134,6 +134,8 @@ The informal "Huh. I wonder..." moment refers to recognizing a promising directi
 
 **Sufficiency of an answer does not exhaust the value of the knowledge returned.** In ordinary development work, a correct answer often permits the next action; an additional piece of knowledge already encountered can prompt "Huh, what is that?" and reveal a better solution than the accepted one. This is not a demand for endless investigation. Proceed when the evidence is sufficient, without dismissing useful knowledge simply because it was not part of the original question. The opportunity may arise through interaction between human and machine intelligence. [Paper III, §6.3](paper-3.md#63-the-economics-of-work) examines why recognition of a better alternative can eliminate rather than merely accelerate work.
 
+Bates (1989) [20] distinguished evolving information needs from improving a fixed query: a scholar following a paper's references or searching later papers that cite it may encounter evidence that changes the question itself. Makri and Blandford (2012) [21, §5.2] documented a striking example in interviews with 28 interdisciplinary researchers. An architecture researcher, designing a building to bring two faculties together, happened to hear about the symbiosis of deep-sea tubeworms on a television program. She recognized its relevance to the design, sketched spaces that could sustain one another, and reported that the discovery ended her search for a design approach. The unexpected relationship, not an answer about architecture retrieved by exact terminology, changed the work. This is an observed, interview-reported example of generative and transferable value and potential work avoided; the building's performance was not experimentally validated.
+
 For example, "Who was the 14th U.S. president?" has the same immediate answer, Franklin Pierce, whether the requester is preparing a history of presidents and warfare, studying the antecedents of the Civil War, or examining racial ideologies and American expansionism. The surrounding subject changes which knowledge would make that answer useful. Context is therefore knowledge that informs the discovery and interpretation of evidence, not a reason to silently presume the requester intends only one subject or to exclude alternatives.
 
 ```text
@@ -151,6 +153,8 @@ Question: Who was the 14th U.S. president?
 ```
 
 **Conceptual illustration — Same correct answer, different contextual value.** The branches are illustrative research interests, not findings about Pierce's positions or a requirement to conduct three searches. Context may guide discovery and presentation without being imposed as an assumed filter.
+
+Teevan, Dumais and Horvitz (2005) [18, §4.2] tested this phenomenon even when the entity and stated intent agreed. Three participants all sought information about the Microsoft corporation. Of fifty returned URLs, thirty-one were considered relevant or highly relevant by at least one participant; only six of those thirty-one had agreement from more than one on their rating, and only the corporate homepage received the identical rating from all three. Finding the correct entity did not settle which surrounding information was useful. The Pierce example illustrates that same distinction between an answer and its use.
 
 Applied intelligence is the overarching aim; intuition is the recognition of a promising alternative application before it is fully articulated. Exaptation through structural isomorphism is specifically interesting here. A tool, method or relationship that served one purpose may serve another where the governing structure and assumptions correspond. A loose analogy is a lead; a verified correspondence supports transfer. The system should make transferable knowledge available without requiring a central ontology to anticipate every eventual use.
 
@@ -349,6 +353,20 @@ Convergence: A       Divergence: B through V
 
 The actual results above distinguish those outcomes: the baseline yielded six direct and twenty distinct useful passages, A+B+D yielded seven and twenty-five, and all four yielded eight and twenty-six. [Paper III, §7.1](paper-3.md#71-exploratory-experiment-when-a-different-operation-may-be-useful) reanalyzes the configurations as thirty-two paired additions: twenty-two increased distinct useful evidence, three reduced it and seven tied. These are measured differences in the particular fixture, not six-method top-five probabilities or proof that every added result will generate insight.
 
+Independent information retrieval research established this phenomenon decades earlier. Katzer et al. (1983) [15] had four experienced searchers each investigate 52 questions in a psychology database using four representations: controlled descriptors, abstract words, title words and indexer-selected phrases. Traditional performance measures differed comparatively little, yet relevant-result overlaps were low. Their Table 4 shows how adding each representation increased the accumulated relevant evidence:
+
+```text
+Representation added          Cumulative relevant documents
+Controlled descriptors            871
++ Abstract words                1,302  (+431)
++ Title words                   1,489  (+187)
++ Indexer-selected phrases      1,615  (+126)
+```
+
+**Empirical illustration — Complementary discovery in Katzer et al. (1983), Table 4.** Counts are the study's cumulative retrieved relevant documents across its questions, not total corpus recall. The best initial representation still left substantial useful evidence for the others to find. The paper was recognized in SIGIR's [2017 Test of Time special issue](https://sigir.org/forum/issues/july-special-issue-2017/).
+
+Pao and Worthen (1989) [16] compared term-based and citation-based retrieval on a common database, using subject-expert relevance judgments. The methods retrieved different relevant sets. Pao's subsequent field study (1993) [17] replicated the central result in health-sciences library searches: citation searching increased recall by an average of 24% over conventional subject retrieval, while records found through both MEDLINE and SCISEARCH had substantially greater relevance odds. This directly supports complementary discovery and useful convergence; the five forms of knowledge value extend the question from retrieving relevant documents to what an intelligence can accomplish with them.
+
 | Inquiry | Baseline nDCG@10 | All four | A+B+D |
 |---|---:|---:|---:|
 | AST | 0.1444 | 0.3101 | 0.3193 |
@@ -514,6 +532,8 @@ Recognition of useful alternatives therefore includes recognizing when an availa
 
 A recent local development episode reported by the author distinguishes two failures: an initially narrow inquiry returned no answers because retrieval was defective; after correction it returned the expected answer; after the author asked the intelligence to remove its preconceptions, the inquiry recovered multiple correct findings and supported a richer review. Restoring retrieval made the wanted evidence accessible; removing presumptive restrictions widened the opportunity for discovery. The exact run and counts for this three-step episode have not been independently recovered for this manuscript update. The measured external-search comparison above and Section 5 supply separate, inspectable observations of additional useful discoveries; do not attribute their numerical results to this episode. Humans and machines alike use assumptions to focus inquiry. The concern is not the use of assumptions but their unexamined conversion into restrictions that prevent recognition of other useful knowledge.
 
+Wason's classic experiment (1960) [19] provides a concrete precedent. Participants were given 2, 4, 6 and asked to discover the underlying rule. Testing further even numbers spaced two apart could repeatedly confirm a narrow hypothesis, while the actual rule only required three numbers in increasing order. Only six of the twenty-nine participants identified the correct rule on their first announced hypothesis. The important distinction is that evidence can be correct yet incomplete as a basis for the conclusion. In retrieval, an assumed vocabulary or domain may similarly yield correct hits while withholding evidence that could expose a wider interpretation. Wason studied human hypothesis testing, not a JITK retrieval implementation.
+
 ### 7.3 Relationship to existing work and open questions
 
 The preceding cases use established methods for different purposes.
@@ -625,5 +645,19 @@ Deliberately eliciting and reapplying learned cross-field knowledge against chan
 13. Gick, M. L., & Holyoak, K. J. (1983). [Schema Induction and Analogical Transfer](https://doi.org/10.1016/0010-0285(83)90002-6). Cognitive Psychology, 15, 1–38.
 
 14. Gould, S. J., & Vrba, E. S. (1982). [Exaptation—a Missing Term in the Science of Form](https://doi.org/10.1017/S0094837300004310). Paleobiology, 8, 4–15.
+
+15. Katzer, J., Tessier, J., Frakes, W., & Das-Gupta, P. (1983). [A Study of the Overlap Among Document Representations](https://doi.org/10.1145/511793.511809). SIGIR '83, 106–114. [Original paper reprinted in the 2017 Test of Time special issue](https://sigir.org/wp-content/uploads/2017/06/p026.pdf).
+
+16. Pao, M. L., & Worthen, D. B. (1989). [Retrieval Effectiveness by Semantic and Citation Searching](https://doi.org/10.1002/%28SICI%291097-4571%28198907%2940%3A4%3C226%3A%3AAID-ASI2%3E3.0.CO%3B2-6). Journal of the American Society for Information Science, 40(4), 226–235.
+
+17. Pao, M. L. (1993). [Term and Citation Retrieval: A Field Study](https://doi.org/10.1016/0306-4573%2893%2990026-A). Information Processing & Management, 29(1), 95–112.
+
+18. Teevan, J., Dumais, S. T., & Horvitz, E. (2005). [Beyond the Commons: Investigating the Value of Personalizing Web Search](https://www.microsoft.com/en-us/research/publication/beyond-the-commons-investigating-the-value-of-personalizing-web-search/). PIA 2005 Workshop. [Full paper](https://www.microsoft.com/en-us/research/wp-content/uploads/2016/08/PIA2005-final.pdf).
+
+19. Wason, P. C. (1960). [On the Failure to Eliminate Hypotheses in a Conceptual Task](https://doi.org/10.1080/17470216008416717). Quarterly Journal of Experimental Psychology, 12(3), 129–140.
+
+20. Bates, M. J. (1989). [The Design of Browsing and Berrypicking Techniques for the Online Search Interface](https://pages.gseis.ucla.edu/faculty/bates/berrypicking.html). Online Review, 13(5), 407–424.
+
+21. Makri, S., & Blandford, A. (2012). [Coming Across Information Serendipitously — Part 1: A Process Model](https://doi.org/10.1108/00220411211256030). Journal of Documentation, 68(5), 684–705. [Accepted manuscript](https://discovery.ucl.ac.uk/id/eprint/1309396/).
 
 **Artifact and authorship note:** This manuscript records author-directed research, assistant-executed exploratory computations and an author-reported application scenario. The aggregate experimental data and methodology are present above. Underlying private project evidence is not reproduced. No independent peer review, published benchmark, implementation conformance change or completed repair outcome is claimed. This draft was prepared with AI assistance and requires author review before submission.
