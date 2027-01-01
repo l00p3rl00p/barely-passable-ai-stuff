@@ -1,0 +1,31 @@
+name: RC3 D - Knowledge integrity baseline
+on:
+  workflow_dispatch:
+  push:
+    branches: ['rc3/qc-d']
+permissions:
+  contents: read
+jobs:
+  wire:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: |
+            knowledge-positions/languages/rust/capture
+            knowledge-positions/languages/rust/ladybug-mcp
+      - name: Existing native wire and repeat fidelity checks
+        working-directory: knowledge-positions/languages/rust/capture
+        run: |
+          set -o pipefail
+          cargo build --locked
+          cargo build --manifest-path ../ladybug-mcp/Cargo.toml --release --locked
+          timeout 900 python3 tests/wire.py target/debug/jitk-capture ../ladybug-mcp/target/release/ladybug-mcp 2>&1 | tee "$RUNNER_TEMP/wire.txt"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: rc3-wire-baseline
+          path: ${{ runner.temp }}/wire.txt
