@@ -1,5 +1,8 @@
 name: RC3 Writer Reference
 on:
+  push:
+    branches: [rc3/writer-reference]
+    paths: ['.github/workflows/rc3-writer-reference.yml']
   workflow_dispatch:
     inputs:
       build_run_id:
