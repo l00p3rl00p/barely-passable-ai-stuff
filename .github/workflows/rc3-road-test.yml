@@ -1,0 +1,41 @@
+name: RC3 Road Test
+on:
+  push:
+    branches: ['rc3/quality-pipeline']
+    paths:
+      - '.github/workflows/rc3-road-test.yml'
+      - 'knowledge-positions/languages/rust/**'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: rc3-road-test-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  drive:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: |
+            knowledge-positions/languages/rust/capture
+            knowledge-positions/languages/rust/ladybug-mcp
+      - name: Start - build actual binaries
+        working-directory: knowledge-positions/languages/rust/capture
+        run: |
+          set -o pipefail
+          cargo build --locked 2>&1 | tee "$RUNNER_TEMP/capture-build.txt"
+          cargo build --manifest-path ../ladybug-mcp/Cargo.toml --release --locked 2>&1 | tee "$RUNNER_TEMP/native-build.txt"
+      - name: Drive - native write, read, retrieval and repeat
+        working-directory: knowledge-positions/languages/rust/capture
+        run: |
+          set -o pipefail
+          timeout 900 python3 tests/wire.py target/debug/jitk-capture ../ladybug-mcp/target/release/ladybug-mcp 2>&1 | tee "$RUNNER_TEMP/road-test.txt"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: rc3-road-test-evidence
+          path: ${{ runner.temp }}/*.txt
