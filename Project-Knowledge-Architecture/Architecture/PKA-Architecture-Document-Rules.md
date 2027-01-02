@@ -25,6 +25,9 @@ x-repo-knowledge:
 ---
 
 # Document rules
+
+**Preserve knowledge across the project, not merely within individual documents.** PKA organizes knowledge; it does not authorize its deletion. Distinguish knowledge that is incorrect, superseded or redundant from valid knowledge that is simply misplaced. Move misplaced knowledge to its appropriate existing authoritative home, preserving meaning, evidence, provenance and relationships. Create a new document only when no appropriate home exists and the knowledge warrants one. Update the YAML directory and affected references as needed. Verify the destination contains the knowledge before removing it from the original location. Compare the resulting project against the original knowledge inventory; a shorter source document is not evidence of knowledge loss or preservation by itself. Do not silently discard distinct knowledge; obtain explicit owner authorization for substantive deletion and respect protected-document boundaries. Preserve historical evidence and approved supersession under the existing rules.
+
 - Assign each authoritative document one owning domain.
 - Include the project or component name in authoritative document filenames except README.md.
 - Update existing authoritative knowledge first. Surgically update only the smallest relevant passage needed to accomplish the requested outcome; preserve all unrelated prose, examples, arguments, qualifications, evidence, diagrams, tables, citations and metadata verbatim. Do not summarize, consolidate or reformat unrelated content as part of an update.
