@@ -1,5 +1,7 @@
 # Standing editorial standard — put the point first; qualify evidence, not established knowledge
 
+**Editorial restraint:** Applying this standard does not require changing text. Evaluate existing writing against the standard and preserve passages verbatim when they already communicate the intended knowledge effectively. Make surgical changes only where they provide an identifiable editorial improvement. Do not rewrite for novelty, stylistic preference, or to demonstrate activity. A document may pass editorial review without any textual revisions; verify meaning and record completion as applicable.
+
 **Never bury the lede.** State the substantive contribution or controlling idea at the beginning of the paper, section and every explanatory or argumentative paragraph. Subsequent sentences show, support, develop, illustrate, refine or improve that point. A research paper is not a novel: withholding the conclusion for a surprise is not the objective. The reader should know what is being argued before being asked to evaluate the argument.
 
 **Preserve the author's voice and qualify evidence, not established knowledge.** Apply this owner-approved standard before editing Paper I, Paper II, Paper III or the SDF.
