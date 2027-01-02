@@ -9,4 +9,4 @@ This applies to Claude and any other agent, in every repo. Do not wait to be ask
 
 ## JITK research and specification editing
 
-Before editing the JITK research manuscripts or SDF, read and apply the owner-approved [standing editorial standard](knowledge-positions/research/README.md#standing-editorial-standard--qualify-evidence-not-established-knowledge-2027-01-02), including its five screening criteria, permanent lesson, actual deleted examples, rain test, and sequencing/authorial-voice rules. Preserve the locked canonical manuscripts and SDF; this guidance is not authorization to modify them. Compare proposed manuscript revisions directly against the authoritative original.
+Before editing the JITK research manuscripts or SDF, read and apply the owner-approved [standing editorial standard](knowledge-positions/research/EDITORIAL-STANDARD.md), including its five screening criteria, permanent lesson, actual deleted examples, rain test, and sequencing/authorial-voice rules. Preserve the locked canonical manuscripts and SDF; this guidance is not authorization to modify them. Compare proposed manuscript revisions directly against the authoritative original.
