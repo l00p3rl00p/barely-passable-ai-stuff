@@ -1,41 +1,57 @@
 ---
-type: Runbook
+type: Guide
 title: Human-centered design skills runbook
-description: Original workflow for preparing and executing the human-centered design skills.
+description: Prepare and execute the human-centered design and operational-readiness skills.
 tags: [human-centered-design, skills, runbook]
 status: draft
+sources:
+  - title: Original repository README
+    resource: https://github.com/l00p3rl00p/barely-passable-ai-stuff/blob/6316e70a5939f41fa7f5de288d431b58a7dfc0fb/README.md
 x-repo-knowledge:
   schema_version: 1
-  profile: runbook
+  profile: guide
   topics: [mission, operational readiness, red-team]
   aliases: []
 ---
 
 # Human-centered design skills runbook
 
-Preserved from the [original repository README](https://github.com/l00p3rl00p/barely-passable-ai-stuff/blob/6316e70a5939f41fa7f5de288d431b58a7dfc0fb/README.md). The workflow below is retained verbatim pending editorial review. The original `mission-creater` reference corresponds to the repository's [mission generator](mission-generator.md); the original README describes both file outputs and copyable text, while the current generator explicitly declares only MISSION.md. This discrepancy is preserved, not resolved by changing executable skill instructions.
+Use these skills together to test code and outcomes for human-centric design and human experience design. Prepare the product mission and user outcomes, load the initial files, and then execute the appropriate skill.
 
-[![Focus](https://img.shields.io/badge/Focus-Human_Centered_AI-8B5CF6?style=flat-square)](https://github.com/l00p3rl00p/barely-passable-ai-stuff) [![Format](https://img.shields.io/badge/Format-Skills-00D6C2?style=flat-square)](https://github.com/l00p3rl00p/barely-passable-ai-stuff)
-These skills aim to test code and outcomes for human centric desin and human experience design
----
-# How to use these skills together
+## What you need
 
-**Step 1 - CREATE MISSION STATEMENT**: 
+- A GPT (Claude, Copilot, ChatGPT, etc.) that is neither the system under test nor your AI-enabled IDE.
+- The repository's [mission generator](mission-generator.md) (called **mission-creater** in the original README) and [lexicon](lexicon.md).
+- An AI-enabled IDE or assistant to execute the skills.
 
-In any GPT (clause, co-pilot, chatgpt, etc - just not the thing your testing or your AI enabled IDE) 
-  - FIRST:  have a converation about your PRODUCTS MISSION. It should come out to be fairly tight, no more then 3 twitter lines. 
-  - SECOND: Ask your GPT to use that created mission by droppiing in the **mission-creater** text (alternatively you can make it a GEM or PROJECT instruction or GPT before)
-    - Output two files: MISSION.MD and USER_OUTCOMES.md (if using as a skill) and text to copy into user outcomes.
-    -   It's should be good but read it.
-    -   Place if it's not there, create the USER_OUTCOMES.md file in your project's root directory.
-   
-**STEP 2 - LOAD INITAL FILES**:
-- FIRST: Place lexicon.md (located in this repo) in the root of your project
-- Load the SKILL(s) in your IDE (you can even ask your IDE to do it for you) OR Just go to use
+## Step 1 — Create the mission statement
 
-**STEP 3 - USING the SKILLS**:
-You are now ready to red-team (Human Centric Design) and Operational Readiness Test (Human-Experience-Design)
- - Either trigger the skill within your IDE ("/" for Google Antigravity or "$" for Codex ) or ask your <AI> look up to scan:lexicon.md  and then execute the chosen skill
-   - **Human Centric Design:** Red-Team: This test for things that are broken or not working within the code that affects humans or their ability to debug it
-   - **Human Operational Design:** Operational-readiness-test: This test for things in and around the code and executio that affects human experience
+1. Discuss your product's mission with the GPT. Keep it tight: no more than three Twitter lines.
+2. Ask the GPT to use the mission by supplying the mission-creater text. Alternatively, configure it beforehand as a Gem, project instruction or GPT.
+3. Produce two files, `MISSION.MD` and `USER_OUTCOMES.md` (if using it as a skill), **and** text to copy into user outcomes.
+4. Review the output.
+5. Place `USER_OUTCOMES.md` in your project's root directory. Create it if it is not already there.
 
+**Output discrepancy:** The original README specifies both file outputs and copyable text, while the current mission generator explicitly declares only `MISSION.md`. Preserve the original requirement; the executable skill instructions have not been changed to resolve this discrepancy.
+
+## Step 2 — Load the initial files
+
+1. Place `lexicon.md` from this repository in the root of your project.
+2. Load the skills in your IDE, ask your IDE to load them, or proceed directly to using them.
+
+## Step 3 — Use the skills
+
+Trigger the chosen skill within your IDE (`/` for Google Antigravity or `$` for Codex), or ask your AI to scan `lexicon.md` and execute the chosen skill.
+
+| Skill | Test | Purpose |
+| --- | --- | --- |
+| Human Centric Design | Red-Team | Test for broken or nonworking code that affects humans or their ability to debug it. |
+| Human Operational Design (Human-Experience-Design) | Operational-readiness-test | Test conditions in and around the code and its execution that affect the human experience. |
+
+## Verify readiness
+
+Confirm that the mission and user outcomes have been reviewed, `USER_OUTCOMES.md` and `lexicon.md` are in the project root, and the chosen skill can be triggered. The intended operational state is the ability to run the red-team or operational-readiness test; this runbook does not establish that a particular test has passed.
+
+## Source and classification
+
+The original workflow and its Focus: Human_Centered_AI and Format: Skills classifications are preserved from the [original repository README](https://github.com/l00p3rl00p/barely-passable-ai-stuff/blob/6316e70a5939f41fa7f5de288d431b58a7dfc0fb/README.md). The original badges linked to the [repository](https://github.com/l00p3rl00p/barely-passable-ai-stuff).
