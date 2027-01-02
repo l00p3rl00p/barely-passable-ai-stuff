@@ -46,7 +46,7 @@ x-repo-knowledge:
 ## Document expression and maintenance
 - Invoke the PKA documentation update skill when creating, modifying, normalizing or maintaining project documents, including this standard and the skill itself; use the current PKA method and only the owning document's applicable rules. Preserve native executable and skill formats rather than forcing OKF onto them. Treat earlier methods as historical provenance, not instructions to execute.
 - Route unresolved work to the existing Implementation backlog with the intended outcome, next action and closure evidence; keep conversation summaries and interim handoffs out of permanent documentation.
-- Apply the [owner-adopted README template](https://github.com/l00p3rl00p/git-shared-workflows/blob/main/README.template.md) to every in-scope README. Retrieve the actual template before authoring and verify the rendered structure, badge and navigation color contracts, applicable sections, and real destinations against it before editorial completion. Omit only elements the template explicitly makes optional or inapplicable; do not substitute a generic README pattern.
+- Treat this document standard as authoritative. Templates are convenient expressions of its requirements, not independent sources of requirements. Construct compliant documents directly from the applicable rules below; use templates as optional shortcuts and reconcile any divergence before completion.
 - Keep the README a storefront: answer what this is and how to install or begin using it first. Put the actual quick start or a clear route to it near the top; keep developer detail elsewhere.
 - Select existing document types and formatting patterns by purpose; use descriptive headings, a logical reading order, appropriate tables, diagrams, examples and a contents list when it helps navigation. Do not force irrelevant template sections or arbitrary length limits.
 - Read the owning document before editing. Check new knowledge for redundancy and contradiction; update the relevant section in place, preserve distinct perspectives and reconcile contradictions against authority. Move content without silent discard; verify references and original knowledge after changes.
@@ -87,6 +87,24 @@ Use the applicable pattern, not every pattern. Normalize incoming documents into
 | Changelog | Unreleased; version and ISO date; applicable Added, Changed, Deprecated, Removed, Fixed, Security groups; meaningful changes, not a commit dump. Apply semantic versioning when the project has a versioned public contract: MAJOR incompatible, MINOR compatible additions, PATCH compatible fixes. |
 
 Use a single H1 and meaningful, nested headings; avoid skipped levels and irrelevant template sections. Express architecture visually alongside prose. Start procedural instructions with action verbs. Use native OKF metadata for knowledge documents, including their own standards and templates where those are knowledge documents.
+
+### README construction standard
+
+- Center the project name (single H1), bold short promise, and one-sentence description in a GitHub-compatible HTML div.
+- Place one informative flat-square badge row beneath the description. Use verified facts and real destinations; omit inapplicable badges. Order Platform, Configuration, Technology, License where applicable. Use FF1744 for Platform/Harness, 8B5CF6 for Configuration by default, 00D6C2 for Code/Technology, F59E0B for License by default. Other informational accents may use 1677FF, 8B5CF6, F59E0B, DB2777, 16A34A, EA580C, 0891B2 or 0D9488. Preserve readable contrast.
+- Add bold Explore the project and navigation badges in the centered block. Use for-the-badge style; Getting Started uses EAF2EF (including labelColor), remaining navigation uses 233C40. Order Getting Started, Architecture, Environment, Runbook, Components, Roadmap; omit inapplicable destinations. Link Getting Started to #getting-started and others to actual relevant destinations. Close the div and add a horizontal divider.
+- Follow with a meaningful purpose heading and editable explanatory prose. Use an optional approved project image only when relevant and authorized for repository visibility; if used, place it in a 34% image / 66% editable text table, image centered, approximately 260 pixels wide, with meaningful alt text. Omit the entire image table otherwise; do not repeat the heading.
+- Include What you need with a dependency table (classification, dependency, purpose), distinguishing required and optional prerequisites where applicable.
+- Include Getting started with exact verified commands or an explicit no-install action. Preserve necessary operational constraints and distinguish unverified commands from confirmed ones.
+- Include a meaningful system or architecture section with one authoritative readable diagram or component listing; do not duplicate it with cards. Use Mermaid when appropriate.
+- End the substantive README with Project reference, a Question / Authoritative source table linking verified existing documents and the project YAML directory when present. Do not invent destinations or project facts.
+- Verify rendered Markdown, heading hierarchy, badge style and colors, navigation order and destinations, applicable sections, and preservation of original knowledge before editorial completion. Use the actual README.md format, not a text surrogate.
+- Use the owner-adopted README template as a convenient implementation of these rules, not a substitute for them.
+
+### Specialized document construction
+
+- Use the representative patterns above as construction requirements appropriate to each document purpose. For Environment, establish operating context, required and optional dependencies, versions, configuration, access boundaries and verification. For Mission, establish purpose, intended outcomes and scope. For research papers, use the applicable scholarly genre and approved authoring conventions; distinguish established knowledge, novel contribution, method, evidence, findings and material limitations, and preserve citations. Apply PKA.yaml#editorial-standard at editorial completion across all types. For knowledge documents, apply PKA.yaml#knowledge-graph and its native OKF profile. For SDF, apply PKA.yaml#sdf-authoring. Do not invent facts or override protected documents.
+- Keep readability measurements as iterative feedback, not mandatory grade-level thresholds; choose audience-appropriate targets and preserve substantive knowledge.
 
 ### Origins
 
