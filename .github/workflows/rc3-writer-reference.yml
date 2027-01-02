@@ -85,29 +85,160 @@ jobs:
           name: rc3-promotable-binaries
           path: ${{ runner.temp }}/promotable/
           if-no-files-found: error
-      - name: Capture three immutable public source files with filtered native trace
+      - name: Capture pinned reference formats with independent evidence
         working-directory: knowledge-positions/languages/rust/capture
         env:
           GH_TOKEN: ${{ github.token }}
           JITK_TRACE: '1'
         run: |
           set -euo pipefail
-          mkdir -p "$RUNNER_TEMP/reference"
-          gh api repos/psf/requests/git/blobs/6c59d6baec83bd82055106a5d2cea08fa1195274 --jq .content | base64 -d > "$RUNNER_TEMP/reference/status_codes.py"
-          gh api repos/rust-lang/log/git/blobs/09e7a7ed624f739e5a3897b6ae0d4f39fac240e3 --jq .content | base64 -d > "$RUNNER_TEMP/reference/__private_api.rs"
-          gh api repos/sindresorhus/p-limit/git/blobs/ff71a8037f467ebb9820dff5a0ccf914f00d3b63 --jq .content | base64 -d > "$RUNNER_TEMP/reference/index.d.ts"
-          git hash-object "$RUNNER_TEMP/reference/"*
-          failed=0
-          for fixture in "$RUNNER_TEMP/reference/"*; do
-            export JITK_REFERENCE="$fixture"
-            sed -e 's@fixture = tmp / "source.txt"@fixture = tmp / Path(os.environ["JITK_REFERENCE"]).name@' -e 's@^            original = .*@            original = Path(os.environ["JITK_REFERENCE"]).read_text()@' -e '/^                assert "ultramarine"/d' -e '/^                result = read("MATCH (n:KnowledgeItem) WHERE n.status=/,+1d' -e '/^                return rows/i\                print(json.dumps(rows, ensure_ascii=False), flush=True)' tests/wire.py > tests/reference_wire.py
-            timeout 900 python3 tests/reference_wire.py target/debug/jitk-capture ../ladybug-mcp/target/release/ladybug-mcp 2>&1 | tee "$RUNNER_TEMP/$(basename "$fixture").txt" || { echo "Reference failed: $fixture"; failed=1; }
-          done
-          exit "$failed"
+          root="$RUNNER_TEMP/reference-evidence"
+          mkdir -p "$root"
+          cat > "$root/manifest.tsv" <<'MATRIX'
+          doc	gcs	5989cce1b4582b44e6a23f7ca873e818979f514cddfe00f4390990ca6d93c14b	vendored/unstructured/doc/simple.doc	3e0f56622fcefee7ce9008a64b5d6bf159367360	ground_truth/doc/simple.txt	xberg-io/test_documents
+          ppt	gcs	731b1a5478f36b996e02a0a2151df3de46c1c8293b3f0e10e7eda8aa24f249ab	ppt/simple.ppt	e93cc734fe7ba28b166853461546518908cffb44	ground_truth/ppt/simple.md	xberg-io/test_documents
+          pdf	gcs	2afb9cd3c228d76658ce9762d727bf2344b5ed999d230950a9b32783b1ffc493	charts/chart_bar.pdf	116ba31761bb30296c9c29c5f822b9a5a8ee62e6	ground_truth/pdf/chart_bar.md	xberg-io/test_documents
+          xlsx	gcs	d90726f5588e36fa16ae2715ea6bb45af7945cd56f14b096eea3b0aff057a6b9	xlsx/excel_multi_sheet.xlsx	1f38f8dcd276a5884d28f837338a6a7dc87a765b	ground_truth/xlsx/excel_multi_sheet.txt	xberg-io/test_documents
+          xlsm	gcs	1c80aad1b3d836e95bdc6e545e8e1fe52affa541beea447dfb720a929f9b1404	xlsx/test_01.xlsm	-	-	xberg-io/test_documents
+          xlsb	gcs	20d8377e51ea8c03d29a4310e64054783f02c0eb474caa2e22800e2ac9e47fd5	xlsx/test_xlsb.xlsb	-	-	xberg-io/test_documents
+          xls	gcs	e84f81c0dcf299a6540d7667a2e54efc5431e119f4983a0e02a32756dc891ff7	xls/tests_example.xls	64e0ab3ed5662c9c7094bb8bea6c8a10b9889c2c	ground_truth/xls/tests_example.txt	xberg-io/test_documents
+          xlam	gcs	5b9a5add8599ccb60b9a74e93816389f971e1ed4428268ebbda4049974a2b117	xlsx/data-with-macros.xlam	4beab45e4e74662a2ff0ea19f66f3a2a40ebb165	ground_truth/xlam/data-with-macros.txt	xberg-io/test_documents
+          xla	gcs	e5650f10bdc8aa85c5ceba22477c86a878b3e4194c13ce6b411a01ceed0a0ded	xlsx/data-with-macros.xla	f6028f42eba622de36dc49d1f01c566c3ec58c76	ground_truth/xla/data-with-macros.txt	xberg-io/test_documents
+          ods	gcs	0aa8ba7f9d15f9e92c90273ce9a7755cd16a1ced18e6141a43f1633c41899da2	data_formats/excel_multi_sheet.ods	-	-	xberg-io/test_documents
+          pptx	gcs	90db487950ddb12485e4b2409beb079ad233bab7274125dbe9835b30cfdfcac1	pptx/simple.pptx	ff88ee98e6b3d53572eb238fe5a95e2c74b06a1c	ground_truth/pptx/simple.txt	xberg-io/test_documents
+          pptm	gcs	ab76c90447105622a6988094fe12affbced3bdbb46b2ea22cdcd70a1e729823c	pptx/powerpoint_with_image.pptm	-	-	xberg-io/test_documents
+          ppsx	gcs	2c0eed2d84ade004ee92c28f1f0a43364b712a1a1228f7b129d33ccdcbd22df8	pptx/powerpoint_sample.ppsx	-	-	xberg-io/test_documents
+          docx	gcs	ceba1c83c564e8143cabd6333bf2ee14de510f06c306c52b071cf1c8f05980a0	docx/issue_359_list_whitespace.docx	f1af25765496776f40b6c5b9a5f18100366fad93	ground_truth/docx/issue_359_list_whitespace.txt	xberg-io/test_documents
+          odt	gcs	233776609092e17503c178611954c5703e79fed0f17b57bbde4d2fac65707c57	odt/metadata_test.odt	42ac7df782a3db98e58ce11f6761944829ea0084	ground_truth/odt/metadata_test.txt	xberg-io/test_documents
+          odp	gcs	ecc8129a5b22c77b378504d87774ef26245d9e4146e8b15ec30a2f58fd0ebb93	odp/libreoffice_impress.odp	96f396c778068b866b5b23ade20d595e8a3295fb	ground_truth/odp/libreoffice_impress.txt	xberg-io/test_documents
+          dbf	gcs	d959d96bb9b1d0d7a3cf0f248d64ed44a38da46bc03d8ae5e82c92ca2ad4e48b	dbf/stations.dbf	-	-	xberg-io/test_documents
+          hwp	gcs	9d65f08f8fcfcb38b2aecea1f69ca6ed43b8b32af5acda95765d78304783837c	hwp/styled_document.hwp	-	-	xberg-io/test_documents
+          hwpx	gcs	9ce4d481ad359329de269b61fe55536ca06ff3b8a51ed540492d59a1af004a5a	hwpx/simple.hwpx	5f6df045dbd56a191491b3e28de10a538f9fcf75	ground_truth/hwpx/simple.txt	xberg-io/test_documents
+          pages	gcs	22ecf2c2cdb3168a59dc4bc95a5e57d490f4f83d8d76c9de81eefc822e9506c5	iwork/test.pages	-	-	xberg-io/test_documents
+          numbers	gcs	b9e9772b2d2866c26d773fe46a173c373c7dc1dd3df6cefc7f0253b6ab50d4c3	iwork/test.numbers	-	-	xberg-io/test_documents
+          key	gcs	e7b3cffa52ca4d67465a9fbf919a13808f1ddf74bc2fd250ea9ea877d9beecd1	iwork/test.key	-	-	xberg-io/test_documents
+          wpd	git	7f635ad9791fc45445841faafdb321ccfff8c9e0	wordperfect/wp_mac1.wpd	-	-	xberg-io/test_documents
+          wp	git	6917b81e6619fed9892c3a13f8307c0bfb942ecc	wordperfect/wp42.wp	-	-	xberg-io/test_documents
+          txt	git	962737d58d820be42e1d7648016ca5f59d3f7321	office/regression/000_000387.txt	-	-	xberg-io/test_documents
+          md	git	b358c481f4215dd6088d23b0f951ebef3c452829	markup/observability_readme.md	cd6bf4c0b013c8c64060f16add20d9f6ef047f2b	ground_truth/md/observability_readme.txt	xberg-io/test_documents
+          markdown	git	a221f2b6a3b2226468f77d50db02eb9a7a10e0ac	markdown/math/spe_67468e.markdown	-	-	xberg-io/test_documents
+          commonmark	git	2c445be90bf85a0140dc2e80525752da3bd2a6af	markdown/sample.commonmark	29d23115852ac574a7c1b8636ca1942f610a7da3	ground_truth/commonmark/sample.txt	xberg-io/test_documents
+          qmd	git	4ba6bee51521c4edb057b5abd329a9005c0145ff	markup/math/licao_6_feba57.qmd	-	-	xberg-io/test_documents
+          rmd	git	f94c1b50dc302ede6ba73a6929a88cbfeb38442e	markup/math/chapter_02_52ac82.rmd	-	-	xberg-io/test_documents
+          html	git	a8eedd15f3c33d1499db68b1546ce2c9406f5272	html/simple_table.html	1dd73018c6f1e478669bfd753105de084b862106	ground_truth/html/simple_table.txt	xberg-io/test_documents
+          htm	git	9f282546521ff37fa10169861862cb9534d349ed	html/html.htm	-	-	xberg-io/test_documents
+          xml	git	d3f0eca227cf90c82d0e05487d2d5739cf2cfb21	data_formats/test.xml	-	-	xberg-io/test_documents
+          svg	git	c90f16afc6a24cc7c318dd1dcc7dc97b8e3d4e8c	xml/simple_svg.svg	-	-	xberg-io/test_documents
+          rst	git	45630d0385df32d271c33324e2583819f649f56e	rst/readme.rst	6cc81270599e8d7e7e7005a93990274d3f1ba221	ground_truth/rst/readme.txt	xberg-io/test_documents
+          org	git	df8b596501ae772c0e8e5807abf27de1bdce74f9	org/code-blocks.org	c6f25a850a6006e7dfadc082ac9d58a24ead2b82	ground_truth/org/code-blocks.txt	xberg-io/test_documents
+          rtf	gcs	af34e9fd55222e25f022c1c6029ec4a4e0dee3424e3ebeb5d52379ce461b9bac	rtf/accent.rtf	09e1c751a88c500775508567ab5cae2d7bed16b7	ground_truth/rtf/accent.txt	xberg-io/test_documents
+          djot	git	fc3355e73d4c0e5e2aaef24122c8231ac39ca1c0	markdown/tables.djot	2f4bb2a379342810de4a193e7cbb5d49e01d13bc	ground_truth/djot/tables.txt	xberg-io/test_documents
+          mdx	git	17ec782589c5cbaa73a7700a89fffc05f6229b35	markdown/sample.mdx	-	-	xberg-io/test_documents
+          adoc	git	5345631387a9614b21b6bd7017ffdcca88321226	markup/math/inline_quoted_5ede1e.adoc	-	-	xberg-io/test_documents
+          asciidoc	git	6836415d69d00a061bdb62f9b07094cff14113f1	markdown/tables.asciidoc	a85a0ed98d3d7664323cee4bf2f145ccc75356c7	ground_truth/asciidoc/tables.txt	xberg-io/test_documents
+          vtt	git	b2b336061a521ee30cf6706e0a0bd4246ed7f541	data_formats/sample.vtt	-	-	xberg-io/test_documents
+          json	git	02c767ac75da5c7eb19309c5abe57034fc268ef2	json/api_users.json	02c767ac75da5c7eb19309c5abe57034fc268ef2	ground_truth/json/api_users.txt	xberg-io/test_documents
+          jsonl	git	2e2dfec949b8f96a0e8730ea427c20d6ab03e7ae	jsonl/simple.jsonl	6a894f42853e4461175146636cc9a5d600642895	ground_truth/jsonl/simple.txt	xberg-io/test_documents
+          yaml	git	5080a0011fd34018b6107d125425e5ea64af2746	yaml/deployment.yaml	5080a0011fd34018b6107d125425e5ea64af2746	ground_truth/yaml/deployment.txt	xberg-io/test_documents
+          yml	git	fface57b6e4dd560a386582a9b0d75056620945a	yaml/sample_config.yml	-	-	xberg-io/test_documents
+          toml	git	b9563b4f31f39f04ee77e923e2100598063097ca	test_fixtures/config.toml	-	-	xberg-io/test_documents
+          csv	git	ab6de889333da4755eb25dcf427827cb920478f4	csv/stanley_cups.csv	e0253d99abf8f72ea83df5af6d7fbdd1fce92ce2	ground_truth/csv/stanley_cups.txt	xberg-io/test_documents
+          tsv	git	60e9b07705c9b9467f52ecba14a775e16f1a5791	data_formats/experiment_results.tsv	879bad4312758050efe92062afba3fc426bbaf57	ground_truth/tsv/experiment_results.txt	xberg-io/test_documents
+          eml	git	8fa554c02cdb9df202e5e97bb32fa5ef88172e9a	email/html_only.eml	3afc08f3a185bfc5bd73a800980ff16226d1285c	ground_truth/eml/html_only.txt	xberg-io/test_documents
+          msg	gcs	8952cfda881c059c7c7224d215d190c478cc538c74fdf434e4034b624b2bb087	vendored/unstructured/msg/fake-email.msg	7e9d5f9ff8139dbcbea7a16768e5bf1d6775c6d7	ground_truth/msg/fake-email.txt	xberg-io/test_documents
+          pst	gcs	c16ae985d12011ad510ccb3b10f19d61b0c3b3311fa4696fb56b87812bd8d5c5	email/empty.pst	-	-	xberg-io/test_documents
+          png	gcs	d48ef1fff395e9f9ad0be81b1ca1e4f431b8e884b3052cc50910217232ea4fdf	images/sample.png	-	-	xberg-io/test_documents
+          jpg	gcs	7281a7b76327ed77867b20432717f1046bb8ab91371a80fac376ab45ccbf04f9	images/cord_receipt_01.jpg	fba9801c315dea62359a5010b2861235b18e8d0b	ground_truth/jpg/cord_receipt_01.txt	xberg-io/test_documents
+          jpeg	gcs	8bd2f7f94402a1429bf04d53de13ed93a2983da2e4183288bd59097cdbd4c0e2	images/chi_sim_image.jpeg	-	-	xberg-io/test_documents
+          webp	gcs	791c54f653625c3ba0313572d57e231201a26138cf695e67a38e56068b7501d6	images_extra/ocr_image.webp	-	-	xberg-io/test_documents
+          bmp	gcs	3da4c782f8b1567816f045a5d6f6a2424fc37af5c2117286c8ed5ba5ef29ed87	images/sample_text.bmp	-	-	xberg-io/test_documents
+          tiff	gcs	9494fa8eb52b0afea2e4931d1ade5f300547ee69e8af6ec42e3dee96de4a3898	images_extra/ocr_image.tiff	-	-	xberg-io/test_documents
+          tif	gcs	9494fa8eb52b0afea2e4931d1ade5f300547ee69e8af6ec42e3dee96de4a3898	images_extra/ocr_image.tif	-	-	xberg-io/test_documents
+          gif	gcs	6715d7a4772c04ed4110f711b2b2b2b4fc481adc356ce0e78d7c92504df8473b	images_extra/ocr_image.gif	-	-	xberg-io/test_documents
+          jp2	gcs	69ee6c6814ed505098819fff774de19fca47baae99c504e29efeb8c1e935be4d	images_extra/ocr_image.jp2	-	-	xberg-io/test_documents
+          j2c	gcs	5bd02e10645f23c519c413224d96a82af3dd2a0f8c9d085b77d8c91e6f0fc77e	images_extra/rust-logo.j2c	-	-	xberg-io/test_documents
+          j2k	gcs	318376a19d246216b1d087b8aaf0388fff15efdc87c073c47e99f1d1b1bd4535	images_extra/Hadley_Crater.j2k	-	-	xberg-io/test_documents
+          pnm	gcs	b9cf33cfa4c761ada41ccb50b469360062a30d96ca41076108ed5b8df4cae5b1	images_extra/ocr_image.pnm	-	-	xberg-io/test_documents
+          pbm	gcs	46bba8f36cbf87806180eff9d4bc08124122dc12e0ac3b23fb25c9901ede7e47	images_extra/ocr_image.pbm	-	-	xberg-io/test_documents
+          pgm	gcs	b9cf33cfa4c761ada41ccb50b469360062a30d96ca41076108ed5b8df4cae5b1	images_extra/ocr_image.pgm	-	-	xberg-io/test_documents
+          ppm	gcs	e9e674064572258bb0d115ebee6a00b2f6e35f953ca3eafe391e3d6ec839ded9	images_extra/ocr_image.ppm	-	-	xberg-io/test_documents
+          heic	gcs	f0175f37bce15308eaad0c3d17842ebe735b0b93d4fc3b78554a58690398a144	images/test.heic	-	-	xberg-io/test_documents
+          heif	gcs	c4f6239077c8db145640f633988ee9f65780beb2788beebb2b1efd38566a38ce	images/alpha.heif	-	-	xberg-io/test_documents
+          avif	gcs	7f3d10e8050a8485cd6d420677935c960f5449151e3310e015cdae764ba7e933	images/test.avif	-	-	xberg-io/test_documents
+          mp3	gcs	bd9826b79af4b5421a7b0f624c37f6685a4fd98d6b557bba6ab7db136de7020c	audio/hello-world.mp3	-	-	xberg-io/test_documents
+          wav	gcs	643f8a8dc8bd9c19225afffad2becfec5426180b3749cb208abdf1a6c8354efc	audio/silence-1s.wav	-	-	xberg-io/test_documents
+          zip	gcs	23ed9f56dd7ebf7bb27deb5d5f4d38043a641dfb0111e957724c7bc28a16c521	archives/documents.zip	ef3b712bfec637b632782d5f627457b7ff2eca1b	ground_truth/zip/documents.txt	xberg-io/test_documents
+          tar	gcs	49e36ea4f25c74d9ab98e3f4c58a300f7b10eb6bb31d7ff87f7757da7a87b8b0	archives/documents.tar	e44ba413b88b382ccebf3a3bcfb19d5fabd7aee4	ground_truth/tar/documents.txt	xberg-io/test_documents
+          tgz	gcs	ae9cd7ad22e98697ccfc7b68fc39064d6e06dabfd91273bca2bd2a82e02cc326	archives/documents.tgz	fdb3f3ba7fb77b384e48ea6323b633f8d698a817	ground_truth/tgz/documents.txt	xberg-io/test_documents
+          7z	gcs	8643a4b948a081fc3ca68f8221b9b99dd80a8c4a12c96e3438a930fe53cd6a41	archives/documents.7z	a668972f291a0394667a318fe68d1155b9e56f74	ground_truth/7z/documents.txt	xberg-io/test_documents
+          gz	gcs	713edaa782d7167eb1061d02116b400cddb6df8adc861678dc080a22c4b57d97	archives/book_war_and_peace_1p.txt.gz	-	-	xberg-io/test_documents
+          tex	git	e00f5ccca264d6a4627d618ffbda7c59bfd02706	latex/latex_document.tex	5e8a4ded6537a0d22d8f527d0753f45fc8db7fed	ground_truth/tex/latex_document.txt	xberg-io/test_documents
+          latex	git	2f56ee56f5e8157a2fc177860c3ed352e359e4ab	latex/latex-reader.latex	2bca15393d0510ec5ffb2d8cba99315af7a4beed	ground_truth/latex/latex-reader.txt	xberg-io/test_documents
+          epub	gcs	33e65f39f54bd24f74d5f333d24213a68c62ee2f2854d12f8c4c59b15a4031a7	vendored/markitdown/epub/test.epub	09669101da162fe293e8141821b4f9826e301f74	ground_truth/epub/test.txt	xberg-io/test_documents
+          bib	git	84fda4422ed9664e26aaddfc4fb3c7e498330ac7	bibtex/comprehensive.bib	-	-	xberg-io/test_documents
+          typst	git	9bdcc13b8966f9fb3e7964d2147c8444233853f2	markdown/tables.typst	9331dfe7b5e29f8ffbdc4ea1a784f4db0774ee94	ground_truth/typst/tables.txt	xberg-io/test_documents
+          typ	git	b7a935be94e3ebe5092e617b59c21dc74af8a119	typst/minimal.typ	abbda16299bd607773d948ba337d3e32c48e8e21	ground_truth/typ/minimal.txt	xberg-io/test_documents
+          ipynb	git	c03ed7d99743c0bc91b0e81afad7f8ecf4500023	jupyter/rank.ipynb	927503400420bfb48a05cb639ebebc000f972bb5	ground_truth/ipynb/rank.txt	xberg-io/test_documents
+          fb2	gcs	6e61fed9fadcf217634ba769d93ec88ea04699a98e9ebdb63dab4549d3a57ca2	fictionbook/meta.fb2	18f4e9f7f6817603e4ddaa1ab61a11464cec1009	ground_truth/fb2/meta.txt	xberg-io/test_documents
+          docbook	git	68bb60e02a23c2c3b341a192ed192ecda1073821	docbook/docbook-chapter.docbook	92ba0d889e159275505043337dfc21723efc0f3e	ground_truth/docbook/docbook-chapter.txt	xberg-io/test_documents
+          dbk	git	68bb60e02a23c2c3b341a192ed192ecda1073821	docbook/docbook-chapter.dbk	-	-	xberg-io/test_documents
+          docbook4	git	6ef281fc2251c2de6cad58ac8d3875a1d3ef276c	docbook/tables.docbook4	-	-	xberg-io/test_documents
+          docbook5	git	6ef281fc2251c2de6cad58ac8d3875a1d3ef276c	docbook/tables.docbook5	-	-	xberg-io/test_documents
+          jats	git	b42d211e8a300bc986f1e355fc58fb533111320b	jats/sample_article.jats	8963b15089adc20dea7261753437b321609cd73d	ground_truth/jats/sample_article.txt	xberg-io/test_documents
+          nxml	git	b42d211e8a300bc986f1e355fc58fb533111320b	jats/sample_article.nxml	-	-	xberg-io/test_documents
+          opml	git	d90b00d402ed1f50a10bd2943e209781813f63c7	opml/podcasts.opml	a4c4cfd40232f2ec4142e54dd63b35a512b83d42	ground_truth/opml/podcasts.txt	xberg-io/test_documents
+          ris	git	3230aacfd7b7d04ce4cb7eceeeea39181200e3b8	data_formats/sample.ris	3230aacfd7b7d04ce4cb7eceeeea39181200e3b8	ground_truth/ris/sample.txt	xberg-io/test_documents
+          enw	git	199eea1753bffa737da1d76f22f16e1a767ae1c7	data_formats/sample.enw	-	-	xberg-io/test_documents
+          nbib	git	31db25ec0c95a7eba783fb13ece231f3a7592969	data_formats/sample.nbib	-	-	xberg-io/test_documents
+          js	git	7811402ab67354ac4a9a87fd1eb64b45c6bfa2d1	code/app.js	-	-	xberg-io/test_documents
+          py	git	cae4b49e92b649f99b324f1db81801f79079d4c8	code/hello.py	-	-	xberg-io/test_documents
+          rs	git	c185665f74263b9c6bbc40451622506c822fb9c7	code/main.rs	-	-	xberg-io/test_documents
+          sh	git	d6d84cd4d997c393b1d845e8db1bdd9b8a1e9e4e	code/script.sh	-	-	xberg-io/test_documents
+          ts	git	ff71a8037f467ebb9820dff5a0ccf914f00d3b63	index.d.ts	-	-	sindresorhus/p-limit
+          MATRIX
+          run_case() {
+            local ext backend digest path gt_hash gt_path repo case_dir file
+            IFS=$'\t' read -r ext backend digest path gt_hash gt_path repo <<< "$1"
+            case_dir="$RUNNER_TEMP/reference-evidence/$ext"
+            mkdir -p "$case_dir"
+            file="$case_dir/$(basename "$path")"
+            if [[ "$backend" == git ]]; then
+              if ! gh api "repos/$repo/git/blobs/$digest" --jq .content | base64 -d > "$file" || [[ "$(git hash-object "$file")" != "$digest" ]]; then
+                printf '%s\tDOWNLOAD_FAILED\n' "$ext" > "$case_dir/status.tsv"
+                return
+              fi
+            else
+              if ! curl --fail --retry 2 --max-time 90 -LsS "https://storage.googleapis.com/xberg-test-documents/objects/$digest" -o "$file" || ! echo "$digest  $file" | sha256sum -c -; then
+                printf '%s\tDOWNLOAD_FAILED\n' "$ext" > "$case_dir/status.tsv"
+                return
+              fi
+            fi
+            if [[ "$gt_hash" != "-" ]]; then
+              local expected="$case_dir/expected.${gt_path##*.}"
+              if ! gh api "repos/xberg-io/test_documents/git/blobs/$gt_hash" --jq .content | base64 -d > "$expected" || [[ "$(git hash-object "$expected")" != "$gt_hash" ]]; then
+                rm -f "$expected"
+                echo "Ground truth download failed" > "$case_dir/ground-truth-error.txt"
+              fi
+            fi
+            if JITK_REFERENCE="$file" JITK_EVIDENCE="$case_dir" timeout 180 python3 tests/wire.py target/debug/jitk-capture ../ladybug-mcp/target/release/ladybug-mcp > "$case_dir/trace.txt" 2>&1; then
+              printf '%s\tPASS_TRANSFER\n' "$ext" > "$case_dir/status.tsv"
+            else
+              printf '%s\tFAIL\n' "$ext" > "$case_dir/status.tsv"
+            fi
+            cat "$case_dir/status.tsv"
+          }
+          export -f run_case
+          xargs -P 4 -d '\n' -I '{}' bash -o pipefail -c 'run_case "$1"' _ '{}' < "$root/manifest.tsv"
+          find "$root" -name status.tsv -exec cat {} + | sort > "$root/results.tsv"
+          cat "$root/results.tsv"
+          test "$(wc -l < "$root/results.tsv")" = "$(wc -l < "$root/manifest.tsv")"
+          ! grep -v $'\tPASS_TRANSFER$' "$root/results.tsv"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: rc3-road-test-evidence
-          path: ${{ runner.temp }}/*.txt
+          path: |
+            ${{ runner.temp }}/*.txt
+            ${{ runner.temp }}/reference-evidence/
       - if: always()
         run: sccache --show-stats
