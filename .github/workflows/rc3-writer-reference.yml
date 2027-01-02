@@ -85,7 +85,7 @@ jobs:
           name: rc3-promotable-binaries
           path: ${{ runner.temp }}/promotable/
           if-no-files-found: error
-      - name: Capture three immutable public source files with native trace
+      - name: Capture three immutable public source files with filtered native trace
         working-directory: knowledge-positions/languages/rust/capture
         env:
           GH_TOKEN: ${{ github.token }}
