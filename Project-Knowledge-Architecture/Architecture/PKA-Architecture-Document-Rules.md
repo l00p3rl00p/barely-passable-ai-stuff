@@ -61,6 +61,9 @@ x-repo-knowledge:
 
 ## Editorial completion
 
+**Definition of done — mandatory semantic comparison:** Before declaring any PKA document revision complete, the executing LLM must read and directly compare the original document and the final revised document, including verified relocation destinations where applicable. Inspect actual content for changed meaning, not merely missing text: obligations, permissions, conjunctions, alternatives, conditions, scope, qualifications and relationships. Correct unintended semantic changes and repeat the comparison. Report unresolved discrepancies or inability to compare as incomplete; do not declare done or append the editorial completion marker until this gate passes. A diff, formatting check or readability score alone is insufficient.
+
+
 - Make surgical revisions. Change only what is necessary for structural placement, accuracy, or editorial expression. Preserve unrelated content verbatim. Do not wholesale rewrite, delete, compress or summarize away distinct knowledge.
 - Before editorial revision, compare the structurally revised project against its original authoritative baseline and verify every distinct item of knowledge remains present or has been relocated to a verified authoritative destination. Resolve omissions before proceeding.
 - After editorial revision, repeat the knowledge-preservation comparison against both the pre-editorial version and the original baseline, including relocated knowledge, qualifications, evidence, references and relationships. Use diffs and inspect substantive changes; word counts and readability scores alone cannot establish preservation. Restore any unintentionally lost knowledge before declaring completion or adding the editorial completion marker.
