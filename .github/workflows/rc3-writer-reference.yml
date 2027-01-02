@@ -37,20 +37,6 @@ jobs:
         shell: bash
         run: |
           echo "key=$( { git rev-parse HEAD:knowledge-positions/languages/rust; rustc -vV; cargo -V; uname -sm; } | sha256sum | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
-      - name: Enable Capture trace for this diagnostic build
-        run: |
-          python3 - <<'PY'
-          from pathlib import Path
-          p = Path("knowledge-positions/languages/rust/capture/src/instrumentation.rs")
-          s = p.read_text()
-          old = 'tracing_subscriber::EnvFilter::new("off")'
-          assert old in s
-          s = s.replace(old, 'tracing_subscriber::EnvFilter::new("jitk_capture=trace")', 1)
-          old = '.with_writer(|| Sink(Vec::new()))'
-          assert old in s
-          s = s.replace(old, '.with_writer(std::io::stderr)', 1)
-          p.write_text(s)
-          PY
       - uses: actions/download-artifact@v4
         if: ${{ false }}
         with:
@@ -66,7 +52,6 @@ jobs:
           sha256sum -c SHA256SUMS
           tar -xf binaries.tar -C "$GITHUB_WORKSPACE"
       - uses: actions/cache@v4
-        if: ${{ false }}
         id: binaries
         with:
           path: |
@@ -74,14 +59,13 @@ jobs:
             knowledge-positions/languages/rust/ladybug-mcp/target/release/ladybug-mcp
           key: rc3-native-${{ steps.build-identity.outputs.key }}
       - name: Start - build actual binaries
-        if: ${{ true }}
+        if: steps.binaries.outputs.cache-hit != 'true'
         working-directory: knowledge-positions/languages/rust/capture
         run: |
           set -o pipefail
           cargo build --locked 2>&1 | tee "$RUNNER_TEMP/capture-build.txt"
           cargo build --manifest-path ../ladybug-mcp/Cargo.toml --release --locked 2>&1 | tee "$RUNNER_TEMP/native-build.txt"
       - uses: actions/upload-artifact@v4
-        if: ${{ false }}
         with:
           name: rc3-native-binaries
           path: |
@@ -89,7 +73,6 @@ jobs:
             knowledge-positions/languages/rust/ladybug-mcp/target/release/ladybug-mcp
           if-no-files-found: error
       - name: Preserve promotion manifest
-        if: ${{ false }}
         run: |
           mkdir -p "$RUNNER_TEMP/promotable"
           tar -cf "$RUNNER_TEMP/promotable/binaries.tar" knowledge-positions/languages/rust/capture/target/debug/jitk-capture knowledge-positions/languages/rust/ladybug-mcp/target/release/ladybug-mcp
@@ -98,7 +81,6 @@ jobs:
           git -C "$GITHUB_WORKSPACE" rev-parse HEAD:knowledge-positions/languages/rust > source-tree.txt
           sha256sum binaries.tar build-key.txt source-tree.txt > SHA256SUMS
       - uses: actions/upload-artifact@v4
-        if: ${{ false }}
         with:
           name: rc3-promotable-binaries
           path: ${{ runner.temp }}/promotable/
@@ -107,6 +89,7 @@ jobs:
         working-directory: knowledge-positions/languages/rust/capture
         env:
           GH_TOKEN: ${{ github.token }}
+          JITK_TRACE: '1'
         run: |
           set -euo pipefail
           mkdir -p "$RUNNER_TEMP/reference"
