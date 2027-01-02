@@ -16,7 +16,7 @@ x-repo-knowledge:
 
 # Human-centered design skills runbook
 
-Use these skills together to test code and outcomes for human-centric design and human experience design. Prepare the product mission and user outcomes, load the initial files, and then execute the appropriate skill.
+**TL;DR:** Use these skills to determine whether your AI-built product actually works for humans—not merely whether its code works. Establish your product's mission and intended user outcomes, then use the two complementary testing skills to evaluate human usability and operational readiness.
 
 ## What you need
 
