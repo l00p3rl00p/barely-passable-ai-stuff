@@ -25,14 +25,14 @@ trim = false
 chunker_type = "markdown"
 
 [tree_sitter.process]
-# Function KPs are built from `structure`; parser diagnostics are excluded.
+# Everything the parser can say about code is kept. Function KPs are built from `structure`.
 structure = true
 imports = true
 exports = true
 comments = true
 docstrings = true
 symbols = true
-diagnostics = false
+diagnostics = true
 # Same group size as for documents, and the code exactly as written.
 chunk_max_size = 8192
 content_mode = "raw"
