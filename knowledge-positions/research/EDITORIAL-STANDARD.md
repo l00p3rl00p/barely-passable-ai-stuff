@@ -4,6 +4,8 @@
 
 **Preserve the author's voice and qualify evidence, not established knowledge.** Apply this owner-approved standard before editing Paper I, Paper II, Paper III or the SDF.
 
+[Version 1 — historical comparison only](EDITORIAL-STANDARD-v1-HISTORICAL.md) · [Direct Version 1 → Version 2 diff](https://github.com/l00p3rl00p/barely-passable-ai-stuff/commit/3fff13eb9f2ca2de8596a3e712b05bf5c0f488dd).
+
 ## Editorial method
 
 1. **Read the authoritative original and preserve the author's voice.** Use the conventions of the intended scholarly genre. Retain clear cross-domain analogies, humor, intellectual reversals, deliberate emphasis, findings and source evidence.
@@ -62,6 +64,24 @@ The first response introduces a different claim (being soaked); the second treat
 | Deny a calculation or invention not asserted | “This is a qualitative application of the principle, not a numerical value-of-information estimate or a new Bayesian algorithm.” (Paper III) |
 
 Original changes: [Paper II removal commit](https://github.com/l00p3rl00p/barely-passable-ai-stuff/commit/d4cc867b4938e57ff54472ed4a68821f9a997f6b), [Paper III removal commit](https://github.com/l00p3rl00p/barely-passable-ai-stuff/commit/806e0151ae8b46ded2217bb9eb0dfe85c13f8b71).
+
+## Evidence — applying the editorial standard to itself (2027-01-02)
+
+**Reorganizing knowledge improved the delivery of the standard without materially reducing its content.** Applying the standard to its own Version 1 revealed that the lede-first instruction appeared near the end and that several paragraphs opened with procedural history or administrative information instead of their substantive point. Version 2 moves the controlling principle and practical method to the beginning, leads the example paragraphs with their claims, and places scope information at the end. The five screening criteria, eight actual historical examples, permanent lesson and rain analogy remain intact.
+
+| Observation | Version 1 | Version 2 |
+|---|---|---|
+| Opening | Administrative instructions and qualifications | Controlling principle: never bury the lede |
+| Editorial method | Near the end | Immediately after the opening |
+| Economics of work example | Historical action before substantive distinction | Substantive distinction before historical action |
+| Approximate whitespace-separated word count | 1,051 | 1,041 |
+| Screening criteria | 5 | 5 |
+| Historical examples | 8 | 8 |
+| Permanent lesson and rain analogy | Preserved | Preserved |
+
+**Finding:** The principal editorial improvement came from sequencing the knowledge, not replacing its vocabulary. The net difference was ten words, with the meaning and evidence preserved. This is an observed self-application and qualitative editorial judgment, not a reader study. Counts refer to the two manuscript versions before historical and evidence annotations.
+
+Evidence: [immutable Version 1](https://github.com/l00p3rl00p/barely-passable-ai-stuff/blob/0bc4fd14d46f3c7671c7edd4d8892c30331f39ca/knowledge-positions/research/EDITORIAL-STANDARD.md), [immutable Version 2](https://github.com/l00p3rl00p/barely-passable-ai-stuff/blob/3fff13eb9f2ca2de8596a3e712b05bf5c0f488dd/knowledge-positions/research/EDITORIAL-STANDARD.md), [exact commit diff](https://github.com/l00p3rl00p/barely-passable-ai-stuff/commit/3fff13eb9f2ca2de8596a3e712b05bf5c0f488dd). The [historical reading copy](EDITORIAL-STANDARD-v1-HISTORICAL.md) adds an explainer only; it must never be treated as current guidance.
 
 ## Scope
 
