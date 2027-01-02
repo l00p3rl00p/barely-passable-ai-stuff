@@ -115,7 +115,7 @@ pub mod diagnostics {
     pub fn init() {
         use tracing_subscriber::Layer;
         let trace = std::env::args().any(|arg| arg == "--trace") || std::env::var("JITK_TRACE").is_ok_and(|v| matches!(v.as_str(), "1" | "true" | "on"));
-        let (filter, handle) = reload::Layer::new(tracing_subscriber::EnvFilter::new(if trace { "trace" } else { "off" }));
+        let (filter, handle) = reload::Layer::new(tracing_subscriber::EnvFilter::new(if trace { "jitk_capture=trace,jitk_knowledge_writer=trace,xberg=debug,okf_core=trace" } else { "off" }));
         let log = tracing_subscriber::fmt::layer().json().with_ansi(false).with_writer(move || -> Box<dyn Write> { if trace { Box::new(io::stderr()) } else { Box::new(Sink(Vec::new())) } }).with_filter(filter);
         if tracing_subscriber::registry().with(log).with(super::work_events::layer()).try_init().is_ok() {
             let _ = FILTER.set(handle);
