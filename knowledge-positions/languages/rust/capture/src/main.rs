@@ -13,7 +13,7 @@ use std::time::Instant;
 async fn main() -> Result<()> {
     jitk_capture::instrumentation::diagnostics::init();
     jitk_capture::instrumentation::work_events::session_start();
-    let address = std::env::args().nth(1).context("usage: jitk-capture PATH_OR_URL | read-mcp | retire ID")?;
+    let address = std::env::args().skip(1).filter(|arg| arg != "--trace").next().context("usage: jitk-capture [--trace] PATH_OR_URL | read-mcp | retire ID")?;
     if address == "read-mcp" { return read::serve_stdio().await.map_err(anyhow::Error::msg) }
     // CLI Capture/retire are complete work operations too. Instrument the future rather
     // than holding an entered span across await; the stdio server instruments its own calls.
@@ -29,7 +29,7 @@ async fn main() -> Result<()> {
 async fn run(address:String) -> Result<()> {
     let name = setting("JITK_STORAGE")?;
     if address == "retire" {
-        let id = std::env::args().nth(2).context("usage: jitk-capture retire ID")?;
+        let id = std::env::args().skip(1).filter(|arg| arg != "--trace").nth(1).context("usage: jitk-capture retire ID")?;
         println!("{}", write::retire(&name, &id)?);
         return Ok(());
     }
