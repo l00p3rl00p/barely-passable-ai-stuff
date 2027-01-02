@@ -159,7 +159,7 @@ pub struct Extracted {
     /// `JITK_PARSER` with a checksum of the settings and KP construction in effect, so that a source parsed under other
     /// settings is never taken for unchanged.
     pub parser: String,
-    /// The parser result excluding operational warnings and quality score. Its `content` is an OKF document; groups are untouched source text.
+    /// The parser result excluding selected operational fields. Its `content` is an OKF document; groups are untouched source text.
     pub native: serde_json::Value,
     /// Native lexical value before the transient OKF envelope.
     pub source_lexical: String,
@@ -207,6 +207,16 @@ pub async fn parse(address: &str, raw: &[u8]) -> Result<Extracted> {
     let fields = native.as_object_mut().context("Xberg extraction must be an object")?;
     fields.remove("processing_warnings");
     fields.remove("quality_score");
+    // Keep document knowledge and page/source location; remove only the parser's operational fields.
+    if let Some(metadata) = fields.get_mut("metadata").and_then(serde_json::Value::as_object_mut) {
+        metadata.remove("output_format");
+        metadata.remove("ocr_used");
+        if let Some(additional) = metadata.get_mut("additional").and_then(serde_json::Value::as_object_mut) {
+            additional.remove("source_index");
+            additional.remove("extraction_method");
+            additional.remove("source_kind");
+        }
+    }
     Ok(Extracted { parser, native, vectors, source_lexical })
 }
 

@@ -219,7 +219,7 @@ mod tests {
 
 /// Bump when `from_extracted` makes other KPs from the same parser output: part of the recorded parser
 /// identity (JITK Capture, `parse`), so that sources already held are written again once.
-pub const EXTRACTED: &str = "5";
+pub const EXTRACTED: &str = "6";
 
 /// Construct from an already extracted native document, without invoking another parser.
 /// Native groups and structure become positions; the supplied native result remains an observation.
