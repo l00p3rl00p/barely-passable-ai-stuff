@@ -15,11 +15,17 @@ x-repo-knowledge:
 
 Get a project organized and usable under PKA.
 
+## Apply PKA — common workflow
+
 - Establish README, project YAML and the five domains defined in PKA.yaml#architecture.
 - Identify existing authoritative knowledge and register it without unnecessary relocation or rewriting.
 - Establish the five foundational documents and retain native implementation paths.
 - Apply the native OKF metadata and writing pattern for each authored knowledge document.
 - Verify unique identifiers, registered files and resolvable references; navigate from README to each foundation.
-- Finish when the project knowledge is accessible and maintainable as intended.
+- Develop and populate documents using PKA.yaml#document-rules; allow working drafts to evolve without repeated editorial polishing.
+- Apply PKA.yaml#editorial-standard to each in-scope document when the owner signals readiness. Treat a request to apply PKA to a repository or collection as authorization to complete this workflow for ordinary in-scope documents; preserve protected documents and obtain specific authorization before editing them.
+- Compare the edited document directly with its authoritative baseline; verify knowledge preservation, structure and references. Use the existing native research measurement capability where applicable; do not optimize scores at the expense of knowledge or claim unverified results.
+- Append `Editorial standards applied — YYYY-MM-DD.` as the final line of each document after the editorial pass and verification. Remove the marker when substantive development resumes; restore it with the actual date after the next completed pass.
+- Finish when the project knowledge is accessible, maintainable and editorially complete for the authorized scope. Identify any protected, unfinished or unverified items rather than marking them complete.
 
 For ongoing maintenance, consult PKA.yaml#maintenance-cookbook. For governing rules, consult PKA.yaml#document-rules and PKA.yaml#knowledge-graph.
