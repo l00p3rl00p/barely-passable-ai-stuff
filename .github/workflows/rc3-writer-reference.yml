@@ -26,6 +26,15 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
+      - name: Checkout pinned Xberg system-dependency provisioner
+        uses: actions/checkout@v4
+        with:
+          repository: xberg-io/xberg
+          ref: dbe7ea2154b070db0c58cee19fcfa5aeaf3e8fcb
+          path: xberg-upstream
+          persist-credentials: false
+      - name: Provision Xberg native dependencies
+        run: bash xberg-upstream/scripts/ci/install-system-deps/install-linux.sh
       - uses: mozilla-actions/sccache-action@v0.0.9
       - uses: Swatinem/rust-cache@v2
         with:
@@ -33,10 +42,19 @@ jobs:
           workspaces: |
             knowledge-positions/languages/rust/capture
             knowledge-positions/languages/rust/ladybug-mcp
+      - name: Resolve new native feature dependencies
+        working-directory: knowledge-positions/languages/rust/capture
+        run: cargo update --workspace
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: rc3-capture-resolved-lock
+          path: knowledge-positions/languages/rust/capture/Cargo.lock
+          if-no-files-found: error
       - id: build-identity
         shell: bash
         run: |
-          echo "key=$( { git rev-parse HEAD:knowledge-positions/languages/rust; rustc -vV; cargo -V; uname -sm; } | sha256sum | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+          echo "key=$( { git rev-parse HEAD:knowledge-positions/languages/rust; git hash-object knowledge-positions/languages/rust/capture/Cargo.lock; rustc -vV; cargo -V; uname -sm; } | sha256sum | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
       - uses: actions/download-artifact@v4
         if: ${{ false }}
         with:
@@ -79,7 +97,8 @@ jobs:
           cd "$RUNNER_TEMP/promotable"
           echo '${{ steps.build-identity.outputs.key }}' > build-key.txt
           git -C "$GITHUB_WORKSPACE" rev-parse HEAD:knowledge-positions/languages/rust > source-tree.txt
-          sha256sum binaries.tar build-key.txt source-tree.txt > SHA256SUMS
+          cp "$GITHUB_WORKSPACE/knowledge-positions/languages/rust/capture/Cargo.lock" capture-Cargo.lock
+          sha256sum binaries.tar build-key.txt source-tree.txt capture-Cargo.lock > SHA256SUMS
       - uses: actions/upload-artifact@v4
         with:
           name: rc3-promotable-binaries
@@ -220,7 +239,7 @@ jobs:
                 echo "Ground truth download failed" > "$case_dir/ground-truth-error.txt"
               fi
             fi
-            if JITK_REFERENCE="$file" JITK_EVIDENCE="$case_dir" timeout 180 python3 tests/wire.py target/debug/jitk-capture ../ladybug-mcp/target/release/ladybug-mcp > "$case_dir/trace.txt" 2>&1; then
+            if JITK_REFERENCE="$file" JITK_EVIDENCE="$case_dir" timeout 600 python3 tests/wire.py target/debug/jitk-capture ../ladybug-mcp/target/release/ladybug-mcp > "$case_dir/trace.txt" 2>&1; then
               printf '%s\tPASS_TRANSFER\n' "$ext" > "$case_dir/status.tsv"
             else
               printf '%s\tFAIL\n' "$ext" > "$case_dir/status.tsv"

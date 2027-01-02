@@ -14,6 +14,16 @@ output_format = "markdown"
 # cost code files their structure.
 mime_detection_policy = "prefer_content"
 
+# Native OCR is automatic for images and scanned pages; do not force it on text PDFs.
+[ocr]
+backend = "tesseract"
+language = "eng"
+
+# Use Xberg’s native speech-to-text extractor.
+[transcription]
+enabled = true
+model = "tiny"
+
 [chunking]
 # The size used in testing; not proven to be the best one.
 max_characters = 8192
