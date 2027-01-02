@@ -55,6 +55,11 @@ x-repo-knowledge:
 - Apply PKA.yaml#sdf-authoring when writing a governing Software Development Framework (SDF).
 
 
+## Editorial completion
+
+- Follow PKA.yaml#runbook for the common workflow, including the mandatory editorial completion gate using PKA.yaml#editorial-standard. Apply the existing source standard across document types; do not duplicate or rewrite it.
+- Allow drafts to develop freely until the owner signals readiness. Use the dated final-line marker defined in the runbook as the document's completion indicator, not a separate registry.
+
 ## Protected papers and governing specifications
 
 - Discover the project's existing protections and authoring conventions for papers, specifications, SDF chapters, and other specialized documents. Do not edit, rewrite, summarize, rebalance headings, normalize metadata, reorganize or migrate protected documents under a general documentation update, release review or PKA invocation. Read/reference them as necessary; place related findings, implementation gaps and proposed amendments in existing owning records.
