@@ -71,7 +71,7 @@ For named database selection and an optional authenticated gateway, see the [own
 
 - Discuss your product's mission in a GPT (Claude, Copilot, ChatGPT, etc.), separate from the system under test or your AI-enabled IDE. Keep it tight: no more than three Twitter lines.
 - Apply the mission-creater text to the mission, or configure it beforehand as a Gem, project instruction or GPT.
-- Review the resulting MISSION.MD and USER_OUTCOMES.md (when using it as a skill), or the text to copy into user outcomes.
+- Review the resulting MISSION.MD and USER_OUTCOMES.md (when using it as a skill), and the text to copy into user outcomes.
 - Place USER_OUTCOMES.md in the project root, creating it if necessary.
 
 **Step 2 — Load initial files**
@@ -84,6 +84,8 @@ For named database selection and an optional authenticated gateway, see the [own
 - Trigger the skill in your IDE ("/" for Google Antigravity or "$" for Codex), or ask your AI to scan lexicon.md and execute the chosen skill.
 - **Human Centric Design — Red-Team:** Test for broken or nonworking code that affects humans or their ability to debug it.
 - **Human Operational Design — Operational-readiness-test:** Test conditions in and around the code and its execution that affect the human experience.
+
+For the original workflow and the mission-generator output discrepancy, see the [human-centered design skills runbook](HUMAN-CENTERED-DESIGN-RUNBOOK.md).
 
 ## Repository components
 
