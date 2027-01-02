@@ -61,6 +61,11 @@ x-repo-knowledge:
 
 ## Editorial completion
 
+- Make surgical revisions. Change only what is necessary for structural placement, accuracy, or editorial expression. Preserve unrelated content verbatim. Do not wholesale rewrite, delete, compress or summarize away distinct knowledge.
+- Before editorial revision, compare the structurally revised project against its original authoritative baseline and verify every distinct item of knowledge remains present or has been relocated to a verified authoritative destination. Resolve omissions before proceeding.
+- After editorial revision, repeat the knowledge-preservation comparison against both the pre-editorial version and the original baseline, including relocated knowledge, qualifications, evidence, references and relationships. Use diffs and inspect substantive changes; word counts and readability scores alone cannot establish preservation. Restore any unintentionally lost knowledge before declaring completion or adding the editorial completion marker.
+
+
 - Follow PKA.yaml#runbook for the common workflow, including the mandatory editorial completion gate using PKA.yaml#editorial-standard. Apply the existing source standard across document types; do not duplicate or rewrite it.
 - Allow drafts to develop freely until the owner signals readiness. Use the dated final-line marker defined in the runbook as the document's completion indicator, not a separate registry.
 
