@@ -19,7 +19,7 @@ Get a project organized and usable under PKA.
 
 - Establish README, project YAML and the five domains defined in PKA.yaml#architecture.
 - Identify existing authoritative knowledge and register it without unnecessary relocation or rewriting.
-- Identify misplaced knowledge across the authorized scope; move it to the appropriate authoritative home, verify preservation at the destination, and update affected YAML entries and references before removing the original occurrence. Distinguish relocation from deletion; do not discard distinct knowledge to achieve structural or editorial conformance.
+- Identify misplaced knowledge across the authorized scope; PKA must move it to the appropriate authoritative home, verify preservation at the destination, and update affected YAML entries and references before removing the original occurrence. Distinguish relocation from deletion; do not discard distinct knowledge to achieve structural or editorial conformance.
 - Establish the five foundational documents and retain native implementation paths.
 - Apply the native OKF metadata and writing pattern for each authored knowledge document.
 - Verify unique identifiers, registered files and resolvable references; navigate from README to each foundation.
