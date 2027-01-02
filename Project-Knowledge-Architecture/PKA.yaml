@@ -42,3 +42,9 @@ maintenance-cookbook:
   name: PKA-Maintenance-Cookbook.md
   description: Repeatable recipe for maintaining and extending project knowledge.
   path: General-Documentation/Cookbooks/
+
+editorial-standard:
+  name: EDITORIAL-STANDARD.md
+  description: Normative editorial method for finalizing PKA documents; authoritative source, not a copy.
+  path: ../knowledge-positions/research/
+  resource: https://github.com/l00p3rl00p/barely-passable-ai-stuff/blob/main/knowledge-positions/research/EDITORIAL-STANDARD.md
