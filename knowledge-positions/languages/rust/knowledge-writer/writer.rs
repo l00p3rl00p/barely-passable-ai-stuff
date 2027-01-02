@@ -219,10 +219,10 @@ mod tests {
 
 /// Bump when `from_extracted` makes other KPs from the same parser output: part of the recorded parser
 /// identity (JITK Capture, `parse`), so that sources already held are written again once.
-pub const EXTRACTED: &str = "4";
+pub const EXTRACTED: &str = "5";
 
 /// Construct from an already extracted native document, without invoking another parser.
-/// Native groups and structure become positions; the entire native result remains an observation.
+/// Native groups and structure become positions; the supplied native result remains an observation.
 impl Source {
     /// One emit for every store: each position that can be found by its words gets a vector, not only the text
     /// groups. What is embedded, "name text", and the limits preserve the earlier verified Touch 1 behavior,

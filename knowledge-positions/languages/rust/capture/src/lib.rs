@@ -159,7 +159,7 @@ pub struct Extracted {
     /// `JITK_PARSER` with a checksum of the settings and KP construction in effect, so that a source parsed under other
     /// settings is never taken for unchanged.
     pub parser: String,
-    /// The parser's whole result. Its `content` is an OKF document; its groups are untouched source text.
+    /// The parser result excluding operational warnings and quality score. Its `content` is an OKF document; groups are untouched source text.
     pub native: serde_json::Value,
     /// Native lexical value before the transient OKF envelope.
     pub source_lexical: String,
@@ -202,7 +202,12 @@ pub async fn parse(address: &str, raw: &[u8]) -> Result<Extracted> {
     // The envelope goes around the finished content, so it cannot reach the groups.
     let source_lexical = std::mem::take(&mut document.content);
     document.content = Document::new(Frontmatter::parse(&setting("JITK_OKF_FRONTMATTER")?)?, &source_lexical).serialize();
-    Ok(Extracted { parser, native: serde_json::to_value(&document)?, vectors, source_lexical })
+    let mut native = serde_json::to_value(&document)?;
+    tracing::trace!(native_payload = ?native, "Capture full extraction before operational exclusion");
+    let fields = native.as_object_mut().context("Xberg extraction must be an object")?;
+    fields.remove("processing_warnings");
+    fields.remove("quality_score");
+    Ok(Extracted { parser, native, vectors, source_lexical })
 }
 
 /// Vectors for every position of the emit, made as the text groups' are. No embedding configured: none.
